@@ -225,8 +225,8 @@ def chain(source, offset, raw, long):
                 k = string_end(source, k)
             elif c in "([{":
                 depth, k = depth + 1, k + 1
-            elif depth == 0 and (c in ",)]}" or source.startswith("..", k)):
-                break
+            elif depth == 0 and (c in ",)]}\n" or source.startswith("..", k)):
+                break  # a line break ends the operand too: the next line is another statement
             elif c in ")]}":
                 depth, k = depth - 1, k + 1
             else:
