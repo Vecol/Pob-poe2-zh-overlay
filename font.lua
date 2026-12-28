@@ -8,6 +8,8 @@
 --   local font = dofile("font.lua")( "<folder with the atlases>" )
 --   font.load()                        reads the atlases; needs the renderer, so call it from OnInit()
 --   font.hasWide(text)                 true once loaded when text holds a character outside ASCII
+--   font.missing(text)                 the codepoints of text that an atlas does not hold, as a set
+--                                       {cp = true}; nil when every one is in all of them
 --   font.draw(text, x, y, align, h, f)  the DrawString(x, y, align, h, f, text) contract of the host
 --   font.width(text, h, f)              the DrawStringWidth(h, f, text) contract of the host
 --   font.wrap(text, h, f, maxWidth)     the lines that fit maxWidth: breaks after any CJK
@@ -72,9 +74,30 @@ return function(atlasDir)
 		return idx and atlas.adv[idx] * scale or h
 	end
 
-	function font.hasWide(text)
-		return atlases[1] ~= nil and text:find("[\128-\255]") ~= nil
-	end
+		function font.hasWide(text)
+			return atlases[1] ~= nil and text:find("[\128-\255]") ~= nil
+		end
+
+		-- What drawSegments() would draw as "?": the codepoints no atlas holds.
+		function font.missing(text)
+			local missing
+			for _, atlas in ipairs(atlases) do
+				local i, n = 1, #text
+				while i <= n do
+					if text:byte(i) >= 128 then
+						local cp
+						cp, i = utf8Next(text, i)
+						if not atlas.index[cp] then
+							missing = missing or { }
+							missing[cp] = true
+						end
+					else
+						i = i + 1
+					end
+				end
+			end
+			return missing
+		end
 
 	local function drawGlyph(atlas, idx, x, top, scale)
 		local uv = atlas.uv[idx]

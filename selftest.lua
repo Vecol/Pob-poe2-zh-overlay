@@ -73,6 +73,17 @@ end
 local STAT = "attack_speed_+%"
 local PARAGRAPH = "本地化层只在显示时替换文本：技能与宝石说明来自国服客户端自带的简体中文数据，计算与分享码始终保持英文。DPS 123,456，攻击速度 1.5 次/秒。"
 
+-- A codepoint as UTF-8, for naming a character the report says is missing.
+local function utf8char(cp)
+	if cp < 0x800 then
+		return string.char(192 + math.floor(cp / 64), 128 + cp % 64)
+	end
+	if cp < 0x10000 then
+		return string.char(224 + math.floor(cp / 4096), 128 + math.floor(cp / 64) % 64, 128 + cp % 64)
+	end
+	return string.char(240 + math.floor(cp / 262144), 128 + math.floor(cp / 4096) % 64, 128 + math.floor(cp / 64) % 64, 128 + cp % 64)
+end
+
 local function init(srcDir, font, zh, names, translateTree, templateTime, templateError)
 	check("cwd: Modules/Main.lua opens by relative name", exists("Modules/Main.lua"))
 	-- Launch.lua tries both names from the working directory; in a repository checkout only the second exists.
@@ -90,6 +101,22 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("dev mode (repository checkout)", launch.devMode == true, tostring(launch.devMode))
 	check("no error prompt after Init", errorPrompt() == nil, errorPrompt())
 	check("glyph atlases for CJK text are loaded", font.atlasCount > 0, font.atlasCount)
+	-- The atlases are baked from the characters of zh.lua. A character that a new key brings draws
+	-- as "?" until translate\rebuild.cmd has run again, and nothing on the screen says so.
+	local absent, offenders, values = { }, { }, 0
+	for english, chinese in pairs(zh) do
+		values = values + 1
+		local missing = font.missing(chinese)
+		if missing then
+			for cp in pairs(missing) do
+				absent[cp] = true
+				offenders[#offenders + 1] = utf8char(cp) .. " in \"" .. english .. "\""
+			end
+		end
+	end
+	local listed = table.concat(offenders, "; ")
+	check("every character of zh.lua is in the glyph atlases", next(absent) == nil and values > 0,
+		next(absent) and (#offenders .. " missing, run translate\\rebuild.cmd: " .. listed:sub(1, 160)) or values .. " values")
 	local scope = LoadModule("Data/StatDescriptions/stat_descriptions")
 	local first = scope and scope[STAT] and scope[scope[STAT]][1][1]
 	check("stat descriptions come from the Simplified Chinese data", first and font.hasWide(first.text) == true, first and first.text)
