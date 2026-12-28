@@ -2,9 +2,9 @@
 --
 -- Starts the unmodified program once, checks that it resolves everything against src/, puts items
 -- and a gem group into a build, asks for five screenshots (the items tab with an item's tooltip, the
--- skills tab, the calcs tab, the configuration tab, the passive tree with a node's tooltip) and
--- closes. Results go to selftest\selftest.txt next to this file, the screenshots as items.png,
--- skills.png, calcs.png, config.png and tree.png beside it.
+-- skills tab, the calcs tab, the configuration tab, the passive tree with a node's tooltip and the
+-- popup of one of its keywords) and closes. Results go to selftest\selftest.txt next to this file,
+-- the screenshots as items.png, skills.png, calcs.png, config.png and tree.png beside it.
 --
 -- Nothing in here may raise: the host shows a Lua error as a dialog and then waits for a click.
 -- Every check runs under pcall, a failure is a line in the report, and the program is closed at
@@ -67,6 +67,28 @@ local function errorPrompt()
 		return nil
 	end
 	return (msg:gsub("%^%d", ""):gsub("%^x%x%x%x%x%x%x", ""))
+end
+
+-- The popup of a keyword, built the way the tree view builds it for an underlined keyword under the
+-- cursor (PassiveTreeView.lua, newKeywordTooltip): its name, its text, the words linked to other
+-- popups underlined. Returns nil for a keyword the data does not hold.
+local function popupTooltip(id)
+	local popup = type(data.keywordPopups) == "table" and data.keywordPopups[id] or nil
+	if not popup then
+		return nil
+	end
+	local tip = new("Tooltip"):Tooltip()
+	tip.maxWidth = 500
+	tip:AddLine(16, (colorCodes and colorCodes.MAGIC or "^x8888FF") .. popup.name)
+	tip:AddSeparator(10)
+	tip.keywords = { }
+	for other, display in popup.description:gmatch("%[([^|%]]+)|?([^%]]*)%]") do
+		if other ~= id then
+			tip.keywords[display ~= "" and display or other] = other
+		end
+	end
+	tip:AddLine(14, "^xA0A080" .. escapeGGGString(popup.description):gsub("\r", ""))
+	return tip
 end
 
 -- The stat exists in PoB's data and in the game's; the game translates it.
@@ -276,6 +298,100 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	local expected = data.describeStats({ ["fire_damage_+%"] = { min = 7, max = 12 } }, "passive_skill_stat_descriptions")[1]
 	M.legion = main:WrapString("(7-12)% increased Fire Damage", 16, 4000)[1]
 	check("the lines of a Timeless Jewel's passives are Chinese", M.legion == expected, M.legion)
+	-- The keywords of a node are underlined where their Chinese word stands in the Chinese of the row
+	-- as it is drawn, and open the game's Chinese popup. "Shock" stands at the start of the Chinese.
+	local popup = type(data.keywordPopups) == "table" and data.keywordPopups.Physical or nil
+	check("the keyword popups come from the Simplified Chinese data", popup ~= nil and popup.name == "物理伤害" and font.hasWide(popup.description) == true, popup and popup.name)
+	if popup then
+		M.keywordTip = new("Tooltip"):Tooltip()
+		M.keywordTip.maxWidth = 300
+		M.keywordTip.keywords = { Shock = "Shock" }
+		M.keywordTip:AddLine(16, "15% increased chance to Shock")
+		local spans = M.keywordTip.lines[1] and M.keywordTip.lines[1].keywords or { }
+		check("a node's keyword is found in the Chinese of its line", spans[1] ~= nil and spans[1].prefix == "" and spans[1].text == "感电" and spans[1].id == "Shock",
+			spans[1] and (spans[1].prefix .. "[" .. spans[1].text .. "] " .. spans[1].id) or "no span")
+		-- A keyword whose English word is an inflected one ("Leeched"), which the tables of names do
+		-- not hold: the game's Chinese stat descriptions show 生命偷取 and 偷取 for it; the line has
+		-- 生命偷取量, and the longer word is underlined.
+		M.leech = new("Tooltip"):Tooltip()
+		M.leech.maxWidth = 300
+		M.leech.keywords = { Leeched = "LifeLeech" }
+		M.leech:AddLine(16, "8% increased amount of Life Leeched")
+		spans = M.leech.lines[1] and M.leech.lines[1].keywords or { }
+		check("a keyword is found by the word the game's Chinese shows for it", spans[1] ~= nil and spans[1].text == "生命偷取" and spans[1].id == "LifeLeech",
+			spans[1] and ("[" .. spans[1].text .. "] after " .. spans[1].prefix) or "no span; the line reads " .. tostring(M.leech.lines[1] and main:WrapString(M.leech.lines[1].text, 16, 4000)[1]))
+		-- A popup's description links its words to other popups, as [id|word]; the words are Chinese.
+		M.popupTip = popupTooltip("Physical")
+		local linked, count = { }, 0
+		for _, entry in ipairs(M.popupTip and M.popupTip.lines or { }) do
+			for _, span in ipairs(entry.keywords or { }) do
+				linked[span.id] = span.text
+				count = count + 1
+			end
+		end
+		local list = { }
+		for id, text in pairs(linked) do
+			list[#list + 1] = id .. "=" .. text
+		end
+		check("the links a popup makes are underlined in its Chinese", count >= 5 and linked.DamageTypes == "伤害类型" and linked.Armour == "护甲" and linked.MartialWeapon == "武器", table.concat(list, " "))
+	end
+	-- Over every node of the tree that has keywords: each underline lies on its word in the row as it
+	-- is drawn, and how many of the keywords that have a popup are found in the Chinese lines.
+	local nodes, withKeywords, foundKeywords, drawn, off, missing = 0, 0, 0, 0, 0, { }
+	for _, node in pairs(tree and tree.nodes or { }) do
+		local words = node.keywords
+		if type(words) == "table" and next(words) and node.stats and #node.stats > 0 then
+			nodes = nodes + 1
+			local ids, count = { }, 0
+			for word, id in pairs(words) do
+				local other = data.keywordPopups and data.keywordPopups[id]
+				if other and other.description ~= "" and not ids[id] then
+					ids[id] = true
+					count = count + 1
+				end
+			end
+			withKeywords = withKeywords + count
+			local tip = new("Tooltip"):Tooltip()
+			tip.maxWidth = 400
+			tip.keywords = words
+			for _, line in ipairs(node.stats) do
+				tip:AddLine(16, line)
+			end
+			local seen = { }
+			for _, entry in ipairs(tip.lines) do
+				local row = StripEscapes(main:WrapString(entry.text, 16, 4000)[1] or "")
+				for _, span in ipairs(entry.keywords or { }) do
+					drawn = drawn + 1
+					seen[span.id] = true
+					if row:sub(1, #span.prefix) ~= span.prefix or row:sub(#span.prefix + 1, #span.prefix + #span.text) ~= span.text then
+						off = off + 1
+					end
+				end
+			end
+			local found = 0
+			for id in pairs(seen) do
+				if ids[id] then
+					found = found + 1
+				end
+			end
+			foundKeywords = foundKeywords + found
+			if found < count and #missing < 12 then
+				local list, chinese = { }, { }
+				for word, id in pairs(words) do
+					if ids[id] and not seen[id] then
+						list[#list + 1] = word .. "(" .. id .. ")"
+					end
+				end
+				for _, line in ipairs(node.stats) do
+					chinese[#chinese + 1] = main:WrapString(line, 16, 4000)[1] or ""
+				end
+				missing[#missing + 1] = node.id .. " [" .. table.concat(list, ", ") .. "] " .. table.concat(chinese, " / ")
+			end
+		end
+	end
+	check("every keyword underline lies on its word in the drawn row", off == 0 and drawn > 0, string.format("%d underlines, %d off", drawn, off))
+	check("the keywords of the nodes are found in their Chinese lines", foundKeywords >= withKeywords * 0.9,
+		string.format("%d of %d keywords on %d nodes", foundKeywords, withKeywords, nodes) .. (#missing > 0 and "; e.g. " .. table.concat(missing, "; ") or ""))
 	-- The modifier lines of an item are English text in PoB; the game words a mod from its stats,
 	-- and so does describeStats() in Chinese once the mod's stats are found from the line's numbers.
 	-- "Adds 5 to 10 Physical Damage" is a weapon's own mod, which the game words with 基础.
@@ -431,11 +547,23 @@ local function frame(frames)
 		check("the tooltip of a configuration option was found", M.tipView == "CONFIG")
 	elseif frames == 216 then
 		-- The tree is shown since frame 213: the tooltip of one of its nodes, built the way the
-		-- view builds it for the node under the cursor, is drawn over it until the screenshot.
+		-- view builds it for the node under the cursor, is drawn over it until the screenshot, with
+		-- the popup of the first keyword underlined in it beside it. "Colossal Shield" links four.
+		-- Only the view's own tooltip is given the node's keywords, so that one is used; the view
+		-- itself draws it only while a node is hovered.
 		local build = main.modes.BUILD
-		M.tip = new("Tooltip"):Tooltip()
+		M.tip = build.treeTab.viewer.tooltip
 		build.treeTab.viewer:AddNodeTooltip(M.tip, build.spec.tree.nodes[45751], build, 0)
 		M.tipView = "TREE"
+		local shown
+		for _, entry in ipairs(M.tip.lines) do
+			shown = entry.keywords and entry.keywords[1]
+			if shown then
+				break
+			end
+		end
+		M.popupTip = shown and popupTooltip(shown.id) or nil
+		check("a keyword of the node's tooltip is underlined", M.popupTip ~= nil, shown and (shown.id .. " [" .. shown.text .. "] after " .. shown.prefix) or "no underline")
 		-- The search box matches a node's English text; a term in Chinese is matched against the
 		-- lines as they are shown. Node 4 is "Shock Chance", "15% increased chance to Shock".
 		local viewer, node = build.treeTab.viewer, build.spec.tree.nodes[4]
@@ -454,6 +582,9 @@ local function frame(frames)
 		if M.tip and main.modes.BUILD.viewMode == M.tipView then
 			SetDrawLayer(nil, 100)
 			M.tip:Draw(300, 80, 400, 200, { x = 250, y = 30, width = w - 250, height = h - 30 })
+			if M.popupTip and M.tipView == "TREE" then
+				M.popupTip:Draw(760, 150, 500, 60, { x = 250, y = 30, width = w - 250, height = h - 30 })
+			end
 			SetDrawLayer(nil, 0)
 		end
 		DrawString(x, y, "LEFT", 16, "VAR", "^xFFFFFF简体中文探针 ^7DPS 123,456 ^xFF8080攻击速度 ^x7777770123 ^7未收录字：龘")
