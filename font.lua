@@ -125,8 +125,8 @@ return function(atlasDir)
 		return x
 	end
 
-	function font.width(text, h, f)
-		local atlas, scale = pick(h)
+	-- The width of one line, the text up to its line break.
+	local function lineWidth(atlas, scale, text, h, f)
 		local w, from, n = 0, 1, #text
 		while from <= n do
 			local s, e = text:find("^[\128-\255]+", from)
@@ -148,18 +148,24 @@ return function(atlasDir)
 		return w
 	end
 
-	function font.draw(text, x, y, align, h, f)
+	function font.width(text, h, f)
 		local atlas, scale = pick(h)
-		if align == "CENTER" or align == "CENTER_X" then
-			x = x - math.floor(font.width(text, h, f) / 2)
-		elseif align == "RIGHT" or align == "RIGHT_X" then
-			x = x - font.width(text, h, f)
+		local widest = 0  -- the host measures the widest line
+		for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+			local w = lineWidth(atlas, scale, line, h, f)
+			if w > widest then
+				widest = w
+			end
 		end
-		local r, g, b, a = GetDrawColor()
-		local pos, segStart, n = 1, 1, #text
-		while pos <= n do
+		return widest
+	end
+
+	-- The text from first to last, the escapes in it changing the colour as they come.
+	local function drawText(atlas, scale, text, first, last, x, y, h, f)
+		local pos, segStart = first, first
+		while pos <= last do
 			local s = text:find("^", pos, true)
-			if not s then
+			if not s or s > last then
 				break
 			end
 			local esc = escapeAt(text, s)
@@ -174,7 +180,30 @@ return function(atlasDir)
 				pos = segStart
 			end
 		end
-		drawSegments(atlas, scale, text:sub(segStart), x, y, h, f)
+		drawSegments(atlas, scale, text:sub(segStart, last), x, y, h, f)
+	end
+
+	function font.draw(text, x, y, align, h, f)
+		local atlas, scale = pick(h)
+		local r, g, b, a = GetDrawColor()
+		-- As the host does: a line per height, each aligned on its own; a colour an escape set
+		-- stays set for the lines after it.
+		local first, lineY = 1, y
+		while true do
+			local e = text:find("\n", first, true)
+			local last = e and e - 1 or #text
+			local lineX = x
+			if align == "CENTER" or align == "CENTER_X" then
+				lineX = x - math.floor(lineWidth(atlas, scale, text:sub(first, last), h, f) / 2)
+			elseif align == "RIGHT" or align == "RIGHT_X" then
+				lineX = x - lineWidth(atlas, scale, text:sub(first, last), h, f)
+			end
+			drawText(atlas, scale, text, first, last, lineX, lineY, h, f)
+			if not e then
+				break
+			end
+			first, lineY = e + 1, lineY + h
+		end
 		SetDrawColor(r, g, b, a)
 	end
 

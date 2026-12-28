@@ -1,10 +1,10 @@
 -- Self-test companion for translate/LaunchZh.lua, loaded only with --selftest.
 --
--- Starts the unmodified program once, checks that it resolves everything against src/, puts an
--- item and a gem group into a build, asks for five screenshots (the item list, the skill list,
--- the calcs tab, the configuration tab, the passive tree with a node's tooltip) and closes. Results
--- go to selftest\selftest.txt next to this file, the screenshots as items.png, skills.png, calcs.png,
--- config.png and tree.png beside it.
+-- Starts the unmodified program once, checks that it resolves everything against src/, puts items
+-- and a gem group into a build, asks for five screenshots (the items tab with an item's tooltip, the
+-- skills tab, the calcs tab, the configuration tab, the passive tree with a node's tooltip) and
+-- closes. Results go to selftest\selftest.txt next to this file, the screenshots as items.png,
+-- skills.png, calcs.png, config.png and tree.png beside it.
 --
 -- Nothing in here may raise: the host shows a Lua error as a dialog and then waits for a click.
 -- Every check runs under pcall, a failure is a line in the report, and the program is closed at
@@ -14,9 +14,11 @@ local M = { }
 
 local SHOT_FRAME = 240  -- the last of the five screenshots; the others are asked for 30 frames earlier each
 local EXIT_FRAME = 248
--- The views of the build in the order the screenshots show them; a view is switched to two frames
--- after the screenshot before it was asked for.
-local VIEWS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "config", [240] = "tree" }
+-- The frame each view is switched to, three frames after the screenshot before it was taken and
+-- moved away: a screenshot asked for at frame N runs at the start of N+1 and is taken at the end
+-- of it, so switching in between would capture the next view instead.
+local VIEWS = { [93] = "items", [123] = "skills", [153] = "calcs", [183] = "config", [213] = "tree" }
+local SHOTS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "config", [240] = "tree" }
 
 local report
 local selftestDir
@@ -71,7 +73,7 @@ end
 local STAT = "attack_speed_+%"
 local PARAGRAPH = "本地化层只在显示时替换文本：技能与宝石说明来自国服客户端自带的简体中文数据，计算与分享码始终保持英文。DPS 123,456，攻击速度 1.5 次/秒。"
 
-local function init(srcDir, font, zh, names, translateTree)
+local function init(srcDir, font, zh, names, translateTree, templateTime, templateError)
 	check("cwd: Modules/Main.lua opens by relative name", exists("Modules/Main.lua"))
 	-- Launch.lua tries both names from the working directory; in a repository checkout only the second exists.
 	check("cwd: manifest.xml opens by relative name", exists("manifest.xml") or exists("../manifest.xml"))
@@ -99,6 +101,9 @@ local function init(srcDir, font, zh, names, translateTree)
 	check("zh.lua is loaded as a table", type(zh) == "table" and type(zh["Items"]) == "string", type(zh))
 	local widthEn, widthZh = DrawStringWidth(16, "VAR", "Items"), DrawStringWidth(16, "VAR", zh["Items"])
 	check("DrawStringWidth measures the translation", widthEn == widthZh and widthEn > 0, widthEn .. " / " .. widthZh)
+	-- The host breaks a text with line breaks into lines, one per height, and measures the widest.
+	local two, one = DrawStringWidth(16, "VAR", zh["Items"] .. "\nx"), DrawStringWidth(16, "VAR", zh["Items"])
+	check("a text with line breaks is measured by its widest line", two == one and one > DrawStringWidth(16, "VAR", "x"), two .. " / " .. one)
 	local translated = main:WrapString("New Folder", 16, 300)
 	check("WrapString translates a whole text", translated[1] == zh["New Folder"], translated[1])
 	M.coded = main:WrapString("^7Main Skill:", 16, 300)[1]
@@ -217,26 +222,49 @@ local function init(srcDir, font, zh, names, translateTree)
 	local expected = data.describeStats({ ["fire_damage_+%"] = { min = 7, max = 12 } }, "passive_skill_stat_descriptions")[1]
 	M.legion = main:WrapString("(7-12)% increased Fire Damage", 16, 4000)[1]
 	check("the lines of a Timeless Jewel's passives are Chinese", M.legion == expected, M.legion)
+	-- The modifier lines of an item are English text in PoB; the game words a mod from its stats,
+	-- and so does describeStats() in Chinese once the mod's stats are found from the line's numbers.
+	-- "Adds 5 to 10 Physical Damage" is a weapon's own mod, which the game words with 基础.
+	check("the patterns for the modifier lines of items are built quickly", templateError == nil and templateTime < 1500, templateTime .. " ms" .. (templateError and "; error: " .. templateError or ""))
+	M.strength = main:WrapString("^x8888FF+10 to Strength", 16, 4000)[1]
+	check("an item's modifier line is worded in Chinese", M.strength == "^x8888FF+10 力量", M.strength)
+	M.added = main:WrapString("Adds 5 to 10 Physical Damage", 16, 4000)[1]
+	check("a modifier line with two numbers", M.added == "附加 5 - 10 基础物理伤害", M.added)
+	M.resist = main:WrapString("+25% to Cold Resistance", 16, 4000)[1]
+	check("a modifier line whose Chinese has its number elsewhere", M.resist == "冰霜抗性 +25%", M.resist)
+	M.reduced = main:WrapString("10% reduced Movement Speed", 16, 4000)[1]
+	check("a modifier line with a reduced value", font.hasWide(M.reduced) == true and M.reduced:find("10%", 1, true) ~= nil, M.reduced)
+	-- A unique item shows a value as a range, "(10-20)", where the game's text has one number.
+	M.ranged = main:WrapString("Bleeding you inflict deals damage (10-20)% faster", 16, 4000)[1]
+	expected = data.describeStats({ ["faster_bleed_%"] = 10 }, "stat_descriptions")[1]:gsub("10", "(10-20)", 1)
+	check("a modifier line that shows its value as a range", M.ranged == expected, M.ranged)
+	check("a line no mod words stays English", main:WrapString("Frobnicate 7 Widgets", 16, 4000)[1] == "Frobnicate 7 Widgets")
+	check("a line of a mod without a number", main:WrapString("Cannot be Stunned", 16, 4000)[1] ~= "Cannot be Stunned", main:WrapString("Cannot be Stunned", 16, 4000)[1])
 	-- Drawn on every frame, so the screenshots show DrawString's own lookup next to PoB's own labels.
 	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem, M.row }
 end
 
--- Content for the screenshots: an item in the item list, a gem group in the skill list. The item is
--- made the way PoB makes one from text copied out of the game; its paste functions are not used,
--- since they read the clipboard and may open a prompt, which nobody would answer while this runs.
+-- Content for the screenshots: an item with modifiers in the items tab, a gem group in the skills
+-- list. The item is made the way PoB makes one from text copied out of the game; its paste
+-- functions are not used, since they read the clipboard and may open a prompt, which nobody would
+-- answer while this runs.
 local function addContent()
 	-- PoB2 keeps the open build in its table of modes; there is no main.build.
 	local build = main.modes.BUILD
-	local item = new("Item"):Item("Item Class: Body Armours\nRarity: Normal\nSilk Robe\n")
+	local item = new("Item"):Item("Item Class: Body Armours\nRarity: Rare\nHypnotic Silk Robe\nSilk Robe\n--------\nArmour: 123\n--------\nItem Level: 12\n--------\n"
+		.. "+10 to Strength\n+15 to maximum Life\nAdds 5 to 10 Physical Damage to Attacks\n+25% to Cold Resistance\n12% increased Attack Speed\n")
 	build.itemsTab:AddItem(item)
-	M.item = item.name
-	local group = { label = "", enabled = true, gemList = { { nameSpec = "Ground Slam", level = 1, quality = 0, enabled = true, count = 1, enableGlobal1 = true, enableGlobal2 = true } } }
+	M.item = item
+	M.itemName = item.name
+	-- Sunder is a gem of PoB's data; Ground Slam, which the lookups above try, is only in the game's.
+	local group = { label = "", enabled = true, gemList = { { nameSpec = "Sunder", level = 1, quality = 0, enabled = true, count = 1, enableGlobal1 = true, enableGlobal2 = true } } }
 	table.insert(build.skillsTab.socketGroupList, group)
+	build.skillsTab:ProcessSocketGroup(group)  -- finds the gem's data, as the tab does for a group it loads
 	build.skillsTab.controls.groupList.selIndex = #build.skillsTab.socketGroupList
 	build.skillsTab.controls.groupList.selValue = group
 	build.viewMode = "ITEMS"
 	build.buildFlag = true
-	return M.item .. ", " .. #build.skillsTab.socketGroupList .. " group"
+	return M.itemName .. ", " .. #build.skillsTab.socketGroupList .. " group"
 end
 
 local function frame(frames)
@@ -247,17 +275,23 @@ local function frame(frames)
 	if frames == 60 then
 		-- One frame after a build was asked for at the earliest: the mode changes in between.
 		local ok, result = pcall(addContent)
-		check("an item and a gem group were added to the build", ok, result)
+		check("an item and a gem group were added to the build", ok, result .. " / " .. tostring(M.itemName))
 		report:flush()
-	elseif VIEWS[frames + 30] then
-		-- Two frames after the previous screenshot was asked for: it is taken at the end of the next frame.
-		main.modes.BUILD.viewMode = string.upper(VIEWS[frames + 30])
+	elseif VIEWS[frames] then
+		main.modes.BUILD.viewMode = string.upper(VIEWS[frames])
+	elseif frames == 96 then
+		-- The items tab is shown since frame 93: the tooltip of the item, built the way the tab
+		-- builds it for the item under the cursor, is drawn over it until the screenshot.
+		M.tip = new("Tooltip"):Tooltip()
+		main.modes.BUILD.itemsTab:AddItemTooltip(M.tip, M.item, nil)
+		M.tipView = "ITEMS"
 	elseif frames == 216 then
-		-- The tree is shown since frame 210: the tooltip of one of its nodes, built the way the
+		-- The tree is shown since frame 213: the tooltip of one of its nodes, built the way the
 		-- view builds it for the node under the cursor, is drawn over it until the screenshot.
 		local build = main.modes.BUILD
 		M.tip = new("Tooltip"):Tooltip()
 		build.treeTab.viewer:AddNodeTooltip(M.tip, build.spec.tree.nodes[45751], build, 0)
+		M.tipView = "TREE"
 		-- The search box matches a node's English text; a term in Chinese is matched against the
 		-- lines as they are shown. Node 4 is "Shock Chance", "15% increased chance to Shock".
 		local viewer, node = build.treeTab.viewer, build.spec.tree.nodes[4]
@@ -273,7 +307,7 @@ local function frame(frames)
 		-- Bottom right, away from the lists on the left: the screenshots are to show PoB's own labels.
 		local w, h = GetScreenSize()
 		local x, y = w - 640, h - 250
-		if M.tip then
+		if M.tip and main.modes.BUILD.viewMode == M.tipView then
 			SetDrawLayer(nil, 100)
 			M.tip:Draw(300, 80, 400, 200, { x = 250, y = 30, width = w - 250, height = h - 30 })
 			SetDrawLayer(nil, 0)
@@ -292,13 +326,13 @@ local function frame(frames)
 		end
 	end
 	-- One screenshot of each view, after it had half a second to settle.
-	if VIEWS[frames] then
+	if SHOTS[frames] then
 		-- Console commands run at the start of the next frame and the screenshot is
 		-- taken at the end of the frame that runs the command, so ask one frame early.
 		ConExecute("screenshot png")
-	elseif VIEWS[frames - 3] then
-		local ok, what = keepShot(VIEWS[frames - 3])
-		check("screenshot " .. VIEWS[frames - 3] .. ".png saved", ok == true, what)
+	elseif SHOTS[frames - 3] then
+		local ok, what = keepShot(SHOTS[frames - 3])
+		check("screenshot " .. SHOTS[frames - 3] .. ".png saved", ok == true, what)
 		report:flush()
 	elseif frames >= EXIT_FRAME then
 		check("frames rendered after Init", frames >= EXIT_FRAME, frames)
@@ -307,11 +341,11 @@ local function frame(frames)
 	end
 end
 
-function M.afterInit(dir, srcDir, font, zh, names, translateTree)
+function M.afterInit(dir, srcDir, font, zh, names, translateTree, templateTime, templateError)
 	MakeDir(dir)
 	selftestDir = dir
 	report = assert(io.open(dir .. "/selftest.txt", "w"))
-	local ok, err = pcall(init, srcDir, font, zh, names, translateTree)
+	local ok, err = pcall(init, srcDir, font, zh, names, translateTree, templateTime, templateError)
 	if not ok then
 		check("checks after Init ran without an error", false, err)
 	end

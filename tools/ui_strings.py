@@ -9,12 +9,13 @@ against it. This does for PoB what xgettext would do if PoB marked its strings, 
 String literals under src/Modules and src/Classes that look like something a user reads are the
 candidates. A single word only counts as the label argument of a control constructor or as the value
 of label = / title =, since PoB is full of single-word identifiers; anything with a space counts,
-unless it is a table key. The value of label = always counts, whatever it looks like, and so does a
-column format of the calcs tab that is plain text (format = "Total:"; the ones with {placeholders}
-are filled in at run time). zh.lua is read as pure data, one ["English"] = "中文" per line; keys are
-the text without its colour codes (^7, ^xRRGGBB), and for a text with line breaks one line at a
-time, since PoB's tooltips hand their lines to DrawString one by one. The exit code is 1 when
-zh.lua holds a key that src/ does not contain.
+unless it is a table key. The value of label = or defaultText = always counts, whatever it looks
+like, and so does a column format of the calcs tab that is plain text (format = "Total:"; the ones
+with {placeholders} are filled in at run time). Long strings ([[...]]), which PoB keeps its longer
+help texts in, count like the others. zh.lua is read as pure data, one ["English"] = "中文" per
+line; keys are the text without its colour codes (^7, ^xRRGGBB), and for a text with line breaks
+one line at a time, since PoB's tooltips hand their lines to DrawString one by one. The exit code
+is 1 when zh.lua holds a key that src/ does not contain.
 """
 
 import argparse
@@ -32,7 +33,7 @@ ENTRY = re.compile(r'^\s*\["((?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"\s*,?\
 LONG_BRACKET = re.compile(r"\[(=*)\[")
 NOT_TEXT = re.compile(r"[%\\{}<>|]|\.(?:lua|png|xml|build|txt|json|html?|csv|zip|dll)\b", re.I)
 LABEL_CALLS = ("ButtonControl", "CheckBoxControl", "LabelControl", "SectionControl")  # label is their third argument
-ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description|format|section)\s*=\s*$")
+ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description|format|section|defaultText|disableReason|infoMessage)\s*=\s*$")
 UNESCAPE = {"n": "\n", "t": "\t"}
 
 
@@ -72,18 +73,45 @@ def blank_comments(source):
 
 
 def literals(source):
-    """Yield (offset of the text, text) of every quoted string in a chunk without comments; long
-    strings are skipped."""
+    """Yield (offset of the text, text, is long) of every quoted string in a chunk without comments;
+    the texts of long strings, which PoB keeps its longer help texts in, are yielded like the others."""
     i = 0
     while i < len(source):
         if source[i] in "\"'":
-            yield i + 1, source[i + 1:string_end(source, i) - 1]
+            yield i + 1, source[i + 1:string_end(source, i) - 1], False
             i = string_end(source, i)
         elif bracket := LONG_BRACKET.match(source, i):
-            found = source.find("]" + bracket.group(1) + "]", bracket.end())
-            i = len(source) if found < 0 else found + len(bracket.group(1)) + 2
+            close = "]" + bracket.group(1) + "]"
+            found = source.find(close, bracket.end())
+            if found < 0:
+                return
+            yield bracket.end(), source[bracket.end():found], True
+            i = found + len(close)
         else:
             i += 1
+
+
+def mask_long_strings(source):
+    """The chunk with every long string replaced by a quoted string of spaces of the same length, so
+    that the scans that tell what a string is used for see a long string as the string it is."""
+    out = list(source)
+    i = 0
+    while i < len(source):
+        if source[i] in "\"'":
+            i = string_end(source, i)
+        elif bracket := LONG_BRACKET.match(source, i):
+            close = "]" + bracket.group(1) + "]"
+            found = source.find(close, bracket.end())
+            if found < 0:
+                break
+            for k in range(i, found + len(close)):
+                out[k] = " "
+            out[i] = '"'  # the quotes stand where the brackets did, the text in between is blanked
+            out[found + len(close) - 1] = '"'
+            i = found + len(close)
+        else:
+            i += 1
+    return "".join(out)
 
 
 def argument(source, offset):
@@ -152,18 +180,19 @@ def scan(root):
     for folder in ("Modules", "Classes"):
         for path in sorted((root / folder).rglob("*.lua")):
             source = blank_comments(path.read_text(encoding="utf-8", errors="replace"))
+            masked = mask_long_strings(source)
             offsets = [0]
             for line in source.splitlines(keepends=True):
                 offsets.append(offsets[-1] + len(line))
-            for offset, raw in literals(source):
-                literal = unescape(raw)
+            for offset, raw, long in literals(source):
+                literal = raw if long else unescape(raw)
                 every.add(literal)
-                text = CODE.sub("", literal)
-                if not 2 <= len(text) <= 400 or not re.search("[A-Za-z]{2}", text) or "\t" in literal:
+                text = CODE.sub("", literal.strip())  # a long string usually starts with a line break
+                if not 2 <= len(text) <= (1200 if long else 400) or not re.search("[A-Za-z]{2}", text) or "\t" in literal:
                     continue
-                if re.match(r"\s*=(?!=)", source[offset + len(raw) + 1:]):  # a table key, not shown
+                use = use_of(masked, offset - 1 if long else offset)  # a masked long string opens a character further left
+                if use != "label =" and re.match(r"\s*=(?!=)", source[offset + len(raw) + (2 if long else 0):]):  # a table key, not shown
                     continue
-                use = use_of(source, offset)
                 if use != "label =" and (NOT_TEXT.search(text) or ("/" in text and " " not in text) or not re.match(r"[A-Za-z^(]", text)):
                     continue
                 if " " not in text and not (text[0].isupper() and use != "other"):
@@ -214,7 +243,9 @@ def main():
                     words.pop()
 
     def lookup(text):
-        return dictionary.get(CODE.sub("", text).strip()) or dictionary.get(text.strip())
+        text = CODE.sub("", text).strip()
+        # LaunchZh.lua also finds a label zh.lua holds without its colon, and adds the wide one.
+        return dictionary.get(text) or (text.endswith(":") and dictionary.get(text[:-1])) or None
 
     def translation(literal):
         hit = lookup(literal)
