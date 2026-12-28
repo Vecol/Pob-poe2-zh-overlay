@@ -20,12 +20,13 @@ fills in ('" ^8(base "..val.text.." cost)"') counts as one frame, with %s where 
 stands; such a line is keyed finished, once for each word PoB fills in ("base mana cost").
 Such a frame is translated when every piece between its colour codes is only numbers and operators,
 or a key, or a label the tables hold with a number behind it ("Life: %d"), or is held finished, with
-what PoB fills into it ("Energy Shield%s" is "Energy Shield"); the reasons a breakdown line puts in
-brackets are keyed without them, with %d where Lua's %.2f puts a number. Long strings ([[...]]),
-which PoB keeps its longer help texts in, count like the others. zh.lua is read as pure data, one
-["English"] = "中文" per line; keys are the text without its colour codes (^7, ^xRRGGBB), and for a
-text with line breaks one line at a time, since PoB's tooltips hand their lines to DrawString one by
-one. A key may hold
+what PoB fills into it ("Energy Shield%s" is "Energy Shield"), or when a key with placeholders fits
+the whole frame the way translate() matches it with the codes inside dropped ("(Raw ailment DPS is
+overcapped by %d : %d%)"); the reasons a breakdown line puts in brackets are keyed without them, with
+%d where Lua's %.2f puts a number. Long strings ([[...]]), which PoB keeps its longer help texts in,
+count like the others. zh.lua is read as pure data, one ["English"] = "中文" per line; keys are the
+text without its colour codes (^7, ^xRRGGBB), and for a text with line breaks one line at a time,
+since PoB's tooltips hand their lines to DrawString one by one. A key may hold
 a %s for a name or a %d for a number PoB puts into a text ("Are you sure you want to delete '%s?'");
 it is known when every part of it is in some text of src/, when it is the frame of a piece of a
 format string, or when it is such a piece with what PoB fills into it ("of damage taken from an
@@ -282,6 +283,9 @@ def scan(root):
                             entry[2] = "format"
                         entry[0] += 1
                         continue  # the frame stands for the literal it starts
+                before = source[max(0, offset - 8):offset - 1].rstrip()  # what stands before the opening quote
+                if before.endswith(".."):
+                    continue  # a literal PoB joins onto the one before it: their frame stands for it
                 text = CODE.sub("", literal.strip())  # a long string usually starts with a line break
                 block = long or "\n" in literal  # a text of several lines, however PoB wrote it
                 # a tab that indents a line, as the longer tooltips have, is no reason to skip a text
@@ -291,7 +295,6 @@ def scan(root):
                 use = use_of(masked, offset - 1 if long else offset)  # a masked long string opens a character further left
                 if use != "label =" and re.match(r"\s*=(?!=)", source[offset + len(raw) + (2 if long else 0):]):  # a table key, not shown
                     continue
-                before = source[max(0, offset - 8):offset - 1].rstrip()  # what stands before the opening quote
                 if callee in FORMAT_CALLS and index == 1:
                     # The frame a number or a name is laid into: a line of a breakdown or a message. It
                     # reads like text when it has words, or puts a reason in grey brackets.
@@ -414,7 +417,8 @@ def main():
     def neutral(piece):
         """A piece of a format string that is only numbers, operators and units ("x %.2f", "= %d%%",
         "%.2fs", "min( (1 / %.2f)", "%s%d"): nothing to translate once the numbers are in."""
-        filled = shape(piece).replace("X", "").replace("min(", "(").replace("sqrt(", "(")  # X: a name, looked up on its own at run time
+        filled = shape(piece).replace("X", "").replace("min(", "(").replace("max(", "(").replace("sqrt(", "(")  # X: a name, looked up on its own at run time
+        filled = re.sub(r"(?<=\d) to (?=[\d(])", " ", filled)  # the "to" of a range ("+ 5 to 10")
         filled = re.sub(r"(?<![A-Za-z])[A-Za-z](?![A-Za-z])", "", filled)  # a lone letter: the "x" of a multiplier, the units s and m, a symbol of a formula ("R")
         return not re.search(r"[A-Za-z]", filled)
 
@@ -471,6 +475,16 @@ def main():
     frames = {key_spelling(candidate) for literal in formats for piece in format_pieces(literal) for candidate in bared(piece)}
     frames |= {CODE.sub("", literal).strip() for literal, (_, _, use) in texts.items() if use == "calc" and PLACE.search(literal)}
     finished = [form_pattern(frame) for frame in frames if PLACE.search(frame)]
+
+    def plain_shape(literal):
+        """A frame as translate() matches it whole, the codes inside it dropped: the specs as what they
+        stand for, a %s that stood for a colour code gone, a %s PoB lays a number into ("%s%%") as
+        that number ('" ^8(with a ^7%s%% ^8%s on the enemy)^7' is "(with a 0%  on the enemy)")."""
+        shaped = shape(key_spelling(CODE.sub("", literal)))
+        shaped = re.sub(r"X%", "0%", shaped)
+        return shaped.replace("X", "").strip()
+
+    whole_shapes = {plain_shape(literal) for literal in formats}
     # the texts of src/ as they are drawn, for looking a part of a key up in them: without colour
     # codes and the %s/%d PoB fills in, and with the %% of its format strings as the % it stands for
     drawn = {PLACE.sub("", CODE.sub("", text)).replace("%%", "%") for text in every}
@@ -503,7 +517,7 @@ def main():
             return key.strip() in known or key.strip() in corpus or assembled(key)
         if all(not part.strip() or part in corpus or assembled(part) for part in PLACE.split(key)):
             return True
-        return any(form_pattern(key).fullmatch(a_shape) for a_shape in piece_shapes)
+        return any(form_pattern(key).fullmatch(a_shape) for a_shape in piece_shapes | whole_shapes)
 
     def covered(line):
         """One line of a text: a key of zh.lua, a text one of its keys with a placeholder fits, or
@@ -522,9 +536,12 @@ def main():
 
     def frame_covered(literal):
         """A frame string.format lays out: every piece between its colour codes is neutral or a key
-        ("x %.2f ^8(more/less)" is "x %.2f" and "(more/less)"); a frame PoB joins with .. also when
-        the literals it is made of are covered on their own ('"\t%d %s"..label.." ^7(%d remaining)"'
-        is a number, a label and a reason)."""
+        ("x %.2f ^8(more/less)" is "x %.2f" and "(more/less)"), or a key with placeholders fits the
+        whole of it as translate() matches it, codes dropped ("^8(Raw ailment DPS is %sovercapped ^8by^7
+        %d ^8:^7 %d%^8)"); a frame PoB joins with .. also when the literals it is made of are covered
+        on their own ('"\t%d %s"..label.." ^7(%d remaining)"' is a number, a label and a reason)."""
+        if any(regex.fullmatch(plain_shape(literal)) for regex in form_regex):
+            return True
         if all(neutral(piece) or piece_covered(piece) for piece in format_pieces(literal)):
             return True
         return literal in JOINED and all(neutral(piece) or piece_covered(piece)

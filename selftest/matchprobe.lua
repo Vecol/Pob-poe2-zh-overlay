@@ -63,6 +63,27 @@ local ok, err = pcall(function()
 		"25 ^8(base Physical damage)^7 * 10.00 ^8(current trauma)^7 = 250.00 Physical damage",
 		"^8Note: modifiers to attack speed also affect reload speed", "Cannot chain", "All targets", "Trauma", "ES/s",
 		"  2m:    85% ^8(current config)", "Heartbound Loop base damage: 100",
+		-- the offence side, second half: a line whose colour codes split it, matched whole with the codes
+		-- dropped; a reason with numbers put into it; a frame PoB fills a skill's name, a hand or a
+		-- resource into, keyed finished; a bracket that spans two lines
+		"^8(Raw ailment DPS is ^xFF0000overcapped ^8by^7 1234 ^8:^7 56.7%^8)",
+		"Resulting ailment effect ^8(with a ^720% ^8Bleed on the enemy)^7",
+		"x 1.30 ^8(30% Surpassing chance to cause an Aftershock)", "1 + (0.50 ^8(fist of war damage multiplier)",
+		"x 0.60) ^8(ancestral empowerment uptime ratio)", "100% ^8(Ancestral Uptime)", "x 1.20 ^8(cast rate)",
+		"/ 0.50, 1) ^8(fist of war cooldown)", "(5 + 5) ^8(base from main weapon)",
+		"max(0.50, 4.00s / 5) ^8max(attack time, detonation time / limit)", "1 / (0.50 + 4.00) ^8(hit time + cooldown)",
+		"^8(This is the lowest movement speed you will reach while using this skill,",
+		"^8subject to acceleration and deceleration)", "50% ^8(movement speed penalty from using skill)",
+		"You can't deal Chaos damage", "Total base DPS per Poison:", "Average DPS for all Ignites:",
+		"Regular Hit Chill buildup", "Crit Shock buildup", "Average Bleed buildup",
+		"If hitting constantly, your average strongest ailment currently achieves ^750.00%^7 of its max damage",
+		"x 0.35 ^8(mine laying speed)", "x 2.00 ^8(full unleash speed)", "10.00% more damage taken ^8(base magnitude)",
+		"= 12.00% more damage taken", "(minimum: 0.35s, maximum: 1.20s)",
+		"= 0.35s (note that for effects that care about duration this is ignored)",
+		"x 1.50 ^8(cull against rare enemy)", "100 ^8(critical cull against Unique enemy)", "Both weapons:",
+		"80.00% ^8(main hand)", "75.00% ^8(off hand)", "78.50% ^8(average)", "x 1.20 ^8(MH impale damage multiplier)",
+		"min( (1 / 2.00) ^8(second per attack)", "x 2.00 ^8(1 + 0.50 + 0.25 multiplier from 30% chance to deal double damage and 10% chance to deal triple damage)",
+		"= 100.00% ^8(override)", "50% (averaging <= 5 applications)",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end
