@@ -1,10 +1,12 @@
 -- Self-test companion for translate/LaunchZh.lua, loaded only with --selftest.
 --
 -- Starts the unmodified program once, checks that it resolves everything against src/, puts items
--- and a gem group into a build, asks for five screenshots (the items tab with an item's tooltip, the
--- skills tab, the calcs tab, the configuration tab, the passive tree with a node's tooltip and the
--- popup of one of its keywords) and closes. Results go to selftest\selftest.txt next to this file,
--- the screenshots as items.png, skills.png, calcs.png, config.png and tree.png beside it.
+-- and gem groups into a build, asks for five screenshots (the items tab with the tooltips of an
+-- armour and a flask, the skills tab with the tooltips of a gem and of the meta gem that triggers
+-- the spell socketed with it, the calcs tab with the breakdown of that spell's trigger rate, the
+-- configuration tab, the passive tree with a node's tooltip and the popup of one of its keywords)
+-- and closes. Results go to selftest\selftest.txt next to this file, the screenshots as items.png,
+-- skills.png, calcs.png, config.png and tree.png beside it.
 --
 -- Nothing in here may raise: the host shows a Lua error as a dialog and then waits for a click.
 -- Every check runs under pcall, a failure is a line in the report, and the program is closed at
@@ -458,10 +460,10 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem, M.row }
 end
 
--- Content for the screenshots: an item with modifiers in the items tab, a gem group in the skills
--- list. The item is made the way PoB makes one from text copied out of the game; its paste
--- functions are not used, since they read the clipboard and may open a prompt, which nobody would
--- answer while this runs.
+-- Content for the screenshots: two items with modifiers in the items tab, two gem groups in the
+-- skills list. The items are made the way PoB makes one from text copied out of the game; its
+-- paste functions are not used, since they read the clipboard and may open a prompt, which nobody
+-- would answer while this runs.
 local function addContent()
 	-- PoB2 keeps the open build in its table of modes; there is no main.build.
 	local build = main.modes.BUILD
@@ -470,15 +472,36 @@ local function addContent()
 	build.itemsTab:AddItem(item)
 	M.item = item
 	M.itemName = item.name
+	M.flask = new("Item"):Item("Item Class: Life Flasks\nRarity: Normal\nGrand Life Flask\n--------\nQuality: +0%\n--------\n"
+		.. "Item Level: 60\n--------\nRecovers 260 Life over 5.00 Seconds\nConsumes 10 of 75 Charges on Use\n--------\nRequires: Level 16\n")
+	build.itemsTab:AddItem(M.flask)
+	M.weapon = new("Item"):Item("Item Class: One Hand Maces\nRarity: Normal\nWooden Club\n--------\nQuality: +0%\n--------\nItem Level: 60\n")
+	build.itemsTab:AddItem(M.weapon)
+	-- The slots equip a new item only while the tab is shown, so this is done as the slot's selection does
+	-- it: Sunder needs a mace in hand, and the armour's modifiers show in the breakdown of the life total.
+	for _, equipped in ipairs({ M.weapon, item, M.flask }) do
+		build.itemsTab:EquipItemInSet(equipped, build.itemsTab.activeItemSet.id)
+	end
 	-- Sunder is a gem of PoB's data; Ground Slam, which the lookups above try, is only in the game's.
-	local group = { label = "", enabled = true, gemList = { { nameSpec = "Sunder", level = 1, quality = 0, enabled = true, count = 1, enableGlobal1 = true, enableGlobal2 = true } } }
+	local function gem(nameSpec)
+		return { nameSpec = nameSpec, level = 1, quality = 0, enabled = true, count = 1, enableGlobal1 = true, enableGlobal2 = true }
+	end
+	local group = { label = "", enabled = true, gemList = { gem("Sunder") } }
 	table.insert(build.skillsTab.socketGroupList, group)
-	build.skillsTab:ProcessSocketGroup(group)  -- finds the gem's data, as the tab does for a group it loads
-	build.skillsTab.controls.groupList.selIndex = #build.skillsTab.socketGroupList
+	-- Spark, triggered by the meta gem Cast on Critical off the critical hits of Sunder it is socketed with.
+	local triggered = { label = "", enabled = true, gemList = { gem("Sunder"), gem("Cast on Critical"), gem("Spark") } }
+	table.insert(build.skillsTab.socketGroupList, triggered)
+	for _, socketGroup in ipairs({ group, triggered }) do
+		build.skillsTab:ProcessSocketGroup(socketGroup)  -- finds the gems' data, as the tab does for a group it loads
+	end
+	M.group, M.triggered = group, triggered
+	-- What the list does for a click on the group: shows its gems in the editor.
+	build.skillsTab.controls.groupList.selIndex = #build.skillsTab.socketGroupList - 1
 	build.skillsTab.controls.groupList.selValue = group
+	build.skillsTab:SetDisplayGroup(group)
 	build.viewMode = "ITEMS"
 	build.buildFlag = true
-	return M.itemName .. ", " .. #build.skillsTab.socketGroupList .. " group"
+	return M.itemName .. ", " .. #build.skillsTab.socketGroupList .. " groups"
 end
 
 local function frame(frames)
@@ -489,16 +512,48 @@ local function frame(frames)
 	if frames == 60 then
 		-- One frame after a build was asked for at the earliest: the mode changes in between.
 		local ok, result = pcall(addContent)
-		check("an item and a gem group were added to the build", ok, result .. " / " .. tostring(M.itemName))
+		check("two items and two gem groups were added to the build", ok, result .. " / " .. tostring(M.itemName))
 		report:flush()
 	elseif VIEWS[frames] then
 		main.modes.BUILD.viewMode = string.upper(VIEWS[frames])
 	elseif frames == 96 then
 		-- The items tab is shown since frame 93: the tooltip of the item, built the way the tab
-		-- builds it for the item under the cursor, is drawn over it until the screenshot.
+		-- builds it for the item under the cursor, is drawn over it until the screenshot, and the
+		-- tooltip of the flask beside it: its lines put each number in its own colour.
 		M.tip = new("Tooltip"):Tooltip()
 		main.modes.BUILD.itemsTab:AddItemTooltip(M.tip, M.item, nil)
+		M.tip2 = new("Tooltip"):Tooltip()
+		main.modes.BUILD.itemsTab:AddItemTooltip(M.tip2, M.flask, nil)
 		M.tipView = "ITEMS"
+	elseif frames == 126 then
+		-- The skills tab is shown since frame 123: the tooltips of the gem and of the meta gem, built
+		-- the way the box of a gem's name builds them, are drawn over it until the screenshot.
+		local gemTooltip = LoadModule("Classes/GemTooltip")
+		M.tip = new("Tooltip"):Tooltip()
+		gemTooltip.AddGemTooltip(M.tip, main.modes.BUILD, M.group.gemList[1], { includeQualityRange = true })
+		M.tip2 = new("Tooltip"):Tooltip()
+		gemTooltip.AddGemTooltip(M.tip2, main.modes.BUILD, M.triggered.gemList[2], { includeQualityRange = true })
+		M.tipView = "SKILLS"
+		M.tipAt = { 545, 70, 20, 20 }
+		M.tip2At = { 545, 400, 20, 20 }
+	elseif frames == 157 then
+		-- The calcs tab is shown since frame 153 on the first group: from here it shows the triggered
+		-- Spark of the second, the skill of the group the meta gem triggers. The group's list of skills
+		-- is made by the calculations, so the skill is looked up in it by name.
+		local build = main.modes.BUILD
+		local index, names, note = nil, { }, "?"
+		for i, skill in ipairs(M.triggered.displaySkillListCalcs or { }) do
+			local name = skill.activeEffect and skill.activeEffect.grantedEffect.name or "?"
+			names[#names + 1] = name
+			if name == "Spark" then
+				index = i
+				note = "triggered by " .. tostring(skill.triggeredBy and skill.triggeredBy.grantedEffect.id or "nothing")
+			end
+		end
+		M.triggered.mainActiveSkillCalcs = index or 2
+		build.calcsTab.input.skill_number = 2
+		build.buildFlag = true
+		check("the meta gem's triggered skill is among its group's skills", index ~= nil, table.concat(names, ", ") .. "; " .. note)
 	elseif frames == 165 then
 		-- The calcs tab is shown since frame 153: the breakdown of one of its values, pinned the way a
 		-- click on the value pins it, is drawn by the tab itself until the screenshot. Its lines put
@@ -525,9 +580,10 @@ local function frame(frames)
 				end
 			end
 		end
-		-- "Total" is the life total, which the item adds to: its lines are the multipliers with their reasons.
-		local label = pin("Total") or pin("Average Damage") or pin("Attacks per second") or pin(nil)
-		check("the breakdown of a value of the calcs tab was pinned", label ~= nil, label or "no value with a breakdown among the sections")
+		-- "Skill Trigger Rate" is the rate of the triggered skill: its lines are the meta gem's Energy,
+		-- the critical hits per second and the cooldown, with their reasons.
+		local label = pin("Skill Trigger Rate") or pin("Total") or pin("Average Damage") or pin("Attacks per second") or pin(nil)
+		check("the breakdown of the triggered skill's rate was pinned", label == "Skill Trigger Rate", label or "no value with a breakdown among the sections")
 	elseif frames == 181 then
 		main.modes.BUILD.calcsTab:ClearDisplayStat()
 	elseif frames == 195 then
@@ -540,6 +596,7 @@ local function frame(frames)
 			if type(text) == "string" and text:find("Covered in Ash applies", 1, true) then
 				M.tip = new("Tooltip"):Tooltip()
 				M.tip:AddLine(14, text)
+				M.tip2, M.tipAt, M.tip2At = nil, nil, nil
 				M.tipView = "CONFIG"
 				break
 			end
@@ -553,6 +610,7 @@ local function frame(frames)
 		-- itself draws it only while a node is hovered.
 		local build = main.modes.BUILD
 		M.tip = build.treeTab.viewer.tooltip
+		M.tip2, M.tipAt, M.tip2At = nil, nil, nil
 		build.treeTab.viewer:AddNodeTooltip(M.tip, build.spec.tree.nodes[45751], build, 0)
 		M.tipView = "TREE"
 		local shown
@@ -581,9 +639,15 @@ local function frame(frames)
 		local x, y = w - 640, h - 250
 		if M.tip and main.modes.BUILD.viewMode == M.tipView then
 			SetDrawLayer(nil, 100)
-			M.tip:Draw(300, 80, 400, 200, { x = 250, y = 30, width = w - 250, height = h - 30 })
+			local viewPort = { x = 250, y = 30, width = w - 250, height = h - 30 }
+			local at = M.tipAt or { 300, 80, 400, 200 }
+			M.tip:Draw(at[1], at[2], at[3], at[4], viewPort)
+			if M.tip2 then
+				at = M.tip2At or { 1100, 120, 20, 20 }
+				M.tip2:Draw(at[1], at[2], at[3], at[4], viewPort)
+			end
 			if M.popupTip and M.tipView == "TREE" then
-				M.popupTip:Draw(760, 150, 500, 60, { x = 250, y = 30, width = w - 250, height = h - 30 })
+				M.popupTip:Draw(760, 150, 500, 60, viewPort)
 			end
 			SetDrawLayer(nil, 0)
 		end
