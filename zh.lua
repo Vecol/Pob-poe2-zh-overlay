@@ -4496,4 +4496,21 @@ return {
 	["Cannot be Blocked, Dodged, or Suppressed."] = "无法被格挡、闪避或压制。",
 	["It is three separate hits, and has a large DoT effect.  Neither is taken into account here."] = "它是三次独立的击中，并有很强的持续伤害效果。这两者在此都未计入。",
 	["i.e. Hits before death should be more than 3 to survive"] = "也就是说，要在死亡前承受 3 次以上击中才能存活",
+
+	-- Lines of passive tree nodes that the game's descriptions cannot word at run time: the node
+	-- grants points or weapon sets rather than a stat, one entry of PoB is two lines of the game, or
+	-- the game's Chinese holds a line break where PoB's entry is one line. Worded as the game words
+	-- them (天赋点数 for the points a node grants, 配置 for allocate, 武器专精 Weapon Mastery).
+	["Gain an additional Weapon Set"] = "获得一个额外的武器组",
+	["Select 1 free Weapon Mastery for each Weapon Set"] = "每个武器组可免费选择 1 项武器专精",
+	["Martial Weapons have 20% reduced Attribute Requirements"] = "战斗武器的属性需求降低 20%",
+	["6 Passive Skill Points become Weapon Set Skill Points"] = "6 点天赋点数变为武器组的天赋点数",
+	["100 Passive Skill Points become Weapon Set Skill Points"] = "100 点天赋点数变为武器组的天赋点数",
+	["Grants 1 Passive Skill Point"] = "赋予 1 天赋点数",
+	["Grants 4 Passive Skill Point"] = "赋予 4 天赋点数",
+	["Hits with Empowered Attacks Impale"] = "强化攻击击中时施加穿刺",
+	["Ambushing Hits inflict Corrupted Blood equal to 30% of Damage"] = "伏击击中会在击中时施加等同于所造成伤害 30% 的腐化之血",
+	["+5 to Maximum Darkness"] = "黑暗上限 +5",
+	["Can Allocate Passive Skills from the Warrior's starting point"] = "可以从战士的起点配置天赋技能",
+	["Can Allocate Passive Skills from the Sorceress's starting point"] = "可以从魔巫的起点配置天赋技能",
 }

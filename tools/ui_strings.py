@@ -598,6 +598,14 @@ def main():
         block = global_src.read_text(encoding="utf-8", errors="replace")
         block = block[block.index("SkillType = {"):]
         known |= {spaced(name) for name in re.findall(r"^\s*(\w+)\s*=\s*\d+,", block[:block.index("\n}")], re.M)}
+    # The lines of a passive tree's nodes (src/TreeData/*/tree.lua) are worded from the game's own
+    # descriptions at run time; zh.lua holds the few that data cannot word (the points a node grants,
+    # a line the game breaks in two), so a key may be one of them.
+    for path in sorted((env.ROOT / "src" / "TreeData").glob("*/tree.lua")):
+        source = path.read_text(encoding="utf-8", errors="replace")
+        for stats in re.finditer(r"\n\t{3}stats=\{\n", source):
+            end = source.find("\n\t\t\t},", stats.end())  # the node's block ends three tabs further out
+            known |= {unescape(line) for line in re.findall(r'"((?:[^"\\]|\\.)*)"', source[stats.end():end])}
 
     def lookup(text):
         text = CODE.sub("", text).strip()
