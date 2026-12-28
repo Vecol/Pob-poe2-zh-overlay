@@ -75,14 +75,25 @@ BRACKETED = re.compile(r"(?<=[^\x00-\x7f]) *\([A-Za-z0-9, .'&/+%-]+\)")  # Engli
 
 
 def read_tsv(path):
-    """Rows of a review list in build/zh; a text may hold line breaks, which never start a row."""
+    """Rows of a review list in build/zh: table, id, column, English, translation. A text may hold
+    line breaks, which are written as they are, so a row can span several lines: a line with three
+    tabs or more starts one, a line without them continues the last field, and where the English text
+    itself breaks, the tab that ends its last line is the one the translation follows (a reader that
+    took every continuation for the translation's lost "Manifold Master" to the flavour text of its
+    passive). Tabs inside the translation stay in it."""
     rows, current = [], None
     for line in path.read_text(encoding="utf-8").splitlines()[1:]:
-        if line.count("\t") == 4:
-            current = line.split("\t")
-            rows.append(current)
-        elif current:
+        if current is None or (len(current) == 5 and line.count("\t") >= 3):
+            current = line.split("\t", 4)
+        elif len(current) < 5:  # the English text is still open: it goes on until the next tab
+            head, tab, rest = line.partition("\t")
+            current[-1] += "\n" + head
+            if tab:
+                current.append(rest)
+        else:
             current[4] += "\n" + line
+        if len(current) == 5 and (not rows or rows[-1] is not current):
+            rows.append(current)
     return rows
 
 
