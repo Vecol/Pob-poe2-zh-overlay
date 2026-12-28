@@ -394,6 +394,13 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("every keyword underline lies on its word in the drawn row", off == 0 and drawn > 0, string.format("%d underlines, %d off", drawn, off))
 	check("the keywords of the nodes are found in their Chinese lines", foundKeywords >= withKeywords * 0.9,
 		string.format("%d of %d keywords on %d nodes", foundKeywords, withKeywords, nodes) .. (#missing > 0 and "; e.g. " .. table.concat(missing, "; ") or ""))
+	-- The description of a skill, which a gem's tooltip shows under the skill's stats, was English in
+	-- PoB's data; the game's Chinese took its place when Init ran.
+	local sunder = type(data.skills) == "table" and data.skills.SunderPlayer or nil
+	M.description = sunder and sunder.description or ""
+	check("a gem's description is in Chinese", font.hasWide(M.description) == true and M.description:find("猛击地面", 1, true) ~= nil, M.description)
+	local meta = type(data.skills) == "table" and data.skills.MetaCastOnCritPlayer or nil
+	check("a meta gem's description is in Chinese", meta ~= nil and font.hasWide(meta.description or "") == true and (meta.description or ""):find("暴击", 1, true) ~= nil, meta and meta.description)
 	-- The modifier lines of an item are English text in PoB; the game words a mod from its stats,
 	-- and so does describeStats() in Chinese once the mod's stats are found from the line's numbers.
 	-- "Adds 5 to 10 Physical Damage" is a weapon's own mod, which the game words with 基础.
