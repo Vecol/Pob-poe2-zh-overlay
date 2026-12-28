@@ -204,6 +204,19 @@ local function init(srcDir, font, zh, names, translateTree)
 	check("a sentence PoB's tree data cuts in two is translated", M.split == expected, M.split)
 	M.grants = main:WrapString("Grants Skill: Demon Form", 16, 4000)[1]
 	check("\"Grants Skill: <name>\" is put together from its label and the name", M.grants == "获得技能：" .. (names["Demon Form"] or "?"), M.grants)
+	-- Where the English data cuts a sentence in two entries and the Chinese is one line, the first
+	-- entry shows the sentence and the tooltip leaves the second one out. A tooltip keeps its lines
+	-- in English and has them translated when it draws them.
+	M.cut = main:WrapString("Gain 4% of Damage as Extra Fire Damage for", 16, 4000)[1]
+	M.cutTip = new("Tooltip"):Tooltip()
+	M.cutTip:AddLine(14, "^7Gain 4% of Damage as Extra Fire Damage for")
+	M.cutTip:AddLine(14, "^7every different Grenade fired in the past 8 seconds")
+	local shown = #M.cutTip.lines == 1 and main:WrapString(M.cutTip.lines[1].text, 14, 4000)[1]
+	check("a sentence cut in two entries shows once, in Chinese", font.hasWide(M.cut) == true and shown == "^7" .. M.cut, shown .. " (" .. #M.cutTip.lines .. " lines)")
+	-- The passives a Timeless Jewel brings (PoB's LegionPassives.lua) hold their stats as ranges.
+	local expected = data.describeStats({ ["fire_damage_+%"] = { min = 7, max = 12 } }, "passive_skill_stat_descriptions")[1]
+	M.legion = main:WrapString("(7-12)% increased Fire Damage", 16, 4000)[1]
+	check("the lines of a Timeless Jewel's passives are Chinese", M.legion == expected, M.legion)
 	-- Drawn on every frame, so the screenshots show DrawString's own lookup next to PoB's own labels.
 	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem, M.row }
 end
@@ -245,6 +258,16 @@ local function frame(frames)
 		local build = main.modes.BUILD
 		M.tip = new("Tooltip"):Tooltip()
 		build.treeTab.viewer:AddNodeTooltip(M.tip, build.spec.tree.nodes[45751], build, 0)
+		-- The search box matches a node's English text; a term in Chinese is matched against the
+		-- lines as they are shown. Node 4 is "Shock Chance", "15% increased chance to Shock".
+		local viewer, node = build.treeTab.viewer, build.spec.tree.nodes[4]
+		local found = { }
+		for i, term in ipairs({ "感电", "shock", "no such term" }) do
+			viewer.searchParams = { term }
+			found[i] = viewer:DoesNodeMatchSearchParams(build, node)
+		end
+		viewer.searchParams = { }
+		check("the search of the tree matches a node's Chinese lines", found[1] == true and found[2] == true and found[3] == false, table.concat({ tostring(found[1]), tostring(found[2]), tostring(found[3]) }, " / "))
 	end
 	if frames >= 30 then
 		-- Bottom right, away from the lists on the left: the screenshots are to show PoB's own labels.

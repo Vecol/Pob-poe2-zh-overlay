@@ -63,7 +63,8 @@ OVERLAY_LUA = ("LaunchZh.lua", "font.lua", "zh.lua", "selftest.lua", "selftest/f
 NAME_COLUMNS = (
     ("characterpanelstats", "Text"), ("itemclasses", "Name"), ("itemclasscategories", "Name"),
     ("characters", "Name"), ("ascendancy", "Name"), ("gemtags", "Name"), ("activeskills", "DisplayName"),
-    ("baseitemtypes", "Name"), ("passiveskills", "Name"), ("mods", "Name"), ("grantedeffectlabels", "Label"),
+    ("baseitemtypes", "Name"), ("passiveskills", "Name"), ("alternatepassiveskills", "Name"), ("mods", "Name"),
+    ("grantedeffectlabels", "Label"),
     ("supportgemfamily", "Name"), ("clientstrings", "Text"), ("words", "Text2"),
 )
 MARKUP = re.compile(r"\[([^\]|]*)\|?([^\]]*)\]")  # the game shows [tag|text] as text and [tag] as tag
