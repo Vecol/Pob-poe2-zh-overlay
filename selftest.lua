@@ -164,6 +164,14 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("the reason of a breakdown line", M.reason == "×1.50 ^8（提高/降低）", M.reason)
 	M.reasonNumber = main:WrapString("0.1500 ^8(level 82 enemy leech resistance: 15.2%)", 16, 600)[1]
 	check("a reason with numbers put into it", M.reasonNumber == "0.1500 ^8（82 级敌人的偷取抗性：15.2%）", M.reasonNumber)
+	-- PoB glues a word of its own into some reasons ("a Melee hit"), which are keyed finished; and it
+	-- mishandles the bracket of some: left unclosed, or closing an inner one instead of the outer one.
+	M.reasonWord = main:WrapString("= 80% ^8(chance to be hit by a Melee hit)", 16, 600)[1]
+	check("a reason PoB glues a word into", M.reasonWord == "= 80% ^8（被近战击中命中的几率）", M.reasonWord)
+	M.reasonOpen = main:WrapString("Enemy level: 82 ^8(overridden from the Configuration tab", 16, 600)[1]
+	check("a reason whose bracket PoB left unclosed", M.reasonOpen == "敌人等级：82 ^8（已在配置页覆盖）", M.reasonOpen)
+	M.reasonInner = main:WrapString("/ 4.00 ^8(total time of the recoup (survival time + 4 seconds)", 16, 600)[1]
+	check("a reason whose last bracket closes an inner one", M.reasonInner == "/ 4.00 ^8（吸纳的总时间（生存时间 + 4 秒））", M.reasonInner)
 	M.closed = main:WrapString("Current ^x7070FFMana^7 %:", 16, 600)[1]
 	check("a code that closed a colour closes it again", M.closed == "当前^x7070FF魔力^7百分比：", M.closed)
 	-- The game keeps the English in brackets in some of its strings, "力量(Strength,Str):" for

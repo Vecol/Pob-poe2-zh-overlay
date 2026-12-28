@@ -477,9 +477,18 @@ local function single(core)
 	end
 	-- The reason a line of a breakdown puts in brackets ("x 1.50 ^8(increased/reduced)"): the tables
 	-- hold it without them, with what PoB puts into it as %d or %s ("level 82 enemy leech resistance: 15%").
-	local inner = core:match("^%((.-)%)$")
+	-- PoB sometimes leaves the bracket unclosed ("^8(overridden from the Configuration tab"), or closes
+	-- an inner one only ("(total time of the recoup (survival time + 4 seconds)"); the Chinese gets both.
+	local inner = core:match("^%((.+)$")
 	if inner then
+		local closed = inner:sub(-1) == ")"
+		inner = closed and inner:sub(1, -2) or inner
 		words = lookup(inner) or formed(inner)
+		local opens, closes = select(2, inner:gsub("%(", "")), select(2, inner:gsub("%)", ""))
+		if not words and closed and opens > closes then
+			inner = inner .. ")"
+			words = lookup(inner) or formed(inner)
+		end
 		if words then
 			return "（" .. words .. "）"
 		end

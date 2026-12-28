@@ -16,15 +16,18 @@ with {placeholders} are filled in at run time). The frame string.format lays a n
 (s_format("x %.2f ^8(increased/reduced)"): a line of a breakdown, a message) counts when it reads
 like text, and so do the worded literals of the calculation modules (Calc*.lua), which are lines of
 a breakdown or the source of a modifier. Such a frame is translated when every piece between its
-colour codes is only numbers and operators, or a key; the reasons a breakdown line puts in brackets
+colour codes is only numbers and operators, or a key, or a label the tables hold with a number
+behind it ("Life: %d"), or is held finished, with what PoB fills into it ("Energy Shield%s" is
+"Energy Shield"); the reasons a breakdown line puts in brackets
 are keyed without them, with %d where Lua's %.2f puts a number. Long strings ([[...]]), which PoB
 keeps its longer help texts in, count like the others. zh.lua is read as pure data, one
 ["English"] = "中文" per
 line; keys are the text without its colour codes (^7, ^xRRGGBB), and for a text with line breaks
 one line at a time, since PoB's tooltips hand their lines to DrawString one by one. A key may hold
 a %s for a name or a %d for a number PoB puts into a text ("Are you sure you want to delete '%s?'");
-it is known when every part of it is in some text of src/, or when it is the frame of a piece of a
-format string. A name the game's tables hold (build/zh/Data/zh_names.lua) counts as translated, as
+it is known when every part of it is in some text of src/, when it is the frame of a piece of a
+format string, or when it is such a piece with what PoB fills into it ("of damage taken from an
+Average hit"). A name the game's tables hold (build/zh/Data/zh_names.lua) counts as translated, as
 LaunchZh.lua finds it at run time. The exit code is 1 when zh.lua holds a key that src/ does not
 contain.
 """
@@ -50,7 +53,6 @@ LOG_CALLS = ("ConPrintf", "error", "assert")  # what these print or raise is for
 PATTERN = re.compile(r"%[adlpsuwy%]|\.[+*?]")  # a Lua pattern ("Many Sources:(.+)"), not a text
 SPEC = re.compile(r"%[-+0#]*\d*(?:\.\d+)?[dfgsu]")  # a format spec of Lua's string.format, as PoB uses them
 REASON = re.compile(r"\^8 ?\(")  # the grey brackets a line of a breakdown puts its reason in
-REASON_BRACKETS = re.compile(r"\(.*\)", re.S)  # a whole piece in brackets: "(increased/reduced)"
 LABEL_CALLS = ("ButtonControl", "CheckBoxControl", "LabelControl", "SectionControl")  # label is their third argument
 ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description|format|section|defaultText|disableReason|infoMessage)\s*=\s*$")
 UNESCAPE = {"n": "\n", "t": "\t"}
@@ -335,6 +337,13 @@ def main():
 
     form_regex = [form_pattern(key) for key in forms]
     formats = [literal for literal, (_, _, use) in texts.items() if use == "format"]
+    LABEL_VALUE = re.compile(r"([^\d%X]+): [\d.,%X+\- ]*")  # a shape like "Life: 0"
+
+    def filled(key):
+        """A key as it reads once its %d stands for a number and its %s for a name."""
+        return PLACE.sub(lambda held: "0" if held.group() == "%d" else "X", key)
+
+    filled_keys = {filled(key) for key in dictionary} | {filled(key) for key in game_names}  # LaunchZh.lua finds both
 
     def format_pieces(literal):
         """The pieces between the colour codes of a format string, without the whitespace around them."""
@@ -347,19 +356,57 @@ def main():
         filled = re.sub(r"(?<![A-Za-z])[xXsm](?![A-Za-z])", "", filled)  # the "x" of a multiplier, a name, the units s and m
         return not re.search(r"[A-Za-z]", filled)
 
+    def bared(text):
+        """A piece of a format string, and behind it the reason a breakdown line puts in brackets as
+        LaunchZh.lua finds it: without the brackets; keeping a closing one as that of an inner bracket,
+        where PoB leaves the outer one unclosed ("(total time of the recoup (survival time + 4 seconds)");
+        or without the opening one alone, where PoB forgets the closing one ("^8(overridden from the
+        Configuration tab")."""
+        out = [text]
+        if text.startswith("("):
+            if not text.endswith(")"):
+                if ")" not in text:
+                    out.append(text[1:])
+            else:
+                out.append(text[1:-1])
+                if ")" in text[1:-1]:
+                    out.append(text[1:])
+        return out
+
     def bare(text):
-        """A reason without the brackets a breakdown line puts it in; LaunchZh.lua finds it there too."""
-        return text[1:-1] if REASON_BRACKETS.fullmatch(text) else text
+        """Such a piece for zh.lua: the reason without the brackets PoB put around it."""
+        if text.startswith("(") and text.endswith(")"):
+            return text[1:-1]
+        if text.startswith("(") and ")" not in text:
+            return text[1:]
+        return text
 
     def piece_covered(piece):
-        """A piece of a format string that zh.lua holds as it is, or that a key with a placeholder fits
-        once Lua's %.2f and %g stand for the numbers they put in."""
-        for candidate in (piece, bare(piece)):
-            if lookup(candidate) or any(regex.fullmatch(shape(candidate)) for regex in form_regex):
+        """A piece of a format string that zh.lua holds as it is, or that a key with a placeholder
+        fits once Lua's %.2f and %g stand for the numbers they put in; or that is a label zh.lua
+        holds with a number behind it ("Life: %d"), which LaunchZh.lua joins at run time; or that
+        zh.lua holds finished, with what PoB fills into it ("Energy Shield%s" is "Energy Shield",
+        "of damage taken from a%s hit" is "of damage taken from an Average hit")."""
+        for candidate in bared(piece):
+            shaped = shape(candidate)
+            if lookup(candidate) or any(regex.fullmatch(shaped) for regex in form_regex):
                 return True
+            label = LABEL_VALUE.fullmatch(shaped)
+            if label and lookup(label.group(1) + ":"):
+                return True
+            # the piece as a frame a key has to fit: every stretch of words of the piece is in the key
+            frame = form_pattern(candidate)
+            longest = max((part.strip() for part in PLACE.split(candidate)), key=len, default="")
+            for text in filled_keys:
+                if (len(longest) < 3 or longest in text) and frame.fullmatch(text):
+                    return True
         return False
 
-    piece_shapes = {shape(candidate) for literal in formats for piece in format_pieces(literal) for candidate in (piece, bare(piece))}
+    piece_shapes = {shape(candidate) for literal in formats for piece in format_pieces(literal) for candidate in bared(piece)}
+    # the frames of src/ with a %s or a %d: zh.lua may hold one finished, with what PoB fills into it
+    frames = {candidate for literal in formats for piece in format_pieces(literal) for candidate in bared(piece)}
+    frames |= {CODE.sub("", literal).strip() for literal, (_, _, use) in texts.items() if use == "calc" and PLACE.search(literal)}
+    finished = [form_pattern(frame) for frame in frames if PLACE.search(frame)]
     # the texts of src/ as they are drawn, for looking a part of a key up in them: without colour
     # codes and the %s/%d PoB fills in, and with the %% of its format strings as the % it stands for
     drawn = {PLACE.sub("", CODE.sub("", text)).replace("%%", "%") for text in every}
@@ -383,7 +430,11 @@ def main():
     def known_key(key):
         """A key without a placeholder is a text of src/, a part of one, or put together from them;
         with one, every part of it is, or it is the frame of a piece of a format string, its %d
-        standing for what %.2f or %g stand for there ("(base life of a level %d monster)")."""
+        standing for what %.2f or %g stand for there ("(base life of a level %d monster)"); or it is
+        a piece of a format string with what PoB fills into it ("of damage taken from an Average
+        hit")."""
+        if any(regex.fullmatch(key) for regex in finished):
+            return True
         if not PLACE.search(key):
             return key.strip() in known or key.strip() in corpus or assembled(key)
         if all(not part.strip() or part in corpus or assembled(part) for part in PLACE.split(key)):
@@ -413,6 +464,8 @@ def main():
         hit = lookup(literal)
         if hit:
             return hit
+        if use == "calc" and any(literal in key for key in dictionary):
+            return literal  # what PoB joins into a text zh.lua holds whole ("Regeneration Recovers")
         # the pieces between colour codes, each a key on its own ("Strength ^7threshold jewels")
         pieces = [piece.strip() for piece in CODE.split(literal) if piece.strip()]
         if pieces and all(lookup(piece) for piece in pieces):

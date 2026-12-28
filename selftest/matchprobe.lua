@@ -38,6 +38,18 @@ local ok, err = pcall(function()
 		"0.1500 ^8(level 82 enemy leech resistance: 15.2%)", "(20 / 10) ^8(Power / per = base)",
 		"20% increased", "+10 base", "3 Frenzy Charges", "Enemy Fire Resistance: 30% ^8(from config)",
 		"^8(43.2% leech uptime; non-overlapping instances use average roll)", "^8Hit damage is capped at 150 for leech",
+		-- the defence side: a frame PoB glues a word of its own into, keyed finished; a bracket PoB left
+		-- unclosed, or closed on an inner one only; a number in front of the reason of a line
+		"Enemy level: 82 ^8(overridden from the Configuration tab)", "Enemy level: 82 ^8(can be overridden in the Configuration tab)",
+		"Enemy level: 82 ^8(overridden from the Configuration tab", "/ 4.00 ^8(total time of the recoup (survival time + 4 seconds)",
+		"= 50.0% ^8(of damage taken from an Average hit)", "= 80% ^8(chance to be hit by a Melee hit)",
+		"( 123 ^8(total damage prevented by Grasping Wounds / Sacrifice of Flesh)", "+ 45 ^8(20% of 2500 Energy Shield, rounded down)",
+		"\t123 ^4Frost Shield Life ^7(456 remaining)", "\t123 ^4Fire Aegis charge ^7(456 remaining)", "\t^8(1234 total)",
+		"Energy Shield: 1234 ^8 (ES takes double damage from chaos)", "= 1234 ^8maximum survivable enemy damage (approximate)",
+		"\t123 ^2Life ^7Loss Prevented", "^8=^7 500^8 (Base Damage)^7 * 0.7500^8 (Damage taken as Fire)",
+		"Unaffected by Life Regen", "Mana through MoM: 500", "20% percent of Armour applies", "Fire To Cold Max Resistance Conversion",
+		"x Taken: 1.200", "= 12.34 per second ^8", " M is the multiplier and E is the exponent", "(M= 1.5 for ele)(E= 0.20 for ele)",
+		"Energy Shield", "Energy Shield:", "Energy Shield: 1234", "Life: 1234", "Total Pool: 1234", "Shared Guard charge",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end
