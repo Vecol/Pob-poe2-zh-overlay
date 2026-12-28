@@ -280,21 +280,27 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	-- a number is a number: the label before it is not taken for one
 	M.ofBase = main:WrapString("   Attack Damage: ^7120% of base", 16, 4000)[1]
 	check("a gem's line with a number put behind its label", M.ofBase == "   " .. (zh["Attack Damage"] or names["Attack Damage"] or "Attack Damage") .. "：^7基础值的 120%", M.ofBase)
-	-- the lines of a flask's tooltip, with each number in its own colour
+	-- the lines of a flask's tooltip, with each number in its own colour, which the Chinese keeps
 	M.flask = main:WrapString("^x7F7F7FRecovers ^x50AE30123 ^x7F7F7FLife over ^x7F7F7F5.000 ^x7F7F7FSeconds", 16, 4000)[1]
-	check("a flask's line with its numbers put into it", M.flask == "^x7F7F7F5.000 秒内回复 123 点生命", M.flask)
+	check("a flask's line with its numbers put into it", M.flask == "^x7F7F7F5.000 秒内回复 ^x50AE30123 点^x7F7F7F生命^x7F7F7F", M.flask)
 	M.uptime = main:WrapString("^8Flask uptime: ^7100%^8 average, ^7100%^8 minimum", 16, 4000)[1]
-	check("a flask's line with per cents in it", M.uptime == "^8药剂覆盖率：平均 100%，最低 100%", M.uptime)
+	check("a flask's line with per cents in it", M.uptime == "^8药剂覆盖率：平均 ^7100%^8，最低 ^7100%^8", M.uptime)
 	M.header = main:WrapString("^7Removing this item from Weapon 1 will give you:", 16, 4000)[1]
 	check("a header with the slot's name put into it", M.header == "^7从" .. zh["Weapon 1"] .. "卸下此物品将使你获得：", M.header)
 	M.replacing = main:WrapString("(replacing ^xFF8888Temporalis^7)", 16, 4000)[1]
-	check("a name in its own colour put into a text", M.replacing == "（替换" .. (names["Temporalis"] or "Temporalis") .. "）", M.replacing)
+	check("a name in its own colour put into a text", M.replacing == "（替换^xFF8888" .. (names["Temporalis"] or "Temporalis") .. "^7）", M.replacing)
 	M.prompt = main:WrapString("Are you sure you want to delete 'Hypnotic Silk Robe'?", 16, 4000)[1]
 	check("a prompt with a name put into it", M.prompt == "确定要删除“Hypnotic Silk Robe”吗？", M.prompt)
 	check("a text no key with a %s fits is left as it is", main:WrapString("Are you sure you want to keep 'X'?", 16, 4000)[1] == "Are you sure you want to keep 'X'?")
 	-- What PoB puts into a frame may be a list it joined with commas: each piece is looked up on its own.
 	M.chances = main:WrapString("/ 3.50 ^8(average Critical Hits to reach 100 maximum Energy, 30% chance per skill to consume half its cost, 20% chance per skill to refund half of the Energy spent)", 16, 4000)[1]
 	check("a list PoB joined with commas inside a frame", M.chances == "/ 3.50 ^8（达到 100 能量上限平均所需的暴击次数，每个技能有 30% 几率只消耗一半能量消耗，每个技能有 20% 几率返还所消耗能量的一半）", M.chances)
+	-- A line with a colour code behind every number is keyed whole with the codes dropped, and each
+	-- number gets its colour back; what follows a label goes through a key with a number too.
+	M.recovered = main:WrapString("^8Mana recovered: ^7700 ^8instantly", 16, 4000)[1]
+	check("a flask's line keyed whole keeps its numbers' colours", M.recovered == "^8回复魔力：^7700（^8即时）", M.recovered)
+	M.requires = main:WrapString("Requires: Level 45", 16, 4000)[1]
+	check("a number behind a label through a key with a number", M.requires == "需求：等级 45", M.requires)
 	-- Drawn on every frame, so the screenshots show DrawString's own lookup next to PoB's own labels.
 	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem, M.row }
 end

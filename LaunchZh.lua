@@ -515,9 +515,10 @@ local function single(core)
 	if newLabel then
 		-- The label comes with its colon or without; a narrow one the game's tables put behind it
 		-- ("Price: ") becomes the wide one, a missing one is added. What follows it is translated
-		-- when the tables have it ("Grants Skill: Demon Form").
+		-- when the tables have it ("Grants Skill: Demon Form"), or a key with a number fits it
+		-- ("Requires: Level 45").
 		newLabel = newLabel:gsub(":%s*$", "：")
-		return newLabel .. (newLabel:sub(-3) == "：" and "" or "：") .. (lookup(value) or value)
+		return newLabel .. (newLabel:sub(-3) == "：" and "" or "：") .. (lookup(value) or formed(value) or value)
 	end
 	local bare = core:match("^(.-):$")  -- a label on its own, PoB draws the value next to it
 	local newBare = bare and lookup(bare)
@@ -665,6 +666,14 @@ local function recolour(text, hit)
 	for i, code in ipairs(codes) do
 		local run = pieces[i + 1]:match("^%s*(%a[%a ']*)")
 		local s, e
+		if not run then
+			-- A number PoB colours on its own ("^7%d", "+%s"): the same number in the Chinese, wherever
+			-- the key put it.
+			local number = pieces[i + 1]:match("^%s*([%+%-]?%d[%d,]*%.?%d*%%?)")
+			if number then
+				s, e = hit:find(number, pos, true)
+			end
+		end
 		if run then
 			-- The longest start of the words after the code that has a translation: "Cold Damage:"
 			-- has 冰霜伤害, but "Cold Damage" alone may only have 冰霜.
@@ -723,10 +732,10 @@ local function translate(text)
 			end
 			if not hit then
 				-- a text PoB put a name or a number into ("Are you sure you want to delete 'X'?"): its
-				-- words are matched as a whole, a colour code inside them is dropped
+				-- words are matched as a whole; a colour code inside it goes back onto its word or its number
 				local words = formed(plain)
 				if words then
-					hit = lead .. words .. tail
+					hit = s and lead .. words .. tail or lead .. recolour(core, words) .. tail
 				end
 			end
 			if not hit and templates and plain:find("%d") then

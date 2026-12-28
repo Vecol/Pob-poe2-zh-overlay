@@ -55,7 +55,7 @@ LONG_BRACKET = re.compile(r"\[(=*)\[")
 NOT_CODE = re.compile(r"[\\{}<>|]")  # a percent sign is not code where the text is known to be shown
 FILE_TYPE = re.compile(r"\.(?:lua|png|xml|build|txt|json|html?|csv|zip|dll)\b", re.I)
 FORMAT_CALLS = ("s_format", "format")  # the first argument of these is the frame a number or a name is laid into
-LOG_CALLS = ("ConPrintf", "error", "assert")  # what these print or raise is for whoever runs the code
+LOG_CALLS = ("ConPrintf", "error", "assert", "print")  # what these print or raise is for whoever runs the code
 PATTERN = re.compile(r"%[adlpsuwy%]|\.[+*?]")  # a Lua pattern ("Many Sources:(.+)"), not a text
 SPEC = re.compile(r"%[-+0#]*\d*(?:\.\d*)?[dfgsu]")  # a format spec of Lua's string.format, as PoB uses them ("%.f" too)
 REASON = re.compile(r"\^8 ?\(")  # the grey brackets a line of a breakdown puts its reason in
@@ -315,17 +315,23 @@ def scan(root):
                 # A frame PoB joins with .. from its literals and what it fills in ('" ^8(base "..val.text..
                 # " cost)"') is one frame, with %s where the filled-in part stands; so is one it joins onto a
                 # name or an expression it starts with ('triggerName .. " has no base cooldown"'), with %s
-                # standing for that: the calculation modules hold nothing a user does not read, and for the
-                # other files use_of() knows the places that are shown.
+                # standing for that; and so is any other chain in a place that is shown ('"Tip: Press Ctrl+D"
+                # ..itemTabHint.." to disable …"'), in the calculation modules and wherever use_of() knows
+                # that a text is shown.
                 parts = starts = None
                 if callee in FORMAT_CALLS and index == 1 or REASON.search(raw):
                     parts, starts = chain(source, offset, raw, long) or (None, None)
-                elif (before.endswith("..") and paren >= 0 and first_of_chain(masked, offset)
+                elif (callee not in LOG_CALLS and not before.endswith("[")  # not what these print, nor a table index
                       and (path.name.startswith("Calc") or use_of(masked, offset - 1 if long else offset) != "other")):
-                    parts, starts = chain(source, offset, raw, long) or ([raw], [offset])
-                    parts, starts = ["%s"] + parts, [-1] + starts
-                    if re.match(r"%s\w", "".join(parts)):  # a name PoB builds an identifier from ("damageType.."Min"")
-                        parts = None
+                    if not before.endswith(".."):
+                        parts, starts = chain(source, offset, raw, long) or (None, None)
+                    elif paren >= 0 and first_of_chain(masked, offset):
+                        parts, starts = chain(source, offset, raw, long) or ([raw], [offset])
+                        parts, starts = ["%s"] + parts, [-1] + starts
+                        # a name PoB builds an identifier from ("damageType.."Min"") is no text; a colour
+                        # code it puts in front ("colorCodes.TIP.."Tip: …"") is
+                        if re.match(r"%s\w", "".join(parts)) and "olorCode" not in source[max(0, offset - 80):offset]:
+                            parts = None
                 if parts:
                     frame = unescape("".join(parts))
                     every.add(frame)
@@ -459,6 +465,7 @@ def main():
     form_regex = [form_pattern(key) for key in forms]
     formats = [literal for literal, (_, _, use) in texts.items() if use == "format"]
     LABEL_VALUE = re.compile(r"([^\d%X]+): [\d.,%X+\- ]*")  # a shape like "Life: 0"
+    NUMBER_LABEL = re.compile(rf"({NUMBER}) ([^\d%X]+)")  # a shape like "0 Spirit": a quantity
 
     def filled(key):
         """A key as it reads once its %d stands for a number and its %s for a name."""
@@ -507,23 +514,29 @@ def main():
     def piece_covered(piece):
         """A piece of a format string that zh.lua holds as it is, or that a key with a placeholder
         fits once Lua's %.2f and %g stand for the numbers they put in; or that is a label zh.lua
-        holds with a number behind it ("Life: %d"), which LaunchZh.lua joins at run time; or that
-        zh.lua holds finished, with what PoB fills into it ("Energy Shield%s" is "Energy Shield",
-        "of damage taken from a%s hit" is "of damage taken from an Average hit")."""
-        for candidate in bared(piece):
-            shaped = shape(candidate)
-            if lookup(candidate) or any(regex.fullmatch(shaped) for regex in form_regex):
-                return True
-            label = LABEL_VALUE.fullmatch(shaped)
-            if label and lookup(label.group(1) + ":"):
-                return True
-            # the piece as a frame a key has to fit: every stretch of words of the piece is in the key
-            spelled = key_spelling(candidate)  # Lua's %.2f and %% as the key spells them
-            frame = form_pattern(spelled)
-            longest = max((part.strip() for part in PLACE.split(spelled)), key=len, default="")
-            for text in filled_keys:
-                if (len(longest) < 3 or longest in text) and frame.fullmatch(text):
+        holds with a number behind it ("Life: %d"), or a number in front of a name it holds ("30
+        Spirit"), which LaunchZh.lua joins at run time; or that zh.lua holds finished, with what PoB
+        fills into it ("Energy Shield%s" is "Energy Shield", "of damage taken from a%s hit" is "of
+        damage taken from an Average hit"). A colour code PoB passes as an argument ("%sDPS") stands
+        between two pieces at run time, so what follows it is judged on its own."""
+        for bare in bared(piece):
+            for candidate in (bare, re.sub(r"^(?:\^x)?%s\s*", "", bare)):
+                if lookup(candidate) or any(regex.fullmatch(shape(candidate)) for regex in form_regex):
                     return True
+                shaped = re.sub(r"X%", "0%", shape(key_spelling(candidate))).replace("X", "")
+                label = LABEL_VALUE.fullmatch(shaped)
+                if label and lookup(label.group(1) + ":"):
+                    return True
+                quantity = NUMBER_LABEL.fullmatch(shaped)
+                if quantity and lookup(quantity.group(2)):
+                    return True
+                # the piece as a frame a key has to fit: every stretch of words of the piece is in the key
+                spelled = key_spelling(candidate)  # Lua's %.2f and %% as the key spells them
+                frame = form_pattern(spelled)
+                longest = max((part.strip() for part in PLACE.split(spelled)), key=len, default="")
+                for filled_key in filled_keys:
+                    if (len(longest) < 3 or longest in filled_key) and frame.fullmatch(filled_key):
+                        return True
         return False
 
     piece_shapes = {shape(candidate) for literal in formats for piece in format_pieces(literal) for candidate in bared(piece)}
@@ -532,16 +545,21 @@ def main():
     frames |= {CODE.sub("", literal).strip() for literal, (_, _, use) in texts.items() if use == "calc" and PLACE.search(literal)}
     finished = [form_pattern(frame) for frame in frames if PLACE.search(frame)]
 
-    def plain_shape(literal):
+    def plain_shapes(literal):
         """A frame as translate() matches it whole, the codes inside it dropped: the specs as what they
-        stand for, a %s that stood for a colour code gone, a %s PoB lays a number into ("%s%%", "+%s")
-        as that number ('" ^8(with a ^7%s%% ^8%s on the enemy)^7' is "(with a 0%  on the enemy)")."""
+        stand for, a %s that stood for a colour code gone, a %s PoB lays a number into ("%s%%", "+%s") as
+        that number ('" ^8(with a ^7%s%% ^8%s on the enemy)^7' is "(with a 0%  on the enemy)"); where
+        the scanner cannot tell a colour code from a number, each %s both ways ("%s   %s Level from
+        Corruption" is "Level from Corruption" and "0 Level from Corruption")."""
         shaped = shape(key_spelling(CODE.sub("", literal)))
         shaped = re.sub(r"X%", "0%", shaped)
         shaped = re.sub(r"(?<=[+\-/*=(])X", "0", shaped)  # the number PoB puts behind an operator ("+%s Level")
-        return shaped.replace("X", "").strip()
+        out = {""}
+        for char in shaped:
+            out = {done + gone for done in out for gone in ("", "0")} if char == "X" else {done + char for done in out}
+        return {text.strip() for text in out}
 
-    whole_shapes = {plain_shape(literal) for literal in formats}
+    whole_shapes = {a_shape for literal in formats for a_shape in plain_shapes(literal)}
     # the texts of src/ as they are drawn, for looking a part of a key up in them: without colour
     # codes and the %s/%d PoB fills in, and with the %% of its format strings as the % it stands for
     drawn = {PLACE.sub("", CODE.sub("", text)).replace("%%", "%") for text in every}
@@ -598,13 +616,22 @@ def main():
         %d ^8:^7 %d%^8)"); a frame PoB joins with .. also when the literals it is made of are covered
         on their own ('"\t%d %s"..label.." ^7(%d remaining)"' is a number, a label and a reason). The
         numbers a column of the calcs tab fills into "{0:output:Str}" count as numbers; a frame with
-        line breaks is drawn line by line, so each line has to be covered on its own."""
+        line breaks is drawn line by line, so each line has to be covered on its own; a %s PoB lays a
+        colour code into ("%sWarning:^7 …") may stand for a code between two pieces."""
         if "\n" in literal:
             return all(frame_covered(line) for line in literal.split("\n") if line.strip())
         literal = VALUE.sub("0", literal)
-        if any(regex.fullmatch(plain_shape(literal)) for regex in form_regex):
+        if lookup(re.sub(r"^(?:\^x)?%s", "", CODE.sub("", literal)).strip()):
+            return True  # translate() looks the whole of it up with the codes inside dropped
+        if any(regex.fullmatch(a_shape) for regex in form_regex for a_shape in plain_shapes(literal)):
             return True
-        if all(neutral(piece) or piece_covered(piece) for piece in format_pieces(literal)):
+        if PLACE.search(literal) and any(literal in key for key in forms):
+            return True  # a text PoB builds in a variable and puts into one that is keyed whole
+        pieces = format_pieces(literal)
+        if all(neutral(piece) or piece_covered(piece) for piece in pieces):
+            return True
+        # a colour code PoB passes as an argument ("%sDPS") stands between two pieces at run time
+        if "%s" in literal and all(neutral(piece) or piece_covered(piece) for piece in format_pieces(literal.replace("%s", "^7"))):
             return True
         return literal in JOINED and all(neutral(piece) or piece_covered(piece)
                                          for part in JOINED[literal] for piece in format_pieces(part))

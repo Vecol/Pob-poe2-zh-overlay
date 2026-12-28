@@ -107,6 +107,17 @@ local ok, err = pcall(function()
 		"x 1.20 ^8(Sunder effective hit chance for skills that hit with both weapons)",
 		"x 85.00% ^8(Sunder hit chance)", "x 25.00% ^8(Sunder crit chance)",
 		"No Cast on Critical Triggering Skill Found",
+		-- a line with a colour code behind every number, keyed whole: each number gets its colour back;
+		-- what follows a label through a key with a number; a piece PoB puts a colour code into
+		-- itself; lines PoB joins from its literals and a name
+		"^8Life recovered: ^71000 ^8(^7500^8 instantly, plus ^7250 ^8over^7 3.00s^8, and an additional ^7250 ^8over subsequent ^76.00s^8)",
+		"^8Mana recovered: ^7700 ^8instantly", "^x7F7F7FRecovers ^x50AE30123 ^x7F7F7FLife instantly",
+		"^7Requires: Level 45", "^x7F7F7FCan Store ^73 ^x7F7F7FUse (150 Souls)",
+		"^x7F7F7FPhysical Damage: ^xFF7700100-150 (12.3 DPS)",
+		"Tip: Press Ctrl+D in the Items tab to disable the display of stat differences.",
+		"^8You can switch attributes quicker by holding hotkeys while allocating:\n^xFF7755\"1\" or \"I\" for Intelligence, ^xBBBBBB\"2\" or \"S\" for Strength, ^x77AAFF\"3\" or \"D\" for Dexterity\n\n^x88AA88Right-click ^8an allocated node to toggle attribute types or to set an\nunallocated node to your last used attribute",
+		"Set 1:", "^x88AA88Fireball (and 2 socketed supports)", "^7Sorting... (37%)",
+		"^x7F7F7FLevel: 1 to 5", "^7Allocating Chaos Inoculation changes nothing.", "^7Average Damage only:",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end
