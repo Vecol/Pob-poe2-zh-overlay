@@ -15,15 +15,17 @@ like, and so does a column format of the calcs tab that is plain text (format = 
 with {placeholders} are filled in at run time). The frame string.format lays a number or a name into
 (s_format("x %.2f ^8(increased/reduced)"): a line of a breakdown, a message) counts when it reads
 like text, and so do the worded literals of the calculation modules (Calc*.lua), which are lines of
-a breakdown or the source of a modifier. Such a frame is translated when every piece between its
-colour codes is only numbers and operators, or a key, or a label the tables hold with a number
-behind it ("Life: %d"), or is held finished, with what PoB fills into it ("Energy Shield%s" is
-"Energy Shield"); the reasons a breakdown line puts in brackets
-are keyed without them, with %d where Lua's %.2f puts a number. Long strings ([[...]]), which PoB
-keeps its longer help texts in, count like the others. zh.lua is read as pure data, one
-["English"] = "中文" per
-line; keys are the text without its colour codes (^7, ^xRRGGBB), and for a text with line breaks
-one line at a time, since PoB's tooltips hand their lines to DrawString one by one. A key may hold
+a breakdown or the source of a modifier. A frame PoB joins with .. from its literals and what it
+fills in ('" ^8(base "..val.text.." cost)"') counts as one frame, with %s where the filled-in part
+stands; such a line is keyed finished, once for each word PoB fills in ("base mana cost").
+Such a frame is translated when every piece between its colour codes is only numbers and operators,
+or a key, or a label the tables hold with a number behind it ("Life: %d"), or is held finished, with
+what PoB fills into it ("Energy Shield%s" is "Energy Shield"); the reasons a breakdown line puts in
+brackets are keyed without them, with %d where Lua's %.2f puts a number. Long strings ([[...]]),
+which PoB keeps its longer help texts in, count like the others. zh.lua is read as pure data, one
+["English"] = "中文" per line; keys are the text without its colour codes (^7, ^xRRGGBB), and for a
+text with line breaks one line at a time, since PoB's tooltips hand their lines to DrawString one by
+one. A key may hold
 a %s for a name or a %d for a number PoB puts into a text ("Are you sure you want to delete '%s?'");
 it is known when every part of it is in some text of src/, when it is the frame of a piece of a
 format string, or when it is such a piece with what PoB fills into it ("of damage taken from an
@@ -51,8 +53,9 @@ FILE_TYPE = re.compile(r"\.(?:lua|png|xml|build|txt|json|html?|csv|zip|dll)\b", 
 FORMAT_CALLS = ("s_format", "format")  # the first argument of these is the frame a number or a name is laid into
 LOG_CALLS = ("ConPrintf", "error", "assert")  # what these print or raise is for whoever runs the code
 PATTERN = re.compile(r"%[adlpsuwy%]|\.[+*?]")  # a Lua pattern ("Many Sources:(.+)"), not a text
-SPEC = re.compile(r"%[-+0#]*\d*(?:\.\d+)?[dfgsu]")  # a format spec of Lua's string.format, as PoB uses them
+SPEC = re.compile(r"%[-+0#]*\d*(?:\.\d*)?[dfgsu]")  # a format spec of Lua's string.format, as PoB uses them ("%.f" too)
 REASON = re.compile(r"\^8 ?\(")  # the grey brackets a line of a breakdown puts its reason in
+FORMULA = re.compile(r"\b(?:sqrt|min|max|abs|floor|ceil|round|pow)\b")  # the names a formula of a breakdown may hold
 LABEL_CALLS = ("ButtonControl", "CheckBoxControl", "LabelControl", "SectionControl")  # label is their third argument
 ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description|format|section|defaultText|disableReason|infoMessage)\s*=\s*$")
 UNESCAPE = {"n": "\n", "t": "\t"}
@@ -190,6 +193,43 @@ def use_of(source, offset):
     return assigned and assigned.group(1) + " =" or "other"
 
 
+def chain(source, offset, raw, long):
+    """The frame a literal starts when PoB joins it to what it fills in with ..: the parts of the
+    chain, its literals as they are and %s where an expression stands ('" ^8(base "..val.text.." cost)"'
+    is [" ^8(base ", "%s", " cost)"]); None when nothing is joined to the literal."""
+    parts, i = [raw], offset + len(raw) + (2 if long else 1)  # just past the closing quotes
+    while True:
+        j = i
+        while j < len(source) and source[j] in " \t\r\n":
+            j += 1
+        if not source.startswith("..", j):
+            break
+        j += 2
+        while j < len(source) and source[j] in " \t\r\n":
+            j += 1
+        if j < len(source) and source[j] in "\"'":
+            close = string_end(source, j)
+            parts.append(source[j + 1:close - 1])
+            i = close
+            continue
+        depth, k = 0, j  # the expression: up to the next .. or the end of the list it stands in
+        while k < len(source):
+            c = source[k]
+            if c in "\"'":
+                k = string_end(source, k)
+            elif c in "([{":
+                depth, k = depth + 1, k + 1
+            elif depth == 0 and (c in ",)]}" or source.startswith("..", k)):
+                break
+            elif c in ")]}":
+                depth, k = depth - 1, k + 1
+            else:
+                k += 1
+        parts.append("%s")
+        i = k
+    return parts if len(parts) > 1 else None
+
+
 def load_dictionary(path):
     """zh.lua as {English: Chinese}; anything but data lines is an error, since only data may go there."""
     entries = {}
@@ -202,6 +242,9 @@ def load_dictionary(path):
             raise SystemExit(f'{path}:{number}: not a ["English"] = "中文" line; zh.lua holds data only')
         entries[unescape(entry.group(1))] = unescape(entry.group(2))
     return entries
+
+
+JOINED = { }  # the frame PoB joins with .. -> the parts it is made of, for covering it piece by piece too
 
 
 def scan(root):
@@ -220,6 +263,25 @@ def scan(root):
             for offset, raw, long in literals(source):
                 literal = raw if long else unescape(raw)
                 every.add(literal)
+                callee, index, paren = argument(masked, offset - 1)  # as use_of() does: the character before the quote
+                # A frame PoB joins with .. from its literals and what it fills in ('" ^8(base "..val.text..
+                # " cost)"') is one frame, with %s where the filled-in part stands.
+                parts = (callee in FORMAT_CALLS and index == 1 or REASON.search(raw)) and chain(source, offset, raw, long)
+                if parts:
+                    frame = unescape("".join(parts))
+                    every.add(frame)
+                    JOINED.setdefault(frame, [unescape(part) for part in parts])
+                    frame_text = CODE.sub("", frame.strip())
+                    if (2 <= len(frame_text) <= 400 and re.search("[A-Za-z]{2}", frame_text) and not FILE_TYPE.search(frame_text)
+                            and (" " in frame_text or REASON.search(frame))):  # like a frame written in one piece
+                        where = f"{path.relative_to(root).as_posix()}:{bisect.bisect_right(offsets, offset)}"
+                        entry = texts.get(frame)
+                        if entry is None:
+                            texts[frame] = entry = [0, where, "format"]
+                        elif entry[2] == "other":
+                            entry[2] = "format"
+                        entry[0] += 1
+                        continue  # the frame stands for the literal it starts
                 text = CODE.sub("", literal.strip())  # a long string usually starts with a line break
                 block = long or "\n" in literal  # a text of several lines, however PoB wrote it
                 # a tab that indents a line, as the longer tooltips have, is no reason to skip a text
@@ -229,7 +291,6 @@ def scan(root):
                 use = use_of(masked, offset - 1 if long else offset)  # a masked long string opens a character further left
                 if use != "label =" and re.match(r"\s*=(?!=)", source[offset + len(raw) + (2 if long else 0):]):  # a table key, not shown
                     continue
-                callee, index, paren = argument(masked, offset - 1)  # as use_of() does: the character before the quote
                 before = source[max(0, offset - 8):offset - 1].rstrip()  # what stands before the opening quote
                 if callee in FORMAT_CALLS and index == 1:
                     # The frame a number or a name is laid into: a line of a breakdown or a message. It
@@ -248,7 +309,8 @@ def scan(root):
                     # is code only where the scanner does not know that it is shown.
                     calc = path.name.startswith("Calc")
                     code = (FILE_TYPE.search(text) or NOT_CODE.search(text) or ("/" in text and " " not in text)
-                            or callee in LOG_CALLS or before.endswith(("==", "~=")) or before.endswith("["))
+                            or callee in LOG_CALLS or before.endswith(("==", "~=")) or before.endswith("[")
+                            or not re.search(r"[A-Za-z]{2}", FORMULA.sub("", text)))  # "= (sqrt(R*R*a - r*r*(a-1)) - r) * s + r"
                     if use == "other" and (code or ("%" in text and not calc) or (not calc and not re.match(r"[A-Za-z^(]", text))):
                         continue
                     if " " not in text and not (text[0].isupper() and use != "other"):
@@ -352,8 +414,8 @@ def main():
     def neutral(piece):
         """A piece of a format string that is only numbers, operators and units ("x %.2f", "= %d%%",
         "%.2fs", "min( (1 / %.2f)", "%s%d"): nothing to translate once the numbers are in."""
-        filled = shape(piece).replace("min(", "(").replace("sqrt(", "(")
-        filled = re.sub(r"(?<![A-Za-z])[xXsm](?![A-Za-z])", "", filled)  # the "x" of a multiplier, a name, the units s and m
+        filled = shape(piece).replace("X", "").replace("min(", "(").replace("sqrt(", "(")  # X: a name, looked up on its own at run time
+        filled = re.sub(r"(?<![A-Za-z])[A-Za-z](?![A-Za-z])", "", filled)  # a lone letter: the "x" of a multiplier, the units s and m, a symbol of a formula ("R")
         return not re.search(r"[A-Za-z]", filled)
 
     def bared(text):
@@ -369,7 +431,8 @@ def main():
                     out.append(text[1:])
             else:
                 out.append(text[1:-1])
-                if ")" in text[1:-1]:
+                inner = text[1:-1]
+                if ")" in inner or inner.count("(") > inner.count(")"):  # the bracket PoB closed on an inner one
                     out.append(text[1:])
         return out
 
@@ -395,8 +458,9 @@ def main():
             if label and lookup(label.group(1) + ":"):
                 return True
             # the piece as a frame a key has to fit: every stretch of words of the piece is in the key
-            frame = form_pattern(candidate)
-            longest = max((part.strip() for part in PLACE.split(candidate)), key=len, default="")
+            spelled = key_spelling(candidate)  # Lua's %.2f and %% as the key spells them
+            frame = form_pattern(spelled)
+            longest = max((part.strip() for part in PLACE.split(spelled)), key=len, default="")
             for text in filled_keys:
                 if (len(longest) < 3 or longest in text) and frame.fullmatch(text):
                     return True
@@ -404,7 +468,7 @@ def main():
 
     piece_shapes = {shape(candidate) for literal in formats for piece in format_pieces(literal) for candidate in bared(piece)}
     # the frames of src/ with a %s or a %d: zh.lua may hold one finished, with what PoB fills into it
-    frames = {candidate for literal in formats for piece in format_pieces(literal) for candidate in bared(piece)}
+    frames = {key_spelling(candidate) for literal in formats for piece in format_pieces(literal) for candidate in bared(piece)}
     frames |= {CODE.sub("", literal).strip() for literal, (_, _, use) in texts.items() if use == "calc" and PLACE.search(literal)}
     finished = [form_pattern(frame) for frame in frames if PLACE.search(frame)]
     # the texts of src/ as they are drawn, for looking a part of a key up in them: without colour
@@ -456,11 +520,19 @@ def main():
             return True
         return any(plain and plain in part for key in forms for part in PLACE.split(key))
 
+    def frame_covered(literal):
+        """A frame string.format lays out: every piece between its colour codes is neutral or a key
+        ("x %.2f ^8(more/less)" is "x %.2f" and "(more/less)"); a frame PoB joins with .. also when
+        the literals it is made of are covered on their own ('"\t%d %s"..label.." ^7(%d remaining)"'
+        is a number, a label and a reason)."""
+        if all(neutral(piece) or piece_covered(piece) for piece in format_pieces(literal)):
+            return True
+        return literal in JOINED and all(neutral(piece) or piece_covered(piece)
+                                         for part in JOINED[literal] for piece in format_pieces(part))
+
     def translation(literal, use="other"):
         if use == "format":
-            # the frame a number or a name is laid into: every piece between its colour codes is
-            # neutral or a key ("x %.2f ^8(more/less)" is "x %.2f" and "(more/less)")
-            return all(neutral(piece) or piece_covered(piece) for piece in format_pieces(literal)) and literal
+            return frame_covered(literal) and literal
         hit = lookup(literal)
         if hit:
             return hit

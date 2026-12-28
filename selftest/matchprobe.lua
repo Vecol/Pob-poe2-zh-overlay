@@ -50,6 +50,19 @@ local ok, err = pcall(function()
 		"Unaffected by Life Regen", "Mana through MoM: 500", "20% percent of Armour applies", "Fire To Cold Max Resistance Conversion",
 		"x Taken: 1.200", "= 12.34 per second ^8", " M is the multiplier and E is the exponent", "(M= 1.5 for ele)(E= 0.20 for ele)",
 		"Energy Shield", "Energy Shield:", "Energy Shield: 1234", "Life: 1234", "Total Pool: 1234", "Shared Guard charge",
+		-- the offence side, first half: the cost of a skill, its resource glued into the frame and keyed
+		-- finished; a reason after its code without brackets; a word PoB fills in (a hand, a name); the
+		-- words between the codes of a line
+		"0.35 ^8(base mana/s cost)", "x 0.95 ^8(increased/reduced life cost)", "/ 1.10 ^8(runic ward cost efficiency)",
+		"+ 15 ^8(additional ES cost)", "= 50 ^8(total soul cost)", "x 0.50 ^8(30% paid for with life)",
+		"= 5 ^8trauma", "= 2.50 ^8trauma per second",
+		"Totems Summoned: 3 ^8(overridden from the Configuration tab)", "Enemy evasion: 5000",
+		"Max Damage comes from Main Hand", "All ailment stacks comes from Off Hand",
+		"Rain of Arrows: 100% attack time per add. projectile", "50% to Lightning",
+		"12.5% ^8chance of^7 2.0m ^8base radius resulting in^7 2.5m ^8final radius", "On average, the radius is 2.50m",
+		"25 ^8(base Physical damage)^7 * 10.00 ^8(current trauma)^7 = 250.00 Physical damage",
+		"^8Note: modifiers to attack speed also affect reload speed", "Cannot chain", "All targets", "Trauma", "ES/s",
+		"  2m:    85% ^8(current config)", "Heartbound Loop base damage: 100",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end
