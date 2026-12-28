@@ -2977,4 +2977,13 @@ return {
 	["Leave blank to remove."] = "留空以移除。",
 	["Buttons below wrap the selected text in BuildPlanner markup."] = "下方按钮会用 BuildPlanner 标记包裹所选文本。",
 	["Save this build as a .build file the in-game build planner can load, or import a tree from one."] = "将此构筑保存为游戏内构筑规划器可加载的 .build 文件，或从中导入天赋树。",
+	-- The columns of the calcs tab: the frame PoB puts around the numbers of a cell ("x 1.234",
+	-- "123 to 456", "75% (+20%)", "170 ms"), the numbers taken as %d
+	["x %d"] = "×%d",
+	["%d to %d"] = "%d - %d",
+	["%d% (+%d%)"] = "%d%（+%d%）",
+	["%d (%d%)"] = "%d（%d%）",
+	["%d ms"] = "%d 毫秒",
+	["%d /s"] = "%d/秒",
+	["%d Fuses"] = "%d 个引线",
 }

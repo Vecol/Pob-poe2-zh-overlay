@@ -266,8 +266,20 @@ def main():
     # zh.lua may also hold a text PoB puts a name or a number into, with a "%s" or a "%d" where it
     # goes ("Are you sure you want to delete '%s?'"); LaunchZh.lua matches whole texts against those keys.
     PLACE = re.compile(r"%[ds]")
+    NUMBER = r"[-+]?\d[\d,]*(?:\.\d+)?%?"  # what LaunchZh.lua lets a %d stand for
+    VALUE = re.compile(r"\{[^{}]*\}")  # what a column of the calcs tab fills a number into: "{0:output:FireResist}"
     forms = sorted(key for key in dictionary if PLACE.search(key))
-    form_regex = [re.compile(".*?".join(re.escape(part) for part in PLACE.split(key))) for key in forms]
+
+    def form_pattern(key):
+        """A key with its %d as a number and its %s as anything, anchored like the pattern LaunchZh.lua matches."""
+        out, pos = [], 0
+        for held in PLACE.finditer(key):
+            out += [re.escape(key[pos:held.start()]), NUMBER if held.group() == "%d" else ".*?"]
+            pos = held.end()
+        out.append(re.escape(key[pos:]))
+        return re.compile("".join(out))
+
+    form_regex = [form_pattern(key) for key in forms]
     # the texts of src/ as they are drawn, for looking a part of a key up in them: without colour
     # codes and the %s/%d PoB fills in, and with the %% of its format strings as the % it stands for
     drawn = {PLACE.sub("", CODE.sub("", text)).replace("%%", "%") for text in every}
@@ -302,6 +314,11 @@ def main():
             return True
         plain = CODE.sub("", line).strip()
         if any(regex.fullmatch(plain) for regex in form_regex):
+            return True
+        # the format of a column of the calcs tab, with the numbers it fills in: "{0:output:FireResist}%
+        # (+{0:output:FireResistOverCap}%)" is drawn as "75% (+20%)", which a key with two %d fits
+        shape = VALUE.sub("0", plain)
+        if shape != plain and any(regex.fullmatch(shape) for regex in form_regex):
             return True
         return any(plain and plain in part for key in forms for part in PLACE.split(key))
 

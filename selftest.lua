@@ -155,6 +155,10 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	-- Such a line with a word coloured inside it is looked up as a whole too, the code going back onto its word.
 	M.indentedCode = main:WrapString("\t20% increased ^xB97123Fire ^7Damage taken", 16, 600)[1]
 	check("an indented line with a code inside it", M.indentedCode == "\t受到的^xB97123火焰^7伤害提高 20%", M.indentedCode)
+	-- A column of the calcs tab frames its number PoB's own way: a multiplier, a range, a value with its
+	-- over-cap in brackets.
+	M.cell = main:WrapString("^7x 1.234", 16, 600)[1] .. " | " .. main:WrapString("^71,234 to 5,678", 16, 600)[1] .. " | " .. main:WrapString("^775% (+20%)", 16, 600)[1] .. " | " .. main:WrapString("^7170 ms", 16, 600)[1]
+	check("a number in the frame of a column of the calcs tab", M.cell == "^7×1.234 | ^71,234 - 5,678 | ^775%（+20%） | ^7170 毫秒", M.cell)
 	M.closed = main:WrapString("Current ^x7070FFMana^7 %:", 16, 600)[1]
 	check("a code that closed a colour closes it again", M.closed == "当前^x7070FF魔力^7百分比：", M.closed)
 	-- The game keeps the English in brackets in some of its strings, "力量(Strength,Str):" for
