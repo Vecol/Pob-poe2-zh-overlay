@@ -1,0 +1,230 @@
+-- Simplified Chinese text for the stock SimpleGraphic runtime of Path of Building (PoE2).
+--
+-- The runtime's bitmap fonts hold 128 glyphs per height, so every other codepoint draws as
+-- "[U+4E2D]". This module draws such codepoints from glyph atlases baked by translate/tools/
+-- gen_atlas.py (sh<em>.png and sh<em>.lua per em size: white glyphs, alpha = coverage) and leaves
+-- ASCII to the host. LaunchZh.lua installs it over the host's DrawString and DrawStringWidth.
+--
+--   local font = dofile("font.lua")( "<folder with the atlases>" )
+--   font.load()                        reads the atlases; needs the renderer, so call it from OnInit()
+--   font.hasWide(text)                 true once loaded when text holds a character outside ASCII
+--   font.draw(text, x, y, align, h, f)  the DrawString(x, y, align, h, f, text) contract of the host
+--   font.width(text, h, f)              the DrawStringWidth(h, f, text) contract of the host
+--   font.wrap(text, h, f, maxWidth)     the lines that fit maxWidth: breaks after any CJK
+--                                       character and between Latin words, never inside either
+
+local hostDrawString, hostDrawStringWidth = DrawString, DrawStringWidth
+
+local LATIN_BASELINE = 0.8125 -- baseline of the host's bitmap fonts, as a fraction of the height
+local CJK_EM = 0.86           -- em of the CJK glyphs, as a fraction of the height
+
+local function utf8Next(text, i)
+	local b = text:byte(i)
+	if b < 0xE0 then
+		return (b - 0xC0) * 64 + (text:byte(i + 1) - 0x80), i + 2
+	elseif b < 0xF0 then
+		return (b - 0xE0) * 4096 + (text:byte(i + 1) - 0x80) * 64 + (text:byte(i + 2) - 0x80), i + 3
+	end
+	return (b - 0xF0) * 262144 + (text:byte(i + 1) - 0x80) * 4096 + (text:byte(i + 2) - 0x80) * 64 + (text:byte(i + 3) - 0x80), i + 4
+end
+
+-- "^N" or "^xRRGGBB" at position s; anything else behind a '^' is ordinary text.
+local function escapeAt(text, s)
+	return text:sub(s, s + 1):match("^%^%d$") or text:sub(s, s + 7):match("^%^[xX]%x%x%x%x%x%x$")
+end
+
+return function(atlasDir)
+	local atlases = { }
+	local font = { atlasCount = 0 }
+
+	-- Image handles need the renderer, which RenderInit() starts: not before OnInit().
+	function font.load()
+		for em = 8, 30 do
+			local file = io.open(atlasDir .. "/sh" .. em .. ".lua", "r")
+			if file then
+				file:close()
+				local atlas = dofile(atlasDir .. "/sh" .. em .. ".lua")
+				local handle = NewImageHandle()
+				handle:Load(atlasDir .. "/" .. atlas.image, "CLAMP")
+				atlas.handle, atlas.uv = handle, { }
+				atlases[#atlases + 1] = atlas
+			end
+		end
+		font.atlasCount = #atlases
+	end
+
+	-- The atlas baked for the em of this height, and how far it has to be scaled; other heights
+	-- take the nearest one.
+	local function pick(h)
+		local em = CJK_EM * h
+		local best, bestDiff
+		for _, atlas in ipairs(atlases) do
+			local diff = math.abs(atlas.em - em)
+			if not bestDiff or diff < bestDiff then
+				best, bestDiff = atlas, diff
+			end
+		end
+		return best, em / best.em
+	end
+
+	local function glyphWidth(atlas, scale, cp, h)
+		local idx = atlas.index[cp]
+		return idx and atlas.adv[idx] * scale or h
+	end
+
+	function font.hasWide(text)
+		return atlases[1] ~= nil and text:find("[\128-\255]") ~= nil
+	end
+
+	local function drawGlyph(atlas, idx, x, top, scale)
+		local uv = atlas.uv[idx]
+		if not uv then
+			local col, row = (idx - 1) % atlas.cols, math.floor((idx - 1) / atlas.cols)
+			uv = {
+				col * atlas.cellW / atlas.width,
+				row * atlas.cellH / atlas.height,
+				(col + 1) * atlas.cellW / atlas.width,
+				(row + 1) * atlas.cellH / atlas.height,
+			}
+			atlas.uv[idx] = uv
+		end
+		DrawImage(atlas.handle, x, top, atlas.cellW * scale, atlas.cellH * scale, uv[1], uv[2], uv[3], uv[4])
+	end
+
+	-- Draws text without colour escapes from x: CJK runs glyph by glyph, Latin runs through the host.
+	local function drawSegments(atlas, scale, text, x, y, h, f)
+		local top = y + math.floor(h * LATIN_BASELINE + 0.5) - atlas.baseline * scale
+		local from, n = 1, #text
+		while from <= n do
+			local s, e = text:find("^[\128-\255]+", from)
+			if s then
+				local i = s
+				while i <= e do
+					local cp
+					cp, i = utf8Next(text, i)
+					local idx = atlas.index[cp]
+					if idx then
+						drawGlyph(atlas, idx, x, top, scale)
+						x = x + atlas.adv[idx] * scale
+					else
+						hostDrawString(x, y, "LEFT", h, f, "?")
+						x = x + hostDrawStringWidth(h, f, "?")
+					end
+					x = math.ceil(x)
+				end
+				from = e + 1
+			else
+				local s2 = text:find("[\128-\255]", from)
+				local e2 = s2 and s2 - 1 or n
+				local seg = text:sub(from, e2)
+				hostDrawString(x, y, "LEFT", h, f, seg)
+				x = x + hostDrawStringWidth(h, f, seg)
+				from = e2 + 1
+			end
+		end
+		return x
+	end
+
+	function font.width(text, h, f)
+		local atlas, scale = pick(h)
+		local w, from, n = 0, 1, #text
+		while from <= n do
+			local s, e = text:find("^[\128-\255]+", from)
+			if s then
+				local i = s
+				while i <= e do
+					local cp
+					cp, i = utf8Next(text, i)
+					w = w + glyphWidth(atlas, scale, cp, h)
+				end
+				from = e + 1
+			else
+				local s2 = text:find("[\128-\255]", from)
+				local e2 = s2 and s2 - 1 or n
+				w = w + hostDrawStringWidth(h, f, text:sub(from, e2))
+				from = e2 + 1
+			end
+		end
+		return w
+	end
+
+	function font.draw(text, x, y, align, h, f)
+		local atlas, scale = pick(h)
+		if align == "CENTER" or align == "CENTER_X" then
+			x = x - math.floor(font.width(text, h, f) / 2)
+		elseif align == "RIGHT" or align == "RIGHT_X" then
+			x = x - font.width(text, h, f)
+		end
+		local r, g, b, a = GetDrawColor()
+		local pos, segStart, n = 1, 1, #text
+		while pos <= n do
+			local s = text:find("^", pos, true)
+			if not s then
+				break
+			end
+			local esc = escapeAt(text, s)
+			if not esc then
+				pos = s + 1
+			else
+				if s > segStart then
+					x = drawSegments(atlas, scale, text:sub(segStart, s - 1), x, y, h, f)
+				end
+				SetDrawColor(esc)
+				segStart = s + #esc
+				pos = segStart
+			end
+		end
+		drawSegments(atlas, scale, text:sub(segStart), x, y, h, f)
+		SetDrawColor(r, g, b, a)
+	end
+
+	function font.wrap(text, h, f, maxWidth)
+		local atlas, scale = pick(h)
+		local n = #text
+		local lines = { }
+		local lineStart, x, i = 1, 0, 1
+		while i <= n do
+			local b = text:byte(i)
+			local next, w
+			if b == 10 or b == 13 then -- newline: always breaks
+				lines[#lines + 1] = text:sub(lineStart, i - 1)
+				lineStart, x, i = i + 1, 0, i + 1
+			else
+				local kind
+				if b >= 128 then
+					local cp
+					cp, next = utf8Next(text, i)
+					w, kind = glyphWidth(atlas, scale, cp, h), "wide"
+				elseif b == 32 or b == 9 then
+					next = i + 1
+					while next <= n and (text:byte(next) == 32 or text:byte(next) == 9) do
+						next = next + 1
+					end
+					kind = "space"
+				else
+					next = i + 1
+					while next <= n do
+						local c = text:byte(next)
+						if c >= 128 or c == 32 or c <= 13 then
+							break
+						end
+						next = next + 1
+					end
+					kind = "word"
+				end
+				w = w or hostDrawStringWidth(h, f, text:sub(i, next - 1))
+				if kind ~= "space" and x + w > maxWidth and i > lineStart then
+					lines[#lines + 1] = text:sub(lineStart, i - 1)
+					lineStart, x = i, 0
+				end
+				x, i = x + w, next
+			end
+		end
+		if lineStart <= n or #lines == 0 then
+			lines[#lines + 1] = text:sub(lineStart)
+		end
+		return lines
+	end
+
+	return font
+end

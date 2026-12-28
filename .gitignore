@@ -1,0 +1,15 @@
+# Everything under build/ is generated from the local game installation by the tools in
+# tools/: the raw export, the Chinese stat descriptions, the glyph atlases and the review
+# lists. Rebuild it instead of committing it.
+/build/
+
+# gettext binaries that were tried for extracting strings; the tools in tools/ do not need them.
+/gettext*
+
+# Run outputs of the self-test (--selftest) and of the standalone font probe.
+/selftest/*.png
+/selftest/*.txt
+/spike/out/screenshot.png
+/spike/out/result*.txt
+
+__pycache__/
