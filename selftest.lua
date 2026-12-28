@@ -2,8 +2,8 @@
 --
 -- Starts the unmodified program once, checks that it resolves everything against src/, puts an
 -- item and a gem group into a build, asks for five screenshots (the item list, the skill list,
--- the calcs tab, the configuration tab, the passive tree) and closes. Results go to
--- selftest\selftest.txt next to this file, the screenshots as items.png, skills.png, calcs.png,
+-- the calcs tab, the configuration tab, the passive tree with a node's tooltip) and closes. Results
+-- go to selftest\selftest.txt next to this file, the screenshots as items.png, skills.png, calcs.png,
 -- config.png and tree.png beside it.
 --
 -- Nothing in here may raise: the host shows a Lua error as a dialog and then waits for a click.
@@ -71,7 +71,7 @@ end
 local STAT = "attack_speed_+%"
 local PARAGRAPH = "本地化层只在显示时替换文本：技能与宝石说明来自国服客户端自带的简体中文数据，计算与分享码始终保持英文。DPS 123,456，攻击速度 1.5 次/秒。"
 
-local function init(srcDir, font, zh, names)
+local function init(srcDir, font, zh, names, translateTree)
 	check("cwd: Modules/Main.lua opens by relative name", exists("Modules/Main.lua"))
 	-- Launch.lua tries both names from the working directory; in a repository checkout only the second exists.
 	check("cwd: manifest.xml opens by relative name", exists("manifest.xml") or exists("../manifest.xml"))
@@ -119,7 +119,7 @@ local function init(srcDir, font, zh, names)
 	-- What PoB puts together for its side panels: "label: value", and a stat label with the
 	-- abbreviations the panels add in parentheses.
 	M.caption = main:WrapString("Main Skill: Both", 16, 600)[1]
-	check("a caption keeps what follows its label", M.caption == zh["Main Skill:"] .. "Both", M.caption)
+	check("a caption keeps what follows its label", M.caption == zh["Main Skill:"] .. zh["Both"], M.caption)
 	M.bare = main:WrapString("^7Average Damage:", 16, 600)[1]
 	check("a label on its own gets its colon", M.bare == "^7" .. zh["Average Damage"] .. "：", M.bare)
 	M.paired = main:WrapString("Fire Resistance: -69%", 16, 600)[1]
@@ -147,6 +147,63 @@ local function init(srcDir, font, zh, names)
 	-- "Strength:"; the names table holds them without, the way its panels show them.
 	M.stat = main:WrapString("^xE05030Strength:", 16, 600)[1]
 	check("a stat label comes without the English the game keeps in brackets", M.stat == "^xE05030" .. names["Strength:"] and not names["Strength:"]:find("(", 1, true), M.stat)
+	-- The passive tree: PoB's tree data holds the lines of its nodes in English only and keeps
+	-- them, since it parses the modifiers from them. They are paired with Chinese ones, worded by
+	-- PoB's describeStats() from the game's stats of the node, when the tree is loaded; Init did
+	-- that. Once more here over the same nodes, timed, which also reports why it failed if it did.
+	local tree = main.tree[latestTreeVersion]
+	local ok, err = true, nil
+	M.treeTime = 0
+	if tree then
+		local started = GetTime()
+		ok, err = pcall(translateTree, { nodes = tree.nodes })
+		M.treeTime = GetTime() - started
+	end
+	check("pairing the passive tree's lines with Chinese ones is quick", ok and M.treeTime < 500, M.treeTime .. " ms" .. (ok and "" or "; error: " .. tostring(err)))
+	local total, translated, left = 0, 0, { }
+	for _, node in pairs(tree and tree.nodes or { }) do
+		if node.stats and #node.stats > 0 then
+			total = total + 1
+			local every = true
+			for _, line in ipairs(node.stats) do
+				if main:WrapString(line, 16, 4000)[1] == line then
+					every = false
+				end
+			end
+			if every then
+				translated = translated + 1
+			elseif #left < 6 then
+				left[#left + 1] = node.id .. " " .. tostring(node.dn) .. ": " .. table.concat(node.stats, " / ")
+			end
+		end
+	end
+	check("the lines of the passive tree's nodes are Chinese", ok and translated >= total * 0.95,
+		string.format("%d of %d nodes", translated, total) .. (ok and "" or "; error: " .. tostring(err)) .. (#left > 0 and "; left: " .. table.concat(left, "; ") or ""))
+	-- Node 4 of the tree is "Shock Chance", "15% increased chance to Shock" from shock_chance_+%;
+	-- the options of an attribute node are passive skills of their own ("+5 to Strength").
+	M.node = main:WrapString("15% increased chance to Shock", 16, 4000)[1]
+	local expected = data.describeStats({ ["shock_chance_+%"] = 15 }, "passive_skill_stat_descriptions")[1]
+	check("a node's line comes out as describeStats() words its stat", M.node == expected and font.hasWide(M.node) == true, M.node)
+	M.attribute = main:WrapString("+5 to Strength", 16, 4000)[1]
+	expected = data.describeStats({ ["base_strength"] = 5 }, "passive_skill_stat_descriptions")[1]
+	check("the lines of a node's options are Chinese too", M.attribute == expected, M.attribute .. " / " .. tostring(expected))
+	-- A description the game breaks into two lines is one entry per line in PoB's tree data (the
+	-- keystone "Oasis"), and so is one the game's English data cuts in the middle of a sentence
+	-- ("Infusion Chance"); the Chinese is cut at its own break to match.
+	local pieces = { }
+	for piece in data.describeStats({ ["keystone_oasis"] = 1 }, "passive_skill_stat_descriptions")[1]:gmatch("[^\n]+") do
+		pieces[#pieces + 1] = piece
+	end
+	M.oasis = main:WrapString("Cannot use Charms", 16, 4000)[1] .. " | " .. main:WrapString("30% more Recovery from Flasks", 16, 4000)[1]
+	check("a description the game breaks into lines matches its entries", #pieces == 2 and M.oasis == table.concat(pieces, " | "), M.oasis)
+	M.split = main:WrapString("5% chance when collecting an Elemental Infusion to gain an", 16, 4000)[1]
+	for piece in data.describeStats({ ["additional_infusion_gain_chance_%"] = 5 }, "passive_skill_stat_descriptions")[1]:gmatch("[^\n]+") do
+		expected = piece
+		break
+	end
+	check("a sentence PoB's tree data cuts in two is translated", M.split == expected, M.split)
+	M.grants = main:WrapString("Grants Skill: Demon Form", 16, 4000)[1]
+	check("\"Grants Skill: <name>\" is put together from its label and the name", M.grants == "获得技能：" .. (names["Demon Form"] or "?"), M.grants)
 	-- Drawn on every frame, so the screenshots show DrawString's own lookup next to PoB's own labels.
 	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem, M.row }
 end
@@ -182,11 +239,22 @@ local function frame(frames)
 	elseif VIEWS[frames + 30] then
 		-- Two frames after the previous screenshot was asked for: it is taken at the end of the next frame.
 		main.modes.BUILD.viewMode = string.upper(VIEWS[frames + 30])
+	elseif frames == 216 then
+		-- The tree is shown since frame 210: the tooltip of one of its nodes, built the way the
+		-- view builds it for the node under the cursor, is drawn over it until the screenshot.
+		local build = main.modes.BUILD
+		M.tip = new("Tooltip"):Tooltip()
+		build.treeTab.viewer:AddNodeTooltip(M.tip, build.spec.tree.nodes[45751], build, 0)
 	end
 	if frames >= 30 then
 		-- Bottom right, away from the lists on the left: the screenshots are to show PoB's own labels.
 		local w, h = GetScreenSize()
 		local x, y = w - 640, h - 250
+		if M.tip then
+			SetDrawLayer(nil, 100)
+			M.tip:Draw(300, 80, 400, 200, { x = 250, y = 30, width = w - 250, height = h - 30 })
+			SetDrawLayer(nil, 0)
+		end
 		DrawString(x, y, "LEFT", 16, "VAR", "^xFFFFFF简体中文探针 ^7DPS 123,456 ^xFF8080攻击速度 ^x7777770123 ^7未收录字：龘")
 		for i, line in ipairs(M.lines) do
 			DrawString(x, y + 20 * i, "LEFT", 16, "VAR", line)
@@ -216,11 +284,11 @@ local function frame(frames)
 	end
 end
 
-function M.afterInit(dir, srcDir, font, zh, names)
+function M.afterInit(dir, srcDir, font, zh, names, translateTree)
 	MakeDir(dir)
 	selftestDir = dir
 	report = assert(io.open(dir .. "/selftest.txt", "w"))
-	local ok, err = pcall(init, srcDir, font, zh, names)
+	local ok, err = pcall(init, srcDir, font, zh, names, translateTree)
 	if not ok then
 		check("checks after Init ran without an error", false, err)
 	end
