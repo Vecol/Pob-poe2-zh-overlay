@@ -195,6 +195,45 @@ local function parts(text)
 	return any and table.concat(out) or nil
 end
 
+-- The colour codes a label has inside it ("Effect of ^x3F6DB3Chill:"), put back into the
+-- translation of the whole label: a code goes before the translation of the word it coloured, or
+-- after that word when it closed the colour ("^x7070FFMana^7"). The word needs a translation of
+-- its own in the tables; a code whose word has none is dropped.
+local function recolour(text, hit)
+	local codes, pieces, pos = { }, { }, 1
+	while true do
+		local s1, e1 = text:find("%^x%x%x%x%x%x%x", pos)
+		local s2, e2 = text:find("%^%d", pos)
+		local s, e = s1, e1
+		if s2 and (not s or s2 < s) then
+			s, e = s2, e2
+		end
+		pieces[#pieces + 1] = text:sub(pos, s and s - 1 or -1)
+		if not s then
+			break
+		end
+		codes[#codes + 1] = text:sub(s, e)
+		pos = e + 1
+	end
+	local out, pos, last = { }, 1, nil
+	for i, code in ipairs(codes) do
+		local word = pieces[i + 1]:match("^%s*(%a[%a ']*)")
+		local s, e
+		if word and lookup(word) then
+			s, e = hit:find(lookup(word), pos, true)
+		end
+		if s then
+			out[#out + 1] = hit:sub(pos, s - 1) .. code
+			pos, last = s, e
+		elseif last and last >= pos then
+			out[#out + 1] = hit:sub(pos, last) .. code
+			pos, last = last + 1, nil
+		end
+	end
+	out[#out + 1] = hit:sub(pos)
+	return table.concat(out)
+end
+
 local function translate(text)
 	local hit = seen[text]
 	if hit then
@@ -205,15 +244,17 @@ local function translate(text)
 	end
 	hit = lookup(text)
 	if not hit then
-		-- Codes around the whole text: "Main Skill:" is found for "^7Main Skill:".
+		-- Codes around the whole text: "Main Skill:" is found for "^7Main Skill:"; codes inside
+		-- it: the translation of "Effect of Chill:" is found for "Effect of ^x3F6DB3Chill:".
 		local plain = text:gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")
 		local s, e
 		if plain ~= text then
 			hit, s, e = lookup(plain), text:find(plain, 1, true)
+			if hit then
+				hit = s and text:sub(1, s - 1) .. hit .. text:sub(e + 1) or recolour(text, hit)
+			end
 		end
-		if hit and s then
-			hit = text:sub(1, s - 1) .. hit .. text:sub(e + 1)
-		else
+		if not hit then
 			hit = parts(text)
 		end
 	end

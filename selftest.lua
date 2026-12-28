@@ -1,9 +1,9 @@
 -- Self-test companion for translate/LaunchZh.lua, loaded only with --selftest.
 --
 -- Starts the unmodified program once, checks that it resolves everything against src/, puts an
--- item and a gem group into a build, asks for three screenshots (the item list, the skill list,
--- the calcs tab) and closes. Results go to selftest\selftest.txt next to this file, the
--- screenshots as items.png, skills.png and calcs.png beside it.
+-- item and a gem group into a build, asks for four screenshots (the item list, the skill list,
+-- the calcs tab, the configuration tab) and closes. Results go to selftest\selftest.txt next to
+-- this file, the screenshots as items.png, skills.png, calcs.png and config.png beside it.
 --
 -- Nothing in here may raise: the host shows a Lua error as a dialog and then waits for a click.
 -- Every check runs under pcall, a failure is a line in the report, and the program is closed at
@@ -11,9 +11,11 @@
 
 local M = { }
 
-local SHOT_FRAME = 150  -- the last of the three screenshots; the others are asked for 60 and 30 frames earlier
-local EXIT_FRAME = 158
-local SHOT_NAMES = { [SHOT_FRAME - 60] = "items", [SHOT_FRAME - 30] = "skills", [SHOT_FRAME] = "calcs" }
+local SHOT_FRAME = 210  -- the last of the four screenshots; the others are asked for 30 frames earlier each
+local EXIT_FRAME = 218
+-- The views of the build in the order the screenshots show them; a view is switched to two frames
+-- after the screenshot before it was asked for.
+local VIEWS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "config" }
 
 local report
 local selftestDir
@@ -134,6 +136,12 @@ local function init(srcDir, font, zh, names)
 	M.list = main:WrapString("Hatred, Determination, Wrath", 16, 600)[1]
 	check("every name of a comma-separated list is looked up", font.hasWide(M.list) == true and M.list == a .. "，" .. b .. "，" .. c, M.list)
 	check("a comma-separated text without translations is left", main:WrapString("No such, text", 16, 600)[1] == "No such, text")
+	-- A label of the configuration tab has its colour code inside it; it is translated as a whole
+	-- and the code goes back onto the word it coloured.
+	M.inner = main:WrapString("Effect of ^x3F6DB3Chill:", 16, 600)[1]
+	check("a code inside a label goes back onto its word", M.inner == "^x3F6DB3" .. zh["Effect of Chill:"], M.inner)
+	M.closed = main:WrapString("Current ^x7070FFMana^7 %:", 16, 600)[1]
+	check("a code that closed a colour closes it again", M.closed == "当前^x7070FF魔力^7百分比：", M.closed)
 	-- The game keeps the English in brackets in some of its strings, "力量(Strength,Str):" for
 	-- "Strength:"; the names table holds them without, the way its panels show them.
 	M.stat = main:WrapString("^xE05030Strength:", 16, 600)[1]
@@ -170,12 +178,9 @@ local function frame(frames)
 		local ok, result = pcall(addContent)
 		check("an item and a gem group were added to the build", ok, result)
 		report:flush()
-	elseif frames == SHOT_FRAME - 58 then
-		-- Two frames after the first screenshot was asked for: it is taken at the end of the next frame.
-		main.modes.BUILD.viewMode = "SKILLS"
-	elseif frames == SHOT_FRAME - 28 then
-		-- Likewise after the second one.
-		main.modes.BUILD.viewMode = "CALCS"
+	elseif VIEWS[frames + 30] then
+		-- Two frames after the previous screenshot was asked for: it is taken at the end of the next frame.
+		main.modes.BUILD.viewMode = string.upper(VIEWS[frames + 30])
 	end
 	if frames >= 30 then
 		-- Bottom right, away from the lists on the left: the screenshots are to show PoB's own labels.
@@ -194,15 +199,14 @@ local function frame(frames)
 			DrawString(x, y + 20 * #M.lines + 4 + 18 * (#M.wrapped + 1) + 66 + 18 * i, "LEFT", 16, "VAR", label)
 		end
 	end
-	-- One screenshot each of the item list, the skill list and the calcs tab, after the view had a
-	-- second to settle.
-	if SHOT_NAMES[frames] then
+	-- One screenshot of each view, after it had half a second to settle.
+	if VIEWS[frames] then
 		-- Console commands run at the start of the next frame and the screenshot is
 		-- taken at the end of the frame that runs the command, so ask one frame early.
 		ConExecute("screenshot png")
-	elseif SHOT_NAMES[frames - 3] then
-		local ok, what = keepShot(SHOT_NAMES[frames - 3])
-		check("screenshot " .. SHOT_NAMES[frames - 3] .. ".png saved", ok == true, what)
+	elseif VIEWS[frames - 3] then
+		local ok, what = keepShot(VIEWS[frames - 3])
+		check("screenshot " .. VIEWS[frames - 3] .. ".png saved", ok == true, what)
 		report:flush()
 	elseif frames >= EXIT_FRAME then
 		check("frames rendered after Init", frames >= EXIT_FRAME, frames)

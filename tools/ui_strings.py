@@ -11,8 +11,9 @@ of label = / title =, since PoB is full of single-word identifiers; anything wit
 unless it is a table key. The value of label = always counts, whatever it looks like, and so does a
 column format of the calcs tab that is plain text (format = "Total:"; the ones with {placeholders}
 are filled in at run time). zh.lua is read as pure data, one ["English"] = "中文" per line; keys are
-the text without its colour codes (^7, ^xRRGGBB). The exit code is 1 when zh.lua holds a key that
-src/ does not contain.
+the text without its colour codes (^7, ^xRRGGBB), and for a text with line breaks one line at a
+time, since PoB's tooltips hand their lines to DrawString one by one. The exit code is 1 when
+zh.lua holds a key that src/ does not contain.
 """
 
 import argparse
@@ -30,7 +31,7 @@ ENTRY = re.compile(r'^\s*\["((?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"\s*,?\
 LONG_BRACKET = re.compile(r"\[(=*)\[")
 NOT_TEXT = re.compile(r"[%\\{}<>|]|\.(?:lua|png|xml|build|txt|json|html?|csv|zip|dll)\b", re.I)
 LABEL_CALLS = ("ButtonControl", "CheckBoxControl", "LabelControl", "SectionControl")  # label is their third argument
-ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description|format)\s*=\s*$")
+ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description|format|section)\s*=\s*$")
 UNESCAPE = {"n": "\n", "t": "\t"}
 
 
@@ -193,11 +194,21 @@ def main():
     dictionary = load_dictionary(env.TRANSLATE / "zh.lua")
     texts, every = scan(env.ROOT / "src")
     # LaunchZh.lua looks a text up without the colour codes and without the whitespace around it.
+    # A text with line breaks never reaches it whole: PoB's tooltips split one before drawing
+    # (TooltipClass:AddLine), so every line of it is a key on its own.
     known = {text.strip() for text in every}
-    known.update(CODE.sub("", text).strip() for text in every)
+    for literal in every:
+        known.update(CODE.sub("", line).strip() for line in literal.split("\n"))
+
+    def lookup(text):
+        return dictionary.get(CODE.sub("", text).strip()) or dictionary.get(text.strip())
 
     def translation(literal):
-        return dictionary.get(CODE.sub("", literal).strip(), dictionary.get(literal.strip()))
+        hit = lookup(literal)
+        if hit or "\n" not in literal:
+            return hit
+        lines = [lookup(line) for line in literal.split("\n") if line.strip()]
+        return all(lines) and "\n".join(lines)
 
     translated = {literal: translation(literal) for literal in texts if translation(literal)}
     shown_places = {literal: entry for literal, entry in texts.items() if entry[2] != "other"}
