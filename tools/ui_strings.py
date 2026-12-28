@@ -8,7 +8,7 @@ against it. This does for PoB what xgettext would do if PoB marked its strings, 
     python ui_strings.py --non-keys    also list the texts that are no key, for selftest/composeprobe.lua
 
 String literals under src/Modules and src/Classes that look like something a user reads are the
-candidates. A single word only counts as the label argument of a control constructor or as the value
+candidates (and Data/BossSkills.lua, PoB's notes on the skills of a boss). A single word only counts as the label argument of a control constructor or as the value
 of label = / title =, since PoB is full of single-word identifiers; anything with a space counts,
 unless it is a table key. The value of label = or defaultText = always counts, whatever it looks
 like, and so does a column format of the calcs tab that is plain text (format = "Total:"; the ones
@@ -61,7 +61,7 @@ SPEC = re.compile(r"%[-+0#]*\d*(?:\.\d*)?[dfgsu]")  # a format spec of Lua's str
 REASON = re.compile(r"\^8 ?\(")  # the grey brackets a line of a breakdown puts its reason in
 FORMULA = re.compile(r"\b(?:sqrt|min|max|abs|floor|ceil|round|pow)\b")  # the names a formula of a breakdown may hold
 LABEL_CALLS = ("ButtonControl", "CheckBoxControl", "LabelControl", "SectionControl")  # label is their third argument
-ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description|format|section|defaultText|disableReason|infoMessage)\s*=\s*$")
+ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|detail|description|format|section|defaultText|disableReason|infoMessage|[A-Za-z]*[Tt]ooltip)\s*=\s*$")
 UNESCAPE = {"n": "\n", "t": "\t"}
 
 
@@ -218,6 +218,15 @@ def chain(source, offset, raw, long):
             starts.append(j + 1)  # as literals() counts: the first character inside the quotes
             i = close
             continue
+        bracket = LONG_BRACKET.match(source, j)
+        if bracket:  # a long string PoB joins on ('tooltip = [[…]]..tostring(n)..[[…]]')
+            close = "]" + bracket.group(1) + "]"
+            end = source.find(close, bracket.end())
+            if end >= 0:
+                parts.append(source[bracket.end():end])
+                starts.append(bracket.end())
+                i = end + len(close)
+                continue
         depth, k = 0, j  # the expression: up to the next .. or the end of the list it stands in
         while k < len(source):
             c = source[k]
@@ -298,13 +307,16 @@ JOINED = { }  # the frame PoB joins with .. -> the parts it is made of, for cove
 
 
 def scan(root):
-    """Everything under src/Modules and src/Classes: {literal: [occurrences, first "file:line", use]}
-    for the literals that look like text a user reads, and the set of all literals. Text with a
-    space always counts, in case it is shown from somewhere use_of() does not know; a single word
-    only counts where it is known to be shown, since PoB is full of single-word identifiers."""
+    """Everything under src/Modules and src/Classes, and Data/BossSkills.lua: {literal: [occurrences,
+    first "file:line", use]} for the literals that look like text a user reads, and the set of all
+    literals. Text with a space always counts, in case it is shown from somewhere use_of() does not
+    know; a single word only counts where it is known to be shown, since PoB is full of single-word
+    identifiers."""
     texts, every, joined = {}, set(), set()  # joined: where the literals of the registered frames begin
-    for folder in ("Modules", "Classes"):
+    for folder in ("Modules", "Classes", "Data"):
         for path in sorted((root / folder).rglob("*.lua")):
+            if folder == "Data" and path.name != "BossSkills.lua":
+                continue  # among PoB's data files only its notes on the skills of a boss are text of the interface
             source = blank_comments(path.read_text(encoding="utf-8", errors="replace"))
             masked = mask_long_strings(source)
             offsets = [0]
@@ -314,7 +326,8 @@ def scan(root):
                 literal = raw if long else unescape(raw)
                 every.add(literal)
                 callee, index, paren = argument(masked, offset - 1)  # as use_of() does: the character before the quote
-                before = source[max(0, offset - 8):offset - 1].rstrip()  # what stands before the opening quote
+                # what stands before the opening quotes; of a long string, before its two brackets
+                before = source[max(0, offset - 8):offset - 2 if long else offset - 1].rstrip()
                 if (path, offset) in joined:
                     continue  # a literal PoB joins onto the one before it: their frame stands for it
                 # A frame PoB joins with .. from its literals and what it fills in ('" ^8(base "..val.text..
@@ -342,8 +355,9 @@ def scan(root):
                     every.add(frame)
                     JOINED.setdefault(frame, [unescape(part) for part in parts])
                     frame_text = CODE.sub("", frame.strip())
-                    if (2 <= len(frame_text) <= 400 and re.search("[A-Za-z]{2}", frame_text) and not FILE_TYPE.search(frame_text)
-                            and (" " in frame_text or REASON.search(frame))):  # like a frame written in one piece
+                    # like a frame written in one piece; a text of several lines may be as long as a long string
+                    if (2 <= len(frame_text) <= (1200 if "\n" in frame_text else 400) and re.search("[A-Za-z]{2}", frame_text)
+                            and not FILE_TYPE.search(frame_text) and (" " in frame_text or REASON.search(frame))):
                         where = f"{path.relative_to(root).as_posix()}:{bisect.bisect_right(offsets, offset)}"
                         entry = texts.get(frame)
                         if entry is None:

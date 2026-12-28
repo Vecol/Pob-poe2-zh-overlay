@@ -335,6 +335,9 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("the notes of a modifier's tags are built from their names", M.notes == "条件：低血量，每 10 力量 +2，技能类型：近战", M.notes)
 	M.notes = main:WrapString("per Zqvx Name", 16, 4000)[1]
 	check("a note whose name the tables lack is left in English", M.notes == "per Zqvx Name", M.notes)
+	-- A line of the boss type tooltip, which PoB joins a number onto, and a word coloured inside one
+	M.boss = main:WrapString("\t64% of monster ^x33FF77Evasion", 16, 4000)[1]
+	check("a line of the boss type tooltip keeps its number and its colour", M.boss == "\t怪物^x33FF77闪避值的 64%", M.boss)
 	-- Drawn on every frame, so the screenshots show DrawString's own lookup next to PoB's own labels.
 	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem, M.row }
 end

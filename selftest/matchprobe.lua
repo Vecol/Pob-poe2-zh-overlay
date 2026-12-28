@@ -126,6 +126,12 @@ local ok, err = pcall(function()
 		"If Affinity Itemattack >= 2",
 		"+25% of enemy Life", "per 10 parent Tribute", "Base flag: duration", "Gem tag: Lightning / Cold",
 		"Condition: Effective, per 10 Str", "Skill type: Channel, Condition: Combat, per 5 Power Charge",
+		-- lines of the boss type tooltip, a jewel socket's line, a boss skill's note
+		"Bosses' damage is monster damage scaled to an average damage of their attacks",
+		"This is divided by 4.40 to represent 4 damage types + some (40% as much) ^xD02090chaos",
+		"\t+50% to enemy Elemental Resistances", "\t^7142% of monster Armour", "\t64% of monster ^x33FF77Evasion", "\t30% penetration",
+		"Guardian / Pinnacle Boss adds the following modifiers:", "\t^770% less to enemy Damage taken",
+		"^x7F7F7FSocketed Jewel Effect:    +10%", "The Uber variant has 10 ^xB97123Fire^7 penetration (Applied on Pinnacle And Uber)",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end
