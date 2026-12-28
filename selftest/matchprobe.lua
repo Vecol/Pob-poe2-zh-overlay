@@ -118,6 +118,14 @@ local ok, err = pcall(function()
 		"^8You can switch attributes quicker by holding hotkeys while allocating:\n^xFF7755\"1\" or \"I\" for Intelligence, ^xBBBBBB\"2\" or \"S\" for Strength, ^x77AAFF\"3\" or \"D\" for Dexterity\n\n^x88AA88Right-click ^8an allocated node to toggle attribute types or to set an\nunallocated node to your last used attribute",
 		"Set 1:", "^x88AA88Fireball (and 2 socketed supports)", "^7Sorting... (37%)",
 		"^x7F7F7FLevel: 1 to 5", "^7Allocating Chaos Inoculation changes nothing.", "^7Average Damage only:",
+		-- the notes a breakdown table makes of a modifier's tags
+		"^7Condition: Low Life, +2 per 10 Str, Skill type: Melee", "Enemy Condition: Not Poisoned",
+		"per 5 Frenzy Charge", "+1 + 2 per Frenzy Charge", "10% + 5 per 10 Str", "25% of Life", "10% + 25% of Armour",
+		"If Devotion >= 150", "If enemy Distance <= 20", "Skill: Summon Skeletons / Raise Zombie", "Skill type: Not Melee / Ranged Attack",
+		"When in slot #1", "Buff, Debuff, Global", "Limited to -90%", "per Strategic Embankments", "If Frenzy Charges >= Frenzy Charges Max",
+		"If Affinity Itemattack >= 2",
+		"+25% of enemy Life", "per 10 parent Tribute", "Base flag: duration", "Gem tag: Lightning / Cold",
+		"Condition: Effective, per 10 Str", "Skill type: Channel, Condition: Combat, per 5 Power Charge",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end

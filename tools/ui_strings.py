@@ -570,6 +570,20 @@ def main():
     drawn = {PLACE.sub("", CODE.sub("", text)).replace("%%", "%") for text in every}
     corpus = "\n".join(every | drawn)
     known |= {text.strip() for text in drawn}  # "%s sec" is where sec goes
+    # A name PoB words with a space before each capital (CalcBreakdownControl.lua's FormatModName:
+    # "LowLife" is "Low Life") reaches the screen that way, in the notes of a modifier's tags. zh.lua
+    # holds the spaced form, of these literals and of the skill types of Data/Global.lua, which the
+    # code names without quotes (SkillType.Blessing).
+    def spaced(text):
+        return re.sub(r"([a-z])([0-9])", r"\1 \2", re.sub(r"([a-z0-9]:?)([A-Z])", r"\1 \2", text))
+
+    HUMP = re.compile(r"[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+")
+    known |= {spaced(text) for text in every if HUMP.fullmatch(text)}
+    global_src = env.ROOT / "src" / "Data" / "Global.lua"
+    if global_src.is_file():
+        block = global_src.read_text(encoding="utf-8", errors="replace")
+        block = block[block.index("SkillType = {"):]
+        known |= {spaced(name) for name in re.findall(r"^\s*(\w+)\s*=\s*\d+,", block[:block.index("\n}")], re.M)}
 
     def lookup(text):
         text = CODE.sub("", text).strip()

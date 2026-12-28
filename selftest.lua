@@ -156,9 +156,10 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("a label on its own gets its colon", M.bare == "^7" .. zh["Average Damage"] .. "：", M.bare)
 	M.paired = main:WrapString("Fire Resistance: -69%", 16, 600)[1]
 	check("a label zh.lua holds without a colon keeps its value", M.paired == zh["Fire Resistance"] .. "：-69%", M.paired)
-	-- a label the game's tables word with a narrow colon ("Price: ") ends in the wide one like the others
+	-- a label the game's tables word with a narrow colon ("Price: ") ends in the wide one like the others;
+	-- the value behind it is translated as far as the tables go (the name of the currency)
 	M.price = main:WrapString("Price: 5 Chaos Orb", 16, 4000)[1]
-	check("a label of the game's tables ends in the wide colon", M.price == "价格：5 Chaos Orb", M.price)
+	check("a label of the game's tables ends in the wide colon", M.price == "价格：5 混沌石", M.price)
 	-- The calcs tab draws a row label as "colour, label, colour, colon" and a section label as
 	-- "colour, label, colon"; the colon becomes the wide one in both.
 	M.row = main:WrapString("^7Player modifiers^7:", 16, 600)[1]
@@ -328,6 +329,12 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("a flask's line keyed whole keeps its numbers' colours", M.recovered == "^8回复魔力：^7700（^8即时）", M.recovered)
 	M.requires = main:WrapString("Requires: Level 45", 16, 4000)[1]
 	check("a number behind a label through a key with a number", M.requires == "需求：等级 45", M.requires)
+	-- The notes a breakdown table makes of a modifier's tags are built from their names; a name the
+	-- tables lack leaves the note in English.
+	M.notes = main:WrapString("Condition: Low Life, +2 per 10 Str, Skill type: Melee", 16, 4000)[1]
+	check("the notes of a modifier's tags are built from their names", M.notes == "条件：低血量，每 10 力量 +2，技能类型：近战", M.notes)
+	M.notes = main:WrapString("per Zqvx Name", 16, 4000)[1]
+	check("a note whose name the tables lack is left in English", M.notes == "per Zqvx Name", M.notes)
 	-- Drawn on every frame, so the screenshots show DrawString's own lookup next to PoB's own labels.
 	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem, M.row }
 end

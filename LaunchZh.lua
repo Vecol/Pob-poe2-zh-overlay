@@ -496,6 +496,84 @@ local function around(text)
 end
 local seen = setmetatable({ }, { __mode = "k" })
 
+-- The notes a breakdown table makes of a modifier's tags (CalcBreakdownControl.lua): a multiplier
+-- ("per 5 Frenzy Charge"), a value per point of a stat ("+2 per 10 Str"), a share of a stat ("25% of
+-- Life"), a threshold ("If Devotion >= 150") and a negation ("Not Low Life"). Every name has to be in
+-- the tables; one that is not leaves the note in English, as a name PoB puts an actor in front of
+-- does when that actor is not. How a name is counted is the tables' too ("per Level" is 每级).
+local function noteName(text)
+	local hit = lookup(text)
+	if hit then
+		return hit
+	end
+	local actor, name = text:match("^(%a+) (.+)$")
+	actor, name = actor and lookup(actor), name and lookup(name)
+	if actor and name then
+		return actor .. name
+	end
+	-- a stat of one slot: "Armour On Weapon 2" is the armour of weapon 2
+	local stat, slot = text:match("^(.+) On (.-)$")
+	local where = slot and slot:match("^Weapon (%d+)$")
+	where = where and "武器 " .. where or slot and lookup(slot)
+	stat = stat and lookup(stat)
+	return stat and where and where .. (where:match("%d$") and " " or "") .. "的" .. stat or nil
+end
+-- The value PoB puts in front of a note: a number with its sign and per cent ("+2", "5%"), or the
+-- base of the modifier and the value behind it ("+1 + 2", "10% + 5"). A Lua pattern has no optional
+-- group, so they are two.
+local A_VALUE = "^[%+%-]?%d[%d.,]*%%?$"
+local A_BASE_VALUE = "^[%+%-]?%d[%d.,]*%%? %+ %d[%d.,]*%%?$"
+local function note(core)
+	if core:find(", ", 1, true) then
+		return nil  -- notes come one by one; this is a list of them
+	end
+	local head, each, name = core:match("^(.-) ?per (%d*)(.*)$")
+	local hit
+	if head == "" or head and (head:match(A_VALUE) or head:match(A_BASE_VALUE)) then
+		name = name and name:match("^%s*(.-)%s*$")
+		hit = name and noteName(name)
+		if name and each ~= "" and not hit then
+			local whole = lookup(each .. " " .. name)  -- "per 200 Mana Spent Recently": the number belongs to the name
+			if whole then
+				each, hit = "", whole
+			end
+		end
+		if hit then
+			local every = lookup("per " .. (each == "" and "" or each .. " ") .. name)
+				or each == "" and "每个" .. hit or each == "1" and "每点" .. hit or "每 " .. each .. " " .. hit
+			local base, value = head:match("^(.*) %+ (.+)$")
+			if head == "" then
+				return every
+			elseif base then
+				return "基础值 " .. base .. "，" .. every .. " " .. value
+			end
+			return every .. " " .. head
+		end
+	end
+	local share, of = core:match("^(.-)%% of (.+)$")
+	hit = of and (share:match(A_VALUE) or share:match(A_BASE_VALUE)) and noteName(of:match("^%s*(.-)%s*$"))
+	if hit then
+		return hit .. "的 " .. share .. "%"
+	end
+	local left, op, right = core:match("^If (.+) ([<>]=) (.+)$")
+	if left then
+		local newLeft = noteName(left)
+		local newRight
+		if tonumber(right) then
+			newRight = right
+		else
+			local percent, other = right:match("^(%d+)%% (.+)$")
+			newRight = percent and lookup(other) and percent .. "% " .. lookup(other) or noteName(right)
+		end
+		if newLeft and newRight then
+			return "若" .. newLeft .. (op == ">=" and " ≥ " or " ≤ ") .. newRight
+		end
+	end
+	local inner = core:match("^Not (.+)$")
+	hit = inner and noteName(inner)
+	return hit and "非" .. hit or nil
+end
+
 -- Text PoB puts together from parts it draws as one string, each looked up on its own:
 -- "Ground Slam 20/0" (a gem with its level and quality), "Main Skill: Both" (a label, which zh.lua
 -- holds ending in its colon, and what follows it, which the tables may know too) and "Average
@@ -516,9 +594,9 @@ local function single(core)
 		-- The label comes with its colon or without; a narrow one the game's tables put behind it
 		-- ("Price: ") becomes the wide one, a missing one is added. What follows it is translated
 		-- when the tables have it ("Grants Skill: Demon Form"), or a key with a number fits it
-		-- ("Requires: Level 45").
+		-- ("Requires: Level 45"), or it is put together the way the notes of a modifier are.
 		newLabel = newLabel:gsub(":%s*$", "：")
-		return newLabel .. (newLabel:sub(-3) == "：" and "" or "：") .. (lookup(value) or formed(value) or value)
+		return newLabel .. (newLabel:sub(-3) == "：" and "" or "：") .. (lookup(value) or part(value) or value)
 	end
 	local bare = core:match("^(.-):$")  -- a label on its own, PoB draws the value next to it
 	local newBare = bare and lookup(bare)
@@ -568,6 +646,7 @@ local function single(core)
 		end
 		return number .. " " .. newName .. behind
 	end
+	return note(core)  -- the note of a modifier's tag ("per 10 Str", "25% of Life", "If Devotion >= 150")
 end
 
 part = function(text)
@@ -589,29 +668,36 @@ part = function(text)
 		end
 		return head .. hit .. tail
 	end
-	-- Pieces joined with commas: a unique item's "title, base", or the lists of skill names the
-	-- calcs tab shows ("Hatred, Determination"). Each piece is looked up on its own; the comma
-	-- becomes the wide one between two pieces that were both translated.
-	if not core:find(", ", 1, true) then
-		return nil
-	end
-	local out, pos, any, before = { }, 1, false, nil
-	while true do
-		local s = core:find(", ", pos, true)
-		local piece = core:sub(pos, s and s - 1 or -1)
-		local one = single(piece) or piece
-		if #out > 0 then
-			out[#out + 1] = before and one ~= piece and "，" or ", "
+	-- Pieces joined with commas or with " / ": a unique item's "title, base", the lists of skill names
+	-- the calcs tab shows ("Hatred, Determination"), the skill types of a modifier ("Melee / Ranged
+	-- Attack"). Each piece is looked up on its own; the comma becomes the wide one between two pieces
+	-- that were both translated. A " / " is only taken apart when every piece but a bare number is
+	-- translated: "Guardian / Pinnacle Boss adds the following modifiers:" is a sentence.
+	for _, sep in ipairs({ ", ", " / " }) do
+		local s = core:find(sep, 1, true)
+		if s then
+			local out, pos, any, all, before = { }, 1, false, true, nil
+			while true do
+				local piece = core:sub(pos, s and s - 1 or -1)
+				local one = single(piece) or piece
+				if #out > 0 then
+					out[#out + 1] = sep == ", " and (before and one ~= piece and "，" or ", ") or sep
+				end
+				before = one ~= piece
+				any, all = any or before, all and (before or piece:match("^[%+%-]?%d[%d.,]*%%?$") ~= nil)
+				out[#out + 1] = one
+				if not s then
+					break
+				end
+				pos = s + #sep
+				s = core:find(sep, pos, true)
+			end
+			if any and (sep == ", " or all) then
+				return head .. table.concat(out) .. tail
+			end
 		end
-		before = one ~= piece
-		any = any or before
-		out[#out + 1] = one
-		if not s then
-			break
-		end
-		pos = s + 2
 	end
-	return any and head .. table.concat(out) .. tail or nil
+	return nil
 end
 
 -- The text between the colour codes, each through part(). A colon PoB puts behind the colour code
