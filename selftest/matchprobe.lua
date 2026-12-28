@@ -24,6 +24,8 @@ local ok, err = pcall(function()
 		"Main Skill: Both", "^xE05030Strength:",                         -- a caption and a stat label of the side panel
 		"^7Average Damage:", "^xFF3030Fire Resistance: ^7-69%",         -- a label on its own, a label with its value
 		"Average Damage: 0.2", "http://example.org/a: b",                 -- not labels: left alone
+		"^7Player modifiers^7:", "^7Player modifiers:", "^7: x",         -- a row and a section label of the calcs tab
+		"Hatred, Determination, Wrath", "No such, text",                 -- a list of skill names, a comma without translations
 		"No such text", "  ", "^7", "1/2", "x 1/2/3", "中 1/2",          -- left alone
 	}) do
 		log("%q\n  -> %q", text, translate(text))

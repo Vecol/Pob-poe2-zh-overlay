@@ -1,9 +1,9 @@
 -- Self-test companion for translate/LaunchZh.lua, loaded only with --selftest.
 --
 -- Starts the unmodified program once, checks that it resolves everything against src/, puts an
--- item and a gem group into a build, asks for two screenshots (the item list, the skill list) and
--- closes. Results go to selftest\selftest.txt next to this file; the screenshots themselves are
--- written by the host under runtime\SimpleGraphic\Screenshots.
+-- item and a gem group into a build, asks for three screenshots (the item list, the skill list,
+-- the calcs tab) and closes. Results go to selftest\selftest.txt next to this file, the
+-- screenshots as items.png, skills.png and calcs.png beside it.
 --
 -- Nothing in here may raise: the host shows a Lua error as a dialog and then waits for a click.
 -- Every check runs under pcall, a failure is a line in the report, and the program is closed at
@@ -11,14 +11,40 @@
 
 local M = { }
 
-local SHOT_FRAME = 150  -- the second screenshot; the first one is asked for a second earlier
+local SHOT_FRAME = 150  -- the last of the three screenshots; the others are asked for 60 and 30 frames earlier
 local EXIT_FRAME = 158
+local SHOT_NAMES = { [SHOT_FRAME - 60] = "items", [SHOT_FRAME - 30] = "skills", [SHOT_FRAME] = "calcs" }
 
 local report
+local selftestDir
 
 local function check(label, ok, extra)
 	report:write(string.format("%-50s %s%s\n", label, ok and "OK" or "FAIL", extra ~= nil and ("   " .. tostring(extra)) or ""))
 	return ok
+end
+
+-- The host names a screenshot by the second, so two within one second would overwrite each other:
+-- each one is moved under selftest\ as soon as it is written. Returns true, or nil and a reason.
+local function keepShot(name)
+	local runtime = GetRuntimePath():gsub("[/\\]*$", "")
+	local folder = runtime .. "/SimpleGraphic/Screenshots"
+	local search = NewFileSearch(folder .. "/*.png")
+	if not search then
+		return nil, "no screenshot in " .. folder
+	end
+	-- The search stands on the first file when it is made; NextFile() moves past the last one.
+	local newest, newestTime
+	repeat
+		local file, modified = search:GetFileName(), search:GetFileModifiedTime()
+		if not newestTime or modified > newestTime then
+			newest, newestTime = file, modified
+		end
+	until not search:NextFile()
+	-- rename() does not replace a file that exists, as a previous run's screenshot does.
+	local target = selftestDir .. "/" .. name .. ".png"
+	os.remove(target)
+	local ok, err = os.rename(folder .. "/" .. newest, target)
+	return ok, ok and newest or err
 end
 
 local function exists(path)
@@ -95,12 +121,25 @@ local function init(srcDir, font, zh, names)
 	check("a label on its own gets its colon", M.bare == "^7" .. zh["Average Damage"] .. "：", M.bare)
 	M.paired = main:WrapString("Fire Resistance: -69%", 16, 600)[1]
 	check("a label zh.lua holds without a colon keeps its value", M.paired == zh["Fire Resistance"] .. "：-69%", M.paired)
+	-- The calcs tab draws a row label as "colour, label, colour, colon" and a section label as
+	-- "colour, label, colon"; the colon becomes the wide one in both.
+	M.row = main:WrapString("^7Player modifiers^7:", 16, 600)[1]
+	check("a colon behind the colour code of a translated label", M.row == "^7" .. zh["Player modifiers"] .. "^7：", M.row)
+	M.section = main:WrapString("^7Player modifiers:", 16, 600)[1]
+	check("a section label gets its colon", M.section == "^7" .. zh["Player modifiers"] .. "：", M.section)
+	M.lone = main:WrapString("^7: x", 16, 600)[1]
+	check("a colon that follows no translation is left", M.lone == "^7: x", M.lone)
+	-- Lists of skill names are joined with commas; each name comes from the game's tables.
+	local a, b, c = names["Hatred"] or "Hatred", names["Determination"] or "Determination", names["Wrath"] or "Wrath"
+	M.list = main:WrapString("Hatred, Determination, Wrath", 16, 600)[1]
+	check("every name of a comma-separated list is looked up", font.hasWide(M.list) == true and M.list == a .. "，" .. b .. "，" .. c, M.list)
+	check("a comma-separated text without translations is left", main:WrapString("No such, text", 16, 600)[1] == "No such, text")
 	-- The game keeps the English in brackets in some of its strings, "力量(Strength,Str):" for
 	-- "Strength:"; the names table holds them without, the way its panels show them.
 	M.stat = main:WrapString("^xE05030Strength:", 16, 600)[1]
 	check("a stat label comes without the English the game keeps in brackets", M.stat == "^xE05030" .. names["Strength:"] and not names["Strength:"]:find("(", 1, true), M.stat)
 	-- Drawn on every frame, so the screenshots show DrawString's own lookup next to PoB's own labels.
-	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem }
+	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem, M.row }
 end
 
 -- Content for the screenshots: an item in the item list, a gem group in the skill list. The item is
@@ -134,6 +173,9 @@ local function frame(frames)
 	elseif frames == SHOT_FRAME - 58 then
 		-- Two frames after the first screenshot was asked for: it is taken at the end of the next frame.
 		main.modes.BUILD.viewMode = "SKILLS"
+	elseif frames == SHOT_FRAME - 28 then
+		-- Likewise after the second one.
+		main.modes.BUILD.viewMode = "CALCS"
 	end
 	if frames >= 30 then
 		-- Bottom right, away from the lists on the left: the screenshots are to show PoB's own labels.
@@ -152,11 +194,16 @@ local function frame(frames)
 			DrawString(x, y + 20 * #M.lines + 4 + 18 * (#M.wrapped + 1) + 66 + 18 * i, "LEFT", 16, "VAR", label)
 		end
 	end
-	-- One screenshot with the item list, one with the skill list, after the view had a second to settle.
-	if frames == SHOT_FRAME - 60 or frames == SHOT_FRAME then
+	-- One screenshot each of the item list, the skill list and the calcs tab, after the view had a
+	-- second to settle.
+	if SHOT_NAMES[frames] then
 		-- Console commands run at the start of the next frame and the screenshot is
 		-- taken at the end of the frame that runs the command, so ask one frame early.
 		ConExecute("screenshot png")
+	elseif SHOT_NAMES[frames - 3] then
+		local ok, what = keepShot(SHOT_NAMES[frames - 3])
+		check("screenshot " .. SHOT_NAMES[frames - 3] .. ".png saved", ok == true, what)
+		report:flush()
 	elseif frames >= EXIT_FRAME then
 		check("frames rendered after Init", frames >= EXIT_FRAME, frames)
 		check("mode after startup", main.mode == "LIST" or main.mode == "BUILD", main.mode)
@@ -166,6 +213,7 @@ end
 
 function M.afterInit(dir, srcDir, font, zh, names)
 	MakeDir(dir)
+	selftestDir = dir
 	report = assert(io.open(dir .. "/selftest.txt", "w"))
 	local ok, err = pcall(init, srcDir, font, zh, names)
 	if not ok then

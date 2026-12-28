@@ -8,7 +8,9 @@ against it. This does for PoB what xgettext would do if PoB marked its strings, 
 String literals under src/Modules and src/Classes that look like something a user reads are the
 candidates. A single word only counts as the label argument of a control constructor or as the value
 of label = / title =, since PoB is full of single-word identifiers; anything with a space counts,
-unless it is a table key. zh.lua is read as pure data, one ["English"] = "中文" per line; keys are
+unless it is a table key. The value of label = always counts, whatever it looks like, and so does a
+column format of the calcs tab that is plain text (format = "Total:"; the ones with {placeholders}
+are filled in at run time). zh.lua is read as pure data, one ["English"] = "中文" per line; keys are
 the text without its colour codes (^7, ^xRRGGBB). The exit code is 1 when zh.lua holds a key that
 src/ does not contain.
 """
@@ -28,7 +30,7 @@ ENTRY = re.compile(r'^\s*\["((?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"\s*,?\
 LONG_BRACKET = re.compile(r"\[(=*)\[")
 NOT_TEXT = re.compile(r"[%\\{}<>|]|\.(?:lua|png|xml|build|txt|json|html?|csv|zip|dll)\b", re.I)
 LABEL_CALLS = ("ButtonControl", "CheckBoxControl", "LabelControl", "SectionControl")  # label is their third argument
-ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description)\s*=\s*$")
+ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description|format)\s*=\s*$")
 UNESCAPE = {"n": "\n", "t": "\t"}
 
 
@@ -157,11 +159,11 @@ def scan(root):
                 text = CODE.sub("", literal)
                 if not 2 <= len(text) <= 400 or not re.search("[A-Za-z]{2}", text) or "\t" in literal:
                     continue
-                if NOT_TEXT.search(text) or ("/" in text and " " not in text) or not re.match(r"[A-Za-z^(]", text):
-                    continue
                 if re.match(r"\s*=(?!=)", source[offset + len(raw) + 1:]):  # a table key, not shown
                     continue
                 use = use_of(source, offset)
+                if use != "label =" and (NOT_TEXT.search(text) or ("/" in text and " " not in text) or not re.match(r"[A-Za-z^(]", text)):
+                    continue
                 if " " not in text and not (text[0].isupper() and use != "other"):
                     continue
                 entry = texts.get(literal)

@@ -100,9 +100,32 @@ end
 local seen = setmetatable({ }, { __mode = "k" })
 
 -- Text PoB puts together from parts it draws as one string, each looked up on its own:
--- "Temporalis, Silk Robe" (a unique item), "Ground Slam 20/0" (a gem with its level and quality),
--- "Main Skill: Both" (a label, which zh.lua holds ending in its colon, and what follows it) and
--- "Average Damage:" (a label on its own, which zh.lua holds without the colon).
+-- "Ground Slam 20/0" (a gem with its level and quality), "Main Skill: Both" (a label, which zh.lua
+-- holds ending in its colon, and what follows it) and "Average Damage:" (a label on its own).
+local function single(core)
+	local hit = lookup(core)
+	if hit then
+		return hit
+	end
+	local name, level, quality = core:match("^(.-) (%d+)/(%d+)$")
+	name = name and lookup(name)
+	if name then
+		return name .. " " .. level .. "/" .. quality
+	end
+	local label, value = core:match("^(.-): (.+)$")
+	local newLabel = label and (lookup(label .. ":") or lookup(label))
+	if newLabel then
+		-- The label comes with its colon or without; what is missing is added as the wide one.
+		local colon = newLabel:sub(-3) == "：" and "" or newLabel:sub(-1) == ":" and " " or "："
+		return newLabel .. colon .. value
+	end
+	local bare = core:match("^(.-):$")  -- a label on its own, PoB draws the value next to it
+	local newBare = bare and lookup(bare)
+	if newBare then
+		return newBare .. "："
+	end
+end
+
 local function part(text)
 	local first, last = 1, #text
 	while first <= last and text:sub(first, first):find("%s") do
@@ -115,34 +138,39 @@ local function part(text)
 		return nil
 	end
 	local head, core, tail = text:sub(1, first - 1), text:sub(first, last), text:sub(last + 1)
-	local hit = lookup(core)
+	local hit = single(core)
 	if hit then
 		return head .. hit .. tail
 	end
-	local title, base = core:match("^(.-), (.+)$")
-	local newTitle, newBase = title and lookup(title), base and lookup(base)
-	local name, level, quality = core:match("^(.-) (%d+)/(%d+)$")
-	local label, value = core:match("^(.-): (.+)$")
-	local newLabel = label and (lookup(label .. ":") or lookup(label))
-	local bare = core:match("^(.-):$")  -- a label on its own, PoB draws the value next to it
-	local newBare = bare and lookup(bare)
-	name = name and lookup(name)
-	if newTitle or newBase then
-		return head .. (newTitle or title) .. "，" .. (newBase or base) .. tail
-	elseif name then
-		return head .. name .. " " .. level .. "/" .. quality .. tail
-	elseif newLabel then
-		-- The label comes with its colon or without; what is missing is added as the wide one.
-		local colon = newLabel:sub(-3) == "：" and "" or newLabel:sub(-1) == ":" and " " or "："
-		return head .. newLabel .. colon .. value .. tail
-	elseif newBare then
-		return head .. newBare .. "：" .. tail
+	-- Pieces joined with commas: a unique item's "title, base", or the lists of skill names the
+	-- calcs tab shows ("Hatred, Determination"). Each piece is looked up on its own; the comma
+	-- becomes the wide one between two pieces that were both translated.
+	if not core:find(", ", 1, true) then
+		return nil
 	end
+	local out, pos, any, before = { }, 1, false, nil
+	while true do
+		local s = core:find(", ", pos, true)
+		local piece = core:sub(pos, s and s - 1 or -1)
+		local one = single(piece) or piece
+		if #out > 0 then
+			out[#out + 1] = before and one ~= piece and "，" or ", "
+		end
+		before = one ~= piece
+		any = any or before
+		out[#out + 1] = one
+		if not s then
+			break
+		end
+		pos = s + 2
+	end
+	return any and head .. table.concat(out) .. tail or nil
 end
 
--- The text between the colour codes, each through part().
+-- The text between the colour codes, each through part(). A colon PoB puts behind the colour code
+-- that follows a label ("^7Crit Multiplier^7:") becomes the wide one when the label was translated.
 local function parts(text)
-	local out, pos, any = { }, 1, nil
+	local out, pos, any, before = { }, 1, nil, false
 	while true do
 		local s1, e1 = text:find("%^x%x%x%x%x%x%x", pos)
 		local s2, e2 = text:find("%^%d", pos)
@@ -152,7 +180,11 @@ local function parts(text)
 		end
 		local piece = text:sub(pos, s and s - 1 or -1)
 		local hit = part(piece)
+		if not hit and piece == ":" and before then
+			hit = "："
+		end
 		any = any or hit
+		before = hit ~= nil
 		out[#out + 1] = hit or piece
 		if not s then
 			break
