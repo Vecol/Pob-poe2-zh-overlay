@@ -440,6 +440,11 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("a flask's line with per cents in it", M.uptime == "^8药剂覆盖率：平均 ^7100%^8，最低 ^7100%^8", M.uptime)
 	M.header = main:WrapString("^7Removing this item from Weapon 1 will give you:", 16, 4000)[1]
 	check("a header with the slot's name put into it", M.header == "^7从" .. zh["Weapon 1"] .. "卸下此物品将使你获得：", M.header)
+	-- The title bar names the open build, and the box at the bottom left shows a message line by line.
+	M.title = main:WrapString("Current build:  Unnamed build", 16, 4000)[1]
+	check("the title bar names the build in Chinese", M.title == "当前构筑：" .. zh["Unnamed build"], M.title)
+	M.warning = main:WrapString("^xFF7700Warning: ^7Developer Mode active!", 16, 4000)[1]
+	check("the warning of the developer mode keeps its two colours", M.warning == "^xFF7700警告：^7开发者模式已激活！", M.warning)
 	M.replacing = main:WrapString("(replacing ^xFF8888Temporalis^7)", 16, 4000)[1]
 	check("a name in its own colour put into a text", M.replacing == "（替换^xFF8888" .. (names["Temporalis"] or "Temporalis") .. "^7）", M.replacing)
 	M.prompt = main:WrapString("Are you sure you want to delete 'Hypnotic Silk Robe'?", 16, 4000)[1]

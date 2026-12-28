@@ -132,6 +132,10 @@ local ok, err = pcall(function()
 		"\t+50% to enemy Elemental Resistances", "\t^7142% of monster Armour", "\t64% of monster ^x33FF77Evasion", "\t30% penetration",
 		"Guardian / Pinnacle Boss adds the following modifiers:", "\t^770% less to enemy Damage taken",
 		"^x7F7F7FSocketed Jewel Effect:    +10%", "The Uber variant has 10 ^xB97123Fire^7 penetration (Applied on Pinnacle And Uber)",
+		-- texts drawn straight to the screen: the title bar, a message box line by line, the compare tab
+		"Current build:  Unnamed build", "\n^xFF7700Warning: ^7Developer Mode active!\nThe program is currently running in developer\nmode, which is not intended for normal use.",
+		"No update available\nYou are running the latest version.", "^7Click ^x33FF77Import...^7 above to import a build to compare against.",
+		"^7-- Jewels --", "^7Compare Power Report", "^7Metric:", "^xBBBBBBMissing slot", "Sorting 37", "500\nEnemy Hit", "^7No configuration options to display.",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end

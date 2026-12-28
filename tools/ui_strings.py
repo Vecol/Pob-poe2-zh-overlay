@@ -191,6 +191,10 @@ def use_of(source, offset):
         return callee
     if callee == "AddLine" and index == 2:
         return "tooltip line"
+    if callee == "DrawString" and index == 6:
+        return "drawn text"  # drawn straight to the screen, as the title bar's "Current build:  "
+    if callee == "t_insert" and index == 2 and "toastMessages" in source[max(0, offset - 80):offset - 1]:
+        return "toast"  # a message shown in a box at the bottom left, as the developer mode warning
     if callee and callee.startswith("Open") and index <= 5:
         return callee
     assigned = ASSIGNED.search(source[max(0, offset - 60):offset - 1])  # offset - 1 is the opening quote
