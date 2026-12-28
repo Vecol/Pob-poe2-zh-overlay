@@ -35,7 +35,7 @@ it is known when every part of it is in some text of src/, when it is the frame 
 format string, or when it is such a piece with what PoB fills into it ("of damage taken from an
 Average hit"). A name the game's tables hold (build/zh/Data/zh_names.lua) counts as translated, as
 LaunchZh.lua finds it at run time. The exit code is 1 when zh.lua holds a key that src/ does not
-contain.
+contain, and loading stops at a key the table holds twice.
 """
 
 import argparse
@@ -276,8 +276,9 @@ def first_of_chain(source, offset):
 
 
 def load_dictionary(path):
-    """zh.lua as {English: Chinese}; anything but data lines is an error, since only data may go there."""
-    entries = {}
+    """zh.lua as {English: Chinese}; anything but data lines is an error, since only data may go there,
+    and so is a key that is in the table twice: Lua keeps the latter without a word."""
+    entries, lines = {}, {}
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         stripped = line.strip()
         if not stripped or stripped.startswith("--") or stripped in ("return {", "}"):
@@ -285,7 +286,11 @@ def load_dictionary(path):
         entry = ENTRY.match(line)
         if not entry:
             raise SystemExit(f'{path}:{number}: not a ["English"] = "中文" line; zh.lua holds data only')
-        entries[unescape(entry.group(1))] = unescape(entry.group(2))
+        key, value = unescape(entry.group(1)), unescape(entry.group(2))
+        if key in entries:
+            wording = "with the same value" if entries[key] == value else "with another value"
+            raise SystemExit(f'{path}:{number}: "{key}" is in zh.lua twice (line {lines[key]} holds it {wording}); keep one')
+        entries[key], lines[key] = value, number
     return entries
 
 
