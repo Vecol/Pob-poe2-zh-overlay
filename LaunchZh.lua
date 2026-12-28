@@ -8,6 +8,7 @@
 --     tools/csd_export.py) are served in place of the English ones.
 --   * Text with characters outside ASCII is drawn by font.lua from glyph atlases; the
 --     host's bitmap fonts stop at 128 glyphs.
+--   * The English strings of PoB's own interface are looked up in zh.lua, pure data.
 --
 -- The host treats the directory of the script it was given as the program directory, so
 -- three things have to be redirected to src/:
@@ -17,10 +18,11 @@
 --   * LoadModule()/PLoadModule(): the host resolves relative names against its own,
 --     fixed, script path.
 --
--- Launch:  runtime\<launcher>.exe translate\LaunchZh.lua
--- build/ is not part of the repository: run translate\rebuild.cmd once, it fills build/ from a
--- local game installation. With the argument --selftest the program is started once,
--- screenshotted, checked and closed again; the report is written next to this file in selftest\.
+-- Launch:  translate\LaunchZh.cmd, which passes the absolute path of this file to runtime\<launcher>.exe
+-- (the stock launcher crashes on a relative script path). build/ is not part of the repository: run
+-- translate\rebuild.cmd once, it fills build/ from a local game installation. With the argument
+-- --selftest the program is started once, screenshotted, checked and closed again; the report is
+-- written next to this file in selftest\.
 
 local selfPath = ...
 local selfTest = false
@@ -70,16 +72,46 @@ end
 -- loads covers every caller. Numbers pass through to the host like before (dropdown labels can
 -- be numbers). The atlases themselves are read in OnInit(), once the renderer runs.
 local font = dofile(overlayDir .. "/font.lua")(zhDir .. "/font")
+
+-- zh.lua translates the interface strings PoB hard-codes in English. Text is looked up as a
+-- whole, in every one of the three functions below; colour codes (^7, ^xRRGGBB) around it are
+-- kept. What came out is remembered per text, since DrawString runs for every label on every
+-- frame; the keys are weak, so text that is gone is forgotten.
+local zh = dofile(overlayDir .. "/zh.lua")
+local seen = setmetatable({ }, { __mode = "k" })
+local function translate(text)
+	local hit = seen[text]
+	if hit then
+		return hit
+	end
+	local plain = text:gsub("%^x%x%x%x%x%x", ""):gsub("%^%d", "")
+	if plain == text then
+		hit = zh[text] or text
+	else
+		-- Only codes around the whole text are handled; codes inside it are left alone.
+		local s, e = text:find(plain, 1, true)
+		hit = zh[plain] and s and (text:sub(1, s - 1) .. zh[plain] .. text:sub(e + 1)) or zh[text] or text
+	end
+	seen[text] = hit
+	return hit
+end
+
 local hostDrawString, hostDrawStringWidth = DrawString, DrawStringWidth
 function DrawString(x, y, align, h, f, text)
-	if type(text) == "string" and font.hasWide(text) then
-		return font.draw(text, x, y, align, h, f)
+	if type(text) == "string" then
+		text = translate(text)
+		if font.hasWide(text) then
+			return font.draw(text, x, y, align, h, f)
+		end
 	end
 	return hostDrawString(x, y, align, h, f, text)
 end
 function DrawStringWidth(h, f, text)
-	if type(text) == "string" and font.hasWide(text) then
-		return font.width(text, h, f)
+	if type(text) == "string" then
+		text = translate(text)
+		if font.hasWide(text) then
+			return font.width(text, h, f)
+		end
 	end
 	return hostDrawStringWidth(h, f, text)
 end
@@ -113,15 +145,19 @@ function shim:OnInit()
 		launch.updateCheckRunning = true
 	end
 	-- PoB wraps tooltip lines with main:WrapString, which only breaks at spaces; Chinese has none.
+	-- Whole texts are translated before they are broken into lines.
 	local upstreamWrapString = main.WrapString
 	function main:WrapString(text, height, width)
-		if font.hasWide(text) then
-			return font.wrap(text, height, "VAR", width)
+		if type(text) == "string" then
+			text = translate(text)
+			if font.hasWide(text) then
+				return font.wrap(text, height, "VAR", width)
+			end
 		end
 		return upstreamWrapString(self, text, height, width)
 	end
 	if selftest then
-		selftest.afterInit(selftestDir, srcDir, font)
+		selftest.afterInit(selftestDir, srcDir, font, zh)
 	end
 end
 

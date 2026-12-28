@@ -37,15 +37,16 @@ end
 local STAT = "attack_speed_+%"
 local PARAGRAPH = "本地化层只在显示时替换文本：技能与宝石说明来自国服客户端自带的简体中文数据，计算与分享码始终保持英文。DPS 123,456，攻击速度 1.5 次/秒。"
 
-function M.afterInit(dir, srcDir, font)
+function M.afterInit(dir, srcDir, font, zh)
 	MakeDir(dir)
 	report = assert(io.open(dir .. "/selftest.txt", "w"))
 	check("cwd: Modules/Main.lua opens by relative name", exists("Modules/Main.lua"))
 	-- Launch.lua tries both names from the working directory; in a repository checkout only the second exists.
 	check("cwd: manifest.xml opens by relative name", exists("manifest.xml") or exists("../manifest.xml"))
 	check("GetScriptPath() points at src", GetScriptPath() == srcDir, GetScriptPath())
-	local work = GetWorkDir():gsub("\\", "/")
-	check("GetWorkDir() points at src", work == srcDir, GetWorkDir())
+	-- Both with forward slashes: the host answers with them whatever the script path was given like.
+	local work, src = GetWorkDir():gsub("\\", "/"), srcDir:gsub("\\", "/")
+	check("GetWorkDir() points at src", work == src, GetWorkDir())
 	local handle = NewImageHandle()
 	handle:Load("Assets/ring.png", "CLAMP")
 	local w, h = handle:ImageSize()
@@ -63,6 +64,17 @@ function M.afterInit(dir, srcDir, font)
 	check("describeStats() renders Chinese", font.hasWide(M.lines[1] or "") == true, M.lines[1])
 	M.wrapped = main:WrapString(PARAGRAPH, 16, 360)
 	check("WrapString breaks Chinese lines", #M.wrapped >= 3, #M.wrapped)
+	-- zh.lua, pure data, is looked up as a whole text in all three drawing functions.
+	check("zh.lua is loaded as a table", type(zh) == "table" and type(zh["Items"]) == "string", type(zh))
+	local widthEn, widthZh = DrawStringWidth(16, "VAR", "Items"), DrawStringWidth(16, "VAR", zh["Items"])
+	check("DrawStringWidth measures the translation", widthEn == widthZh and widthEn > 0, widthEn .. " / " .. widthZh)
+	local translated = main:WrapString("New Folder", 16, 300)
+	check("WrapString translates a whole text", translated[1] == zh["New Folder"], translated[1])
+	M.coded = main:WrapString("^7Main Skill:", 16, 300)[1]
+	check("colour codes around translated text are kept", M.coded == "^7" .. zh["Main Skill:"], M.coded)
+	check("text without a translation is left as it is", main:WrapString("No such text", 16, 300)[1] == "No such text")
+	-- Drawn on the frame, so the screenshot shows DrawString's own lookup next to PoB's buttons.
+	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE" }
 	report:flush()
 end
 
@@ -78,6 +90,9 @@ function M.onFrame(dir, frames)
 		end
 		DrawString(24, 90 + 18 * (#M.wrapped + 1) + 10, "LEFT", 20, "VAR", "字号 20：天赋树与物品说明")
 		DrawString(24, 90 + 18 * (#M.wrapped + 1) + 40, "LEFT", 24, "VAR", "字号 24：标题")
+		for i, label in ipairs(M.labels) do
+			DrawString(300 + 110 * ((i - 1) % 2), 90 + 18 * (#M.wrapped + 1) + 10 + 20 * math.floor((i - 1) / 2), "LEFT", 16, "VAR", label)
+		end
 	end
 	if frames == SHOT_FRAME then
 		-- Console commands run at the start of the next frame and the screenshot is

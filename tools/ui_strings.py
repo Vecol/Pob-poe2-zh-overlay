@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""List the English text Path of Building's own interface is made of, and check translate/zh.lua
+against it. This does for PoB what xgettext would do if PoB marked its strings, which it does not.
+
+    python ui_strings.py           summary on screen, review list in build/zh/ui_strings.tsv
+    python ui_strings.py --all     also print every text zh.lua does not translate
+
+String literals under src/Modules and src/Classes that look like something a user reads are the
+candidates. A single word only counts as the label argument of a control constructor or as the value
+of label = / title =, since PoB is full of single-word identifiers; anything with a space counts,
+unless it is a table key. zh.lua is read as pure data, one ["English"] = "中文" per line; keys are
+the text without its colour codes (^7, ^xRRGGBB). The exit code is 1 when zh.lua holds a key that
+src/ does not contain.
+"""
+
+import argparse
+import bisect
+import re
+import sys
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))  # -I leaves the folder of the script out of sys.path
+import env  # noqa: E402
+
+CODE = re.compile(r"\^(?:x[0-9A-Fa-f]{6}|\d)")
+ENTRY = re.compile(r'^\s*\["((?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"\s*,?\s*$')
+LONG_BRACKET = re.compile(r"\[(=*)\[")
+NOT_TEXT = re.compile(r"[%\\{}<>|]|\.(?:lua|png|xml|build|txt|json|html?|csv|zip|dll)\b", re.I)
+LABEL_CALLS = ("ButtonControl", "CheckBoxControl", "LabelControl", "SectionControl")  # label is their third argument
+ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description)\s*=\s*$")
+UNESCAPE = {"n": "\n", "t": "\t"}
+
+
+def unescape(literal):
+    return re.sub(r"\\(.)", lambda m: UNESCAPE.get(m.group(1), m.group(1)), literal)
+
+
+def string_end(source, start):
+    """Index just past the string that starts at start."""
+    quote, j = source[start], start + 1
+    while j < len(source) and source[j] != quote:
+        j += 2 if source[j] == "\\" else 1
+    return j + 1
+
+
+def blank_comments(source):
+    """The chunk with its comments replaced by spaces: offsets stay valid and quotes inside comments
+    no longer look like strings to the scans below."""
+    out, i = list(source), 0
+    while i < len(source):
+        bracket = LONG_BRACKET.match(source, i + 2) if source.startswith("--", i) else LONG_BRACKET.match(source, i)
+        if source.startswith("--", i):
+            close = "]" + bracket.group(1) + "]" if bracket else "\n"
+            found = source.find(close, bracket.end() if bracket else i)
+            stop = len(source) if found < 0 else found + (len(close) if bracket else 0)
+            out[i:stop] = " " * (stop - i)
+            i = stop
+        elif source[i] in "\"'":
+            i = string_end(source, i)
+        elif bracket:
+            close = "]" + bracket.group(1) + "]"
+            found = source.find(close, bracket.end())
+            i = len(source) if found < 0 else found + len(close)
+        else:
+            i += 1
+    return "".join(out)
+
+
+def literals(source):
+    """Yield (offset of the text, text) of every quoted string in a chunk without comments; long
+    strings are skipped."""
+    i = 0
+    while i < len(source):
+        if source[i] in "\"'":
+            yield i + 1, source[i + 1:string_end(source, i) - 1]
+            i = string_end(source, i)
+        elif bracket := LONG_BRACKET.match(source, i):
+            found = source.find("]" + bracket.group(1) + "]", bracket.end())
+            i = len(source) if found < 0 else found + len(bracket.group(1)) + 2
+        else:
+            i += 1
+
+
+def argument(source, offset):
+    """(callee, index) when the string starting at offset is a direct argument of a call, counting
+    from 1; (None, 0) otherwise."""
+    depth, i = 0, offset - 1
+    while i >= 0 and not (depth == 0 and source[i] in "({["):
+        if source[i] in ")}]":
+            depth += 1
+        elif source[i] in "({[":
+            depth -= 1
+        elif source[i] in "\"'":
+            i = source.rfind(source[i], 0, i)  # the opening quote of the string ending here
+        i -= 1
+    if i < 0 or source[i] != "(":
+        return None, 0
+    callee = re.search(r"(\w+)\s*$", source[max(0, i - 60):i])
+    index, depth, j = 1, 0, i + 1
+    while j < offset:
+        if source[j] in "\"'":
+            j = string_end(source, j) - 1
+        elif source[j] in "({[":
+            depth += 1
+        elif source[j] in ")}]":
+            depth -= 1
+        elif source[j] == "," and depth == 0:
+            index += 1
+        j += 1
+    return callee and callee.group(1), index
+
+
+def use_of(source, offset):
+    """What the string starting at offset is used as: a control's label, a popup's title or message,
+    a tooltip line, the value of label = and the like; "other" when it is none of those."""
+    callee, index = argument(source, offset - 1)
+    if callee in LABEL_CALLS and index == 3:
+        return callee
+    if callee == "AddLine" and index == 2:
+        return "tooltip line"
+    if callee and callee.startswith("Open") and index <= 5:
+        return callee
+    assigned = ASSIGNED.search(source[max(0, offset - 60):offset - 1])  # offset - 1 is the opening quote
+    return assigned and assigned.group(1) + " =" or "other"
+
+
+def load_dictionary(path):
+    """zh.lua as {English: Chinese}; anything but data lines is an error, since only data may go there."""
+    entries = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("--") or stripped in ("return {", "}"):
+            continue
+        entry = ENTRY.match(line)
+        if not entry:
+            raise SystemExit(f'{path}:{number}: not a ["English"] = "中文" line; zh.lua holds data only')
+        entries[unescape(entry.group(1))] = unescape(entry.group(2))
+    return entries
+
+
+def scan(root):
+    """Everything under src/Modules and src/Classes: {literal: [occurrences, first "file:line", use]}
+    for the literals that look like text a user reads, and the set of all literals. Text with a
+    space always counts, in case it is shown from somewhere use_of() does not know; a single word
+    only counts where it is known to be shown, since PoB is full of single-word identifiers."""
+    texts, every = {}, set()
+    for folder in ("Modules", "Classes"):
+        for path in sorted((root / folder).rglob("*.lua")):
+            source = blank_comments(path.read_text(encoding="utf-8", errors="replace"))
+            offsets = [0]
+            for line in source.splitlines(keepends=True):
+                offsets.append(offsets[-1] + len(line))
+            for offset, raw in literals(source):
+                literal = unescape(raw)
+                every.add(literal)
+                text = CODE.sub("", literal)
+                if not 2 <= len(text) <= 400 or not re.search("[A-Za-z]{2}", text) or "\t" in literal:
+                    continue
+                if NOT_TEXT.search(text) or ("/" in text and " " not in text) or not re.match(r"[A-Za-z^(]", text):
+                    continue
+                if re.match(r"\s*=(?!=)", source[offset + len(raw) + 1:]):  # a table key, not shown
+                    continue
+                use = use_of(source, offset)
+                if " " not in text and not (text[0].isupper() and use != "other"):
+                    continue
+                entry = texts.get(literal)
+                if entry is None:
+                    texts[literal] = entry = [0, f"{path.relative_to(root).as_posix()}:{bisect.bisect_right(offsets, offset)}", use]
+                elif entry[2] == "other":
+                    entry[2] = use
+                entry[0] += 1
+    return texts, every
+
+
+def cell(text):
+    """A text for one TSV cell: escaped backslashes and line breaks."""
+    return text.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", " ")
+
+
+def shown(text):
+    return text.replace("\n", "\\n")[:110]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--all", action="store_true", help="also print every text zh.lua does not translate")
+    args = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")  # a pipe gets the locale's code page otherwise
+
+    dictionary = load_dictionary(env.TRANSLATE / "zh.lua")
+    texts, every = scan(env.ROOT / "src")
+    stripped = {CODE.sub("", literal) for literal in every}
+
+    def translation(literal):
+        return dictionary.get(CODE.sub("", literal), dictionary.get(literal))
+
+    translated = {literal: translation(literal) for literal in texts if translation(literal)}
+    shown_places = {literal: entry for literal, entry in texts.items() if entry[2] != "other"}
+    missing = sorted(((entry[0], literal, entry) for literal, entry in shown_places.items() if literal not in translated), key=lambda item: (-item[0], item[1]))
+    stale = sorted(key for key in dictionary if key not in every and key not in stripped)
+    with_codes = sorted(key for key in dictionary if CODE.search(key))
+
+    target = env.ZH / "ui_strings.tsv"
+    env.ZH.mkdir(parents=True, exist_ok=True)
+    with open(target, "w", encoding="utf-8", newline="\n") as out:
+        out.write("text\tuse\toccurrences\tfirst\tzh\n")
+        for literal, (count, where, use) in sorted(texts.items(), key=lambda item: (item[1][2] == "other", -item[1][0], item[0])):
+            out.write(f"{cell(literal)}\t{use}\t{count}\t{where}\t{cell(translated.get(literal, ''))}\n")
+
+    print(f"src/Modules and src/Classes: {len(shown_places)} distinct texts in places that are shown (labels, titles, tooltips),")
+    print(f"plus {len(texts) - len(shown_places)} other literals with a space that may or may not be. Review list: {target}")
+    print(f"zh.lua: {len(dictionary)} entries; {len(translated)} of those texts translated, {len(missing)} of the shown ones not.")
+    if with_codes:
+        print("Keys that keep colour codes; drop them, the codes are put back automatically:")
+        for key in with_codes:
+            print("  " + shown(key))
+    if stale:
+        print("Keys that src/ does not contain (a typo, or upstream changed the text):")
+        for key in stale:
+            print("  " + shown(key))
+    if missing:
+        print("Shown texts without a translation, most used first" + (":" if args.all else f" (first 15 of {len(missing)}; --all lists them all):"))
+        for count, literal, (_, where, use) in missing if args.all else missing[:15]:
+            print(f"  {count:>4}x {shown(literal)}   [{use} {where}]")
+    return 1 if stale else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
