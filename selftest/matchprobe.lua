@@ -33,6 +33,11 @@ local ok, err = pcall(function()
 		"Glorious Vanity 12345 was successfully added to your build.", "Couldn't move 'a' to 'b' : nope",
 		"Tip: Press Ctrl+D in the Items tab to disable the display of stat differences.",
 		"Are you sure you want to delete 'Mine' from the shared item set list?",
+		-- lines of a breakdown: the reason in grey brackets, the numbers PoB fills in
+		"x 1.50 ^8(increased/reduced)", "= ((1.00 + 0.50) x 1.20) ^8((base + extra) x more)",
+		"0.1500 ^8(level 82 enemy leech resistance: 15.2%)", "(20 / 10) ^8(Power / per = base)",
+		"20% increased", "+10 base", "3 Frenzy Charges", "Enemy Fire Resistance: 30% ^8(from config)",
+		"^8(43.2% leech uptime; non-overlapping instances use average roll)", "^8Hit damage is capped at 150 for leech",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end

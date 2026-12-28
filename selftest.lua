@@ -159,6 +159,11 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	-- over-cap in brackets.
 	M.cell = main:WrapString("^7x 1.234", 16, 600)[1] .. " | " .. main:WrapString("^71,234 to 5,678", 16, 600)[1] .. " | " .. main:WrapString("^775% (+20%)", 16, 600)[1] .. " | " .. main:WrapString("^7170 ms", 16, 600)[1]
 	check("a number in the frame of a column of the calcs tab", M.cell == "^7×1.234 | ^71,234 - 5,678 | ^775%（+20%） | ^7170 毫秒", M.cell)
+	-- A line of a breakdown puts its reason in grey brackets; the tables hold the reason without them.
+	M.reason = main:WrapString("x 1.50 ^8(increased/reduced)", 16, 600)[1]
+	check("the reason of a breakdown line", M.reason == "×1.50 ^8（提高/降低）", M.reason)
+	M.reasonNumber = main:WrapString("0.1500 ^8(level 82 enemy leech resistance: 15.2%)", 16, 600)[1]
+	check("a reason with numbers put into it", M.reasonNumber == "0.1500 ^8（82 级敌人的偷取抗性：15.2%）", M.reasonNumber)
 	M.closed = main:WrapString("Current ^x7070FFMana^7 %:", 16, 600)[1]
 	check("a code that closed a colour closes it again", M.closed == "当前^x7070FF魔力^7百分比：", M.closed)
 	-- The game keeps the English in brackets in some of its strings, "力量(Strength,Str):" for
@@ -324,6 +329,25 @@ local function frame(frames)
 		M.tip = new("Tooltip"):Tooltip()
 		main.modes.BUILD.itemsTab:AddItemTooltip(M.tip, M.item, nil)
 		M.tipView = "ITEMS"
+	elseif frames == 165 then
+		-- The calcs tab is shown since frame 153: the breakdown of one of its values, pinned the way a
+		-- click on the value pins it, is drawn by the tab itself until the screenshot. Its lines put
+		-- their reasons in grey brackets.
+		local calcsTab = main.modes.BUILD.calcsTab
+		for _, section in ipairs(calcsTab.sectionList) do
+			for _, subSec in ipairs(section.subSection or { }) do
+				for _, rowData in ipairs(subSec.data or { }) do
+					for _, colData in ipairs(rowData) do
+						if colData.label == "Area of Effect Mod" and colData.format then
+							calcsTab:SetDisplayStat(colData, true)
+						end
+					end
+				end
+			end
+		end
+		check("the breakdown of a value of the calcs tab was pinned", calcsTab.displayData ~= nil)
+	elseif frames == 181 then
+		main.modes.BUILD.calcsTab:ClearDisplayStat()
 	elseif frames == 195 then
 		-- The configuration tab is shown since frame 183: the tooltip of one of its options, with the
 		-- text the tab hands to the tooltip of the option under the cursor, is drawn over it until the

@@ -475,6 +475,15 @@ local function single(core)
 	if words then
 		return words
 	end
+	-- The reason a line of a breakdown puts in brackets ("x 1.50 ^8(increased/reduced)"): the tables
+	-- hold it without them, with what PoB puts into it as %d or %s ("level 82 enemy leech resistance: 15%").
+	local inner = core:match("^%((.-)%)$")
+	if inner then
+		words = lookup(inner) or formed(inner)
+		if words then
+			return "（" .. words .. "）"
+		end
+	end
 	-- A number in front of the name of what it counts, as the tooltips word it: the difference a
 	-- change makes ("+10 Strength", always signed) becomes 力量 +10, a quantity ("30 Spirit") 30 精魂.
 	-- What stands in brackets or a full stop behind the name stays behind it.

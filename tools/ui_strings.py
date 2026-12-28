@@ -12,13 +12,21 @@ candidates. A single word only counts as the label argument of a control constru
 of label = / title =, since PoB is full of single-word identifiers; anything with a space counts,
 unless it is a table key. The value of label = or defaultText = always counts, whatever it looks
 like, and so does a column format of the calcs tab that is plain text (format = "Total:"; the ones
-with {placeholders} are filled in at run time). Long strings ([[...]]), which PoB keeps its longer
-help texts in, count like the others. zh.lua is read as pure data, one ["English"] = "中文" per
+with {placeholders} are filled in at run time). The frame string.format lays a number or a name into
+(s_format("x %.2f ^8(increased/reduced)"): a line of a breakdown, a message) counts when it reads
+like text, and so do the worded literals of the calculation modules (Calc*.lua), which are lines of
+a breakdown or the source of a modifier. Such a frame is translated when every piece between its
+colour codes is only numbers and operators, or a key; the reasons a breakdown line puts in brackets
+are keyed without them, with %d where Lua's %.2f puts a number. Long strings ([[...]]), which PoB
+keeps its longer help texts in, count like the others. zh.lua is read as pure data, one
+["English"] = "中文" per
 line; keys are the text without its colour codes (^7, ^xRRGGBB), and for a text with line breaks
 one line at a time, since PoB's tooltips hand their lines to DrawString one by one. A key may hold
 a %s for a name or a %d for a number PoB puts into a text ("Are you sure you want to delete '%s?'");
-it is known when every part of it is in some text of src/. The exit code is 1 when zh.lua holds a
-key that src/ does not contain.
+it is known when every part of it is in some text of src/, or when it is the frame of a piece of a
+format string. A name the game's tables hold (build/zh/Data/zh_names.lua) counts as translated, as
+LaunchZh.lua finds it at run time. The exit code is 1 when zh.lua holds a key that src/ does not
+contain.
 """
 
 import argparse
@@ -35,7 +43,14 @@ import env  # noqa: E402
 CODE = re.compile(r"\^(?:x[0-9A-Fa-f]{6}|\d)")
 ENTRY = re.compile(r'^\s*\["((?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"\s*,?\s*$')
 LONG_BRACKET = re.compile(r"\[(=*)\[")
-NOT_TEXT = re.compile(r"[%\\{}<>|]|\.(?:lua|png|xml|build|txt|json|html?|csv|zip|dll)\b", re.I)
+NOT_CODE = re.compile(r"[\\{}<>|]")  # a percent sign is not code where the text is known to be shown
+FILE_TYPE = re.compile(r"\.(?:lua|png|xml|build|txt|json|html?|csv|zip|dll)\b", re.I)
+FORMAT_CALLS = ("s_format", "format")  # the first argument of these is the frame a number or a name is laid into
+LOG_CALLS = ("ConPrintf", "error", "assert")  # what these print or raise is for whoever runs the code
+PATTERN = re.compile(r"%[adlpsuwy%]|\.[+*?]")  # a Lua pattern ("Many Sources:(.+)"), not a text
+SPEC = re.compile(r"%[-+0#]*\d*(?:\.\d+)?[dfgsu]")  # a format spec of Lua's string.format, as PoB uses them
+REASON = re.compile(r"\^8 ?\(")  # the grey brackets a line of a breakdown puts its reason in
+REASON_BRACKETS = re.compile(r"\(.*\)", re.S)  # a whole piece in brackets: "(increased/reduced)"
 LABEL_CALLS = ("ButtonControl", "CheckBoxControl", "LabelControl", "SectionControl")  # label is their third argument
 ASSIGNED = re.compile(r"\b(label|title|text|tooltipText|tooltip|detail|description|format|section|defaultText|disableReason|infoMessage)\s*=\s*$")
 UNESCAPE = {"n": "\n", "t": "\t"}
@@ -43,6 +58,18 @@ UNESCAPE = {"n": "\n", "t": "\t"}
 
 def unescape(literal):
     return re.sub(r"\\(.)", lambda m: UNESCAPE.get(m.group(1), m.group(1)), literal)
+
+
+def shape(text):
+    """A format string with every spec as what it stands for in the finished text: 0 for a number, X
+    for a name, % for %%. "%.2f ^8(base)" is "0 ^8(base)"."""
+    return SPEC.sub(lambda m: "X" if m.group().endswith("s") else "0", text).replace("%%", "%")
+
+
+def key_spelling(piece):
+    """A piece of a format string the way it goes into zh.lua: %d where Lua's %.2f or %g puts a number,
+    %s where %s puts a name, one % for %%."""
+    return SPEC.sub(lambda m: "%s" if m.group().endswith("s") else "%d", piece).replace("%%", "%")
 
 
 def string_end(source, start):
@@ -119,8 +146,8 @@ def mask_long_strings(source):
 
 
 def argument(source, offset):
-    """(callee, index) when the string starting at offset is a direct argument of a call, counting
-    from 1; (None, 0) otherwise."""
+    """(callee, index, opening parenthesis) when the string starting at offset is a direct argument of
+    a call, counting from 1; (None, 0, -1) otherwise."""
     depth, i = 0, offset - 1
     while i >= 0 and not (depth == 0 and source[i] in "({["):
         if source[i] in ")}]":
@@ -131,7 +158,7 @@ def argument(source, offset):
             i = source.rfind(source[i], 0, i)  # the opening quote of the string ending here
         i -= 1
     if i < 0 or source[i] != "(":
-        return None, 0
+        return None, 0, -1
     callee = re.search(r"(\w+)\s*$", source[max(0, i - 60):i])
     index, depth, j = 1, 0, i + 1
     while j < offset:
@@ -144,13 +171,13 @@ def argument(source, offset):
         elif source[j] == "," and depth == 0:
             index += 1
         j += 1
-    return callee and callee.group(1), index
+    return callee and callee.group(1), index, i
 
 
 def use_of(source, offset):
     """What the string starting at offset is used as: a control's label, a popup's title or message,
     a tooltip line, the value of label = and the like; "other" when it is none of those."""
-    callee, index = argument(source, offset - 1)
+    callee, index, _ = argument(source, offset - 1)
     if callee in LABEL_CALLS and index == 3:
         return callee
     if callee == "AddLine" and index == 2:
@@ -200,12 +227,33 @@ def scan(root):
                 use = use_of(masked, offset - 1 if long else offset)  # a masked long string opens a character further left
                 if use != "label =" and re.match(r"\s*=(?!=)", source[offset + len(raw) + (2 if long else 0):]):  # a table key, not shown
                     continue
-                # what looks like code is code only where the scanner does not know that it is shown;
-                # a tooltip may hold a % or a placeholder
-                if use == "other" and (NOT_TEXT.search(text) or ("/" in text and " " not in text) or not re.match(r"[A-Za-z^(]", text)):
-                    continue
-                if " " not in text and not (text[0].isupper() and use != "other"):
-                    continue
+                callee, index, paren = argument(masked, offset - 1)  # as use_of() does: the character before the quote
+                before = source[max(0, offset - 8):offset - 1].rstrip()  # what stands before the opening quote
+                if callee in FORMAT_CALLS and index == 1:
+                    # The frame a number or a name is laid into: a line of a breakdown or a message. It
+                    # reads like text when it has words, or puts a reason in grey brackets.
+                    outer, _, _ = argument(masked, paren)
+                    if outer in LOG_CALLS:  # a message for whoever runs the code, not a text of the interface
+                        continue
+                    if not (REASON.search(literal) or " " in text) or FILE_TYPE.search(text):
+                        continue
+                    use = "format"
+                elif REASON.search(literal):
+                    use = "format"  # the same, joined from pieces: "x "..value.." ^8(more/less)"
+                else:
+                    # The calculation modules hold nothing a user does not read: lines of a breakdown, and
+                    # the source of a modifier, which the breakdown lists. Elsewhere, what looks like code
+                    # is code only where the scanner does not know that it is shown.
+                    calc = path.name.startswith("Calc")
+                    code = (FILE_TYPE.search(text) or NOT_CODE.search(text) or ("/" in text and " " not in text)
+                            or callee in LOG_CALLS or before.endswith(("==", "~=")) or before.endswith("["))
+                    if use == "other" and (code or ("%" in text and not calc) or (not calc and not re.match(r"[A-Za-z^(]", text))):
+                        continue
+                    if " " not in text and not (text[0].isupper() and use != "other"):
+                        continue
+                    # "VAR BOLD" is a font and "Many Sources:(.+)" a pattern, not texts
+                    if use == "other" and calc and not text.isupper() and not PATTERN.search(text):
+                        use = "calc"
                 entry = texts.get(literal)
                 if entry is None:
                     texts[literal] = entry = [0, f"{path.relative_to(root).as_posix()}:{bisect.bisect_right(offsets, offset)}", use]
@@ -235,6 +283,12 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")  # a pipe gets the locale's code page otherwise
 
     dictionary = load_dictionary(env.TRANSLATE / "zh.lua")
+    # LaunchZh.lua looks a text up in zh.lua and then among the game's names; when that table is built,
+    # a name it holds counts as translated here too.
+    game_names = { }
+    names_path = env.ZH / "Data" / "zh_names.lua"
+    if names_path.is_file():
+        game_names = {unescape(key.group(1)): key.group(2) for key in re.finditer(r'^\t\["((?:[^"\\]|\\.)*)"\] = "((?:[^"\\]|\\.)*)"', names_path.read_text(encoding="utf-8"), re.M)}
     texts, every = scan(env.ROOT / "src")
     if args.non_keys:
         keys = set(dictionary)
@@ -280,6 +334,32 @@ def main():
         return re.compile("".join(out))
 
     form_regex = [form_pattern(key) for key in forms]
+    formats = [literal for literal, (_, _, use) in texts.items() if use == "format"]
+
+    def format_pieces(literal):
+        """The pieces between the colour codes of a format string, without the whitespace around them."""
+        return [piece.strip() for piece in CODE.split(literal) if piece.strip()]
+
+    def neutral(piece):
+        """A piece of a format string that is only numbers, operators and units ("x %.2f", "= %d%%",
+        "%.2fs", "min( (1 / %.2f)", "%s%d"): nothing to translate once the numbers are in."""
+        filled = shape(piece).replace("min(", "(").replace("sqrt(", "(")
+        filled = re.sub(r"(?<![A-Za-z])[xXsm](?![A-Za-z])", "", filled)  # the "x" of a multiplier, a name, the units s and m
+        return not re.search(r"[A-Za-z]", filled)
+
+    def bare(text):
+        """A reason without the brackets a breakdown line puts it in; LaunchZh.lua finds it there too."""
+        return text[1:-1] if REASON_BRACKETS.fullmatch(text) else text
+
+    def piece_covered(piece):
+        """A piece of a format string that zh.lua holds as it is, or that a key with a placeholder fits
+        once Lua's %.2f and %g stand for the numbers they put in."""
+        for candidate in (piece, bare(piece)):
+            if lookup(candidate) or any(regex.fullmatch(shape(candidate)) for regex in form_regex):
+                return True
+        return False
+
+    piece_shapes = {shape(candidate) for literal in formats for piece in format_pieces(literal) for candidate in (piece, bare(piece))}
     # the texts of src/ as they are drawn, for looking a part of a key up in them: without colour
     # codes and the %s/%d PoB fills in, and with the %% of its format strings as the % it stands for
     drawn = {PLACE.sub("", CODE.sub("", text)).replace("%%", "%") for text in every}
@@ -289,7 +369,7 @@ def main():
     def lookup(text):
         text = CODE.sub("", text).strip()
         # LaunchZh.lua also finds a label zh.lua holds without its colon, and adds the wide one.
-        return dictionary.get(text) or (text.endswith(":") and dictionary.get(text[:-1])) or None
+        return dictionary.get(text) or game_names.get(text) or (text.endswith(":") and (dictionary.get(text[:-1]) or game_names.get(text[:-1]))) or None
 
     def assembled(text):
         """The text cut into pieces that are each a text of src/, without the whitespace around them
@@ -302,10 +382,13 @@ def main():
 
     def known_key(key):
         """A key without a placeholder is a text of src/, a part of one, or put together from them;
-        with one, every part of it is."""
+        with one, every part of it is, or it is the frame of a piece of a format string, its %d
+        standing for what %.2f or %g stand for there ("(base life of a level %d monster)")."""
         if not PLACE.search(key):
             return key.strip() in known or key.strip() in corpus or assembled(key)
-        return all(not part.strip() or part in corpus or assembled(part) for part in PLACE.split(key))
+        if all(not part.strip() or part in corpus or assembled(part) for part in PLACE.split(key)):
+            return True
+        return any(form_pattern(key).fullmatch(a_shape) for a_shape in piece_shapes)
 
     def covered(line):
         """One line of a text: a key of zh.lua, a text one of its keys with a placeholder fits, or
@@ -317,12 +400,16 @@ def main():
             return True
         # the format of a column of the calcs tab, with the numbers it fills in: "{0:output:FireResist}%
         # (+{0:output:FireResistOverCap}%)" is drawn as "75% (+20%)", which a key with two %d fits
-        shape = VALUE.sub("0", plain)
-        if shape != plain and any(regex.fullmatch(shape) for regex in form_regex):
+        filled = VALUE.sub("0", plain)
+        if filled != plain and any(regex.fullmatch(filled) for regex in form_regex):
             return True
         return any(plain and plain in part for key in forms for part in PLACE.split(key))
 
-    def translation(literal):
+    def translation(literal, use="other"):
+        if use == "format":
+            # the frame a number or a name is laid into: every piece between its colour codes is
+            # neutral or a key ("x %.2f ^8(more/less)" is "x %.2f" and "(more/less)")
+            return all(neutral(piece) or piece_covered(piece) for piece in format_pieces(literal)) and literal
         hit = lookup(literal)
         if hit:
             return hit
@@ -333,7 +420,7 @@ def main():
         lines = [line for line in literal.split("\n") if line.strip()]
         return all(covered(line) for line in lines) and "\n".join(lines)
 
-    translated = {literal: translation(literal) for literal in texts if translation(literal)}
+    translated = {literal: translation(literal, texts[literal][2]) for literal in texts if translation(literal, texts[literal][2])}
     shown_places = {literal: entry for literal, entry in texts.items() if entry[2] != "other"}
     missing = sorted(((entry[0], literal, entry) for literal, entry in shown_places.items() if literal not in translated), key=lambda item: (-item[0], item[1]))
     stale = sorted(key for key in dictionary if not known_key(key))
@@ -359,13 +446,19 @@ def main():
             print("  " + shown(key))
     if args.file:
         # The keys as they go into zh.lua: without codes and the whitespace around them, a text
-        # with line breaks one line at a time.
+        # with line breaks one line at a time; a format string as the pieces of it that need a key.
         for _, literal, (_, where, use) in missing:
-            if any(where.startswith(prefix) for prefix in args.file):
-                for line in literal.split("\n"):
-                    line = CODE.sub("", line).strip()
-                    if line:
-                        print(f"{line}   [{use}]")
+            if not any(where.startswith(prefix) for prefix in args.file):
+                continue
+            if use == "format":
+                for piece in format_pieces(literal):
+                    if not neutral(piece) and not piece_covered(piece):
+                        print(f"{bare(key_spelling(piece))}   [{use} {where.rsplit(':', 1)[0]}]")
+                continue
+            for line in literal.split("\n"):
+                line = CODE.sub("", line).strip()
+                if line:
+                    print(f"{line}   [{use} {where.rsplit(':', 1)[0]}]")
         return 1 if stale else 0
     if missing:
         print("Shown texts without a translation, most used first" + (":" if args.all else f" (first 15 of {len(missing)}; --all lists them all):"))
