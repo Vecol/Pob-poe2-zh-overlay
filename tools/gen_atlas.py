@@ -37,9 +37,7 @@ def parse_args():
     return ap.parse_args()
 
 
-def main():
-    args = parse_args()
-
+def build(args):
     chars = sorted(set(ch for ch in Path(args.chars).read_text(encoding="utf-8") if ord(ch) >= 0x80))
     if not chars:
         raise SystemExit("no non-ASCII characters found in --chars")
@@ -116,6 +114,10 @@ def main():
     lua.write_text("\n".join(lines), encoding="ascii")
 
     print(f"{png.name}: {width}x{height}, {len(metrics)} glyphs, cell {cell_w}x{cell_h}, baseline {baseline}, em {args.em}")
+
+
+def main():
+    build(parse_args())
 
 
 if __name__ == "__main__":

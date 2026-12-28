@@ -160,36 +160,43 @@ def main():
             print(f"  {row}: " + " | ".join(cells))
 
     else:
-        wanted = set(args.tables.split(",")) if args.tables else None
-        count = skipped = 0
-        with open(args.target, "w", encoding="utf-8", newline="\n") as out:
-            out.write("table\tid\tcolumn\tenglish\ttranslated\n")
-            for name in names:
-                if wanted and name not in wanted:
+        write_pairs(args.gamedata, args.target, spec, args.tables.split(",") if args.tables else None)
+
+
+def write_pairs(gamedata, target, spec, wanted=None, report_skips=True):
+    """Write every string cell whose translation differs from the English one to target (.tsv)."""
+    wanted = wanted and set(wanted)
+    count = skipped = 0
+    with open(target, "w", encoding="utf-8", newline="\n") as out:
+        out.write("table\tid\tcolumn\tenglish\ttranslated\n")
+        for name in table_names(gamedata):
+            if wanted and name not in wanted:
+                continue
+            columns = spec.get(name)
+            if not columns:
+                continue
+            try:
+                en = load_table(gamedata, name, columns)
+                zh = load_table(gamedata, name, columns, LANG_DIR)
+                if not zh:
                     continue
-                columns = spec.get(name)
-                if not columns:
-                    continue
-                try:
-                    en = load_table(args.gamedata, name, columns)
-                    zh = load_table(args.gamedata, name, columns, LANG_DIR)
-                    if not zh:
-                        continue
-                    if en.row_count != zh.row_count:
-                        raise ValueError(f"{en.row_count} English rows but {zh.row_count} translated")
-                    for row in range(en.row_count):
-                        for i, col in enumerate(columns):
-                            if col["type"] != "String":
-                                continue
-                            a, b = en.cell(row, i), zh.cell(row, i)
-                            if a and b and a != b:
-                                out.write(f"{name}\t{en.cell(row, 0) or ''}\t{col['name']}\t{a}\t{b}\n")
-                                count += 1
-                except (ValueError, struct.error) as err:
-                    # A spec that does not describe this version of the table: leave it out.
-                    skipped += 1
+                if en.row_count != zh.row_count:
+                    raise ValueError(f"{en.row_count} English rows but {zh.row_count} translated")
+                for row in range(en.row_count):
+                    for i, col in enumerate(columns):
+                        if col["type"] != "String":
+                            continue
+                        a, b = en.cell(row, i), zh.cell(row, i)
+                        if a and b and a != b:
+                            out.write(f"{name}\t{en.cell(row, 0) or ''}\t{col['name']}\t{a}\t{b}\n")
+                            count += 1
+            except (ValueError, struct.error) as err:
+                # A spec that does not describe this version of the table: leave it out.
+                skipped += 1
+                if report_skips:
                     print(f"  skipped {name}: {err}")
-        print(f"{count} differing string pairs -> {args.target} ({skipped} tables skipped)")
+    print(f"{count} differing string pairs -> {target} ({skipped} tables skipped)")
+    return count
 
 
 if __name__ == "__main__":

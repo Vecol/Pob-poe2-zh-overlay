@@ -18,8 +18,9 @@
 --     fixed, script path.
 --
 -- Launch:  runtime\<launcher>.exe translate\LaunchZh.lua
--- With the argument --selftest the program is started once, screenshotted, checked and
--- closed again; the report is written next to this file in selftest\.
+-- build/ is not part of the repository: run translate\rebuild.cmd once, it fills build/ from a
+-- local game installation. With the argument --selftest the program is started once,
+-- screenshotted, checked and closed again; the report is written next to this file in selftest\.
 
 local selfPath = ...
 local selfTest = false
