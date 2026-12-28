@@ -1,12 +1,17 @@
 -- Self-test companion for translate/LaunchZh.lua, loaded only with --selftest.
 --
--- Starts the unmodified program once, checks that it resolves everything against src/,
--- asks for a screenshot and closes. Results go to selftest\selftest.txt next to this file;
--- the screenshot itself is written by the host under runtime\SimpleGraphic\Screenshots.
+-- Starts the unmodified program once, checks that it resolves everything against src/, puts an
+-- item and a gem group into a build, asks for two screenshots (the item list, the skill list) and
+-- closes. Results go to selftest\selftest.txt next to this file; the screenshots themselves are
+-- written by the host under runtime\SimpleGraphic\Screenshots.
+--
+-- Nothing in here may raise: the host shows a Lua error as a dialog and then waits for a click.
+-- Every check runs under pcall, a failure is a line in the report, and the program is closed at
+-- the end whatever happened.
 
 local M = { }
 
-local SHOT_FRAME = 150
+local SHOT_FRAME = 150  -- the second screenshot; the first one is asked for a second earlier
 local EXIT_FRAME = 158
 
 local report
@@ -30,16 +35,14 @@ local function errorPrompt()
 	if not msg then
 		return nil
 	end
-	return (msg:gsub("%^%d", ""):gsub("%^x%x%x%x%x%x", ""))
+	return (msg:gsub("%^%d", ""):gsub("%^x%x%x%x%x%x%x", ""))
 end
 
 -- The stat exists in PoB's data and in the game's; the game translates it.
 local STAT = "attack_speed_+%"
 local PARAGRAPH = "本地化层只在显示时替换文本：技能与宝石说明来自国服客户端自带的简体中文数据，计算与分享码始终保持英文。DPS 123,456，攻击速度 1.5 次/秒。"
 
-function M.afterInit(dir, srcDir, font, zh)
-	MakeDir(dir)
-	report = assert(io.open(dir .. "/selftest.txt", "w"))
+local function init(srcDir, font, zh, names)
 	check("cwd: Modules/Main.lua opens by relative name", exists("Modules/Main.lua"))
 	-- Launch.lua tries both names from the working directory; in a repository checkout only the second exists.
 	check("cwd: manifest.xml opens by relative name", exists("manifest.xml") or exists("../manifest.xml"))
@@ -59,7 +62,6 @@ function M.afterInit(dir, srcDir, font, zh)
 	local scope = LoadModule("Data/StatDescriptions/stat_descriptions")
 	local first = scope and scope[STAT] and scope[scope[STAT]][1][1]
 	check("stat descriptions come from the Simplified Chinese data", first and font.hasWide(first.text) == true, first and first.text)
-	M.font = font
 	M.lines = data.describeStats({ [STAT] = 20 }, "stat_descriptions")
 	check("describeStats() renders Chinese", font.hasWide(M.lines[1] or "") == true, M.lines[1])
 	M.wrapped = main:WrapString(PARAGRAPH, 16, 360)
@@ -72,29 +74,82 @@ function M.afterInit(dir, srcDir, font, zh)
 	check("WrapString translates a whole text", translated[1] == zh["New Folder"], translated[1])
 	M.coded = main:WrapString("^7Main Skill:", 16, 300)[1]
 	check("colour codes around translated text are kept", M.coded == "^7" .. zh["Main Skill:"], M.coded)
+	M.inside = main:WrapString("^xFF8080Items ^7and ^9Skills", 16, 300)[1]
+	check("colour codes inside a text split it into parts", M.inside == "^xFF8080" .. zh["Items"] .. " ^7and ^9" .. zh["Skills"], M.inside)
 	check("text without a translation is left as it is", main:WrapString("No such text", 16, 300)[1] == "No such text")
-	-- Drawn on the frame, so the screenshot shows DrawString's own lookup next to PoB's buttons.
-	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE" }
-	report:flush()
+	-- zh_names.lua, what the game names things; PoB shows a unique item as "title, base" and a gem
+	-- with its level and quality.
+	check("zh_names.lua is loaded", type(names) == "table" and next(names) ~= nil, type(names))
+	local title, base = names["Temporalis"] or "Temporalis", names["Silk Robe"] or "Silk Robe"
+	M.unique = title .. "，" .. base
+	check("a unique item's title and base come from the game's tables", font.hasWide(M.unique) == true and main:WrapString("Temporalis, Silk Robe", 16, 600)[1] == M.unique, M.unique)
+	M.gem = main:WrapString("^x8888FFGround Slam ^720/0", 16, 600)[1]
+	check("a gem keeps its level and quality around a translated name", M.gem == "^x8888FF" .. (names["Ground Slam"] or "Ground Slam") .. " ^720/0", M.gem)
+	M.both = main:WrapString("Temporalis, Silk Robe\nGround Slam 20/0", 16, 600)
+	check("every line of a multi-line text is looked up", #M.both == 2 and M.both[1] == M.unique and M.both[2] == (names["Ground Slam"] or "Ground Slam") .. " 20/0", table.concat(M.both, " | "))
+	-- What PoB puts together for its side panels: "label: value", and a stat label with the
+	-- abbreviations the panels add in parentheses.
+	M.caption = main:WrapString("Main Skill: Both", 16, 600)[1]
+	check("a caption keeps what follows its label", M.caption == zh["Main Skill:"] .. "Both", M.caption)
+	-- The game keeps the English in brackets in some of its strings, "力量(Strength,Str):" for
+	-- "Strength:"; the names table holds them without, the way its panels show them.
+	M.stat = main:WrapString("^xE05030Strength:", 16, 600)[1]
+	check("a stat label comes without the English the game keeps in brackets", M.stat == "^xE05030" .. names["Strength:"] and not names["Strength:"]:find("(", 1, true), M.stat)
+	-- Drawn on every frame, so the screenshots show DrawString's own lookup next to PoB's own labels.
+	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem }
 end
 
-function M.onFrame(dir, frames)
+-- Content for the screenshots: an item in the item list, a gem group in the skill list. The item is
+-- made the way PoB makes one from text copied out of the game; its paste functions are not used,
+-- since they read the clipboard and may open a prompt, which nobody would answer while this runs.
+local function addContent()
+	-- PoB2 keeps the open build in its table of modes; there is no main.build.
+	local build = main.modes.BUILD
+	local item = new("Item"):Item("Item Class: Body Armours\nRarity: Normal\nSilk Robe\n")
+	build.itemsTab:AddItem(item)
+	M.item = item.name
+	local group = { label = "", enabled = true, gemList = { { nameSpec = "Ground Slam", level = 1, quality = 0, enabled = true, count = 1, enableGlobal1 = true, enableGlobal2 = true } } }
+	table.insert(build.skillsTab.socketGroupList, group)
+	build.skillsTab.controls.groupList.selIndex = #build.skillsTab.socketGroupList
+	build.skillsTab.controls.groupList.selValue = group
+	build.viewMode = "ITEMS"
+	build.buildFlag = true
+	return M.item .. ", " .. #build.skillsTab.socketGroupList .. " group"
+end
+
+local function frame(frames)
+	if frames == 40 and main.mode ~= "BUILD" then
+		-- Takes effect in the next frame; this is what the build list's New button does.
+		main:SetMode("BUILD", false, "Unnamed build")
+	end
+	if frames == 60 then
+		-- One frame after a build was asked for at the earliest: the mode changes in between.
+		local ok, result = pcall(addContent)
+		check("an item and a gem group were added to the build", ok, result)
+		report:flush()
+	elseif frames == SHOT_FRAME - 58 then
+		-- Two frames after the first screenshot was asked for: it is taken at the end of the next frame.
+		main.modes.BUILD.viewMode = "SKILLS"
+	end
 	if frames >= 30 then
-		-- Drawn after the program, so the screenshot shows CJK text in tooltips' sizes and wrapping.
-		DrawString(24, 24, "LEFT", 16, "VAR", "^xFFFFFF简体中文探针 ^7DPS 123,456 ^xFF8080攻击速度 ^x7777770123 ^7未收录字：龘")
+		-- Bottom right, away from the lists on the left: the screenshots are to show PoB's own labels.
+		local w, h = GetScreenSize()
+		local x, y = w - 640, h - 250
+		DrawString(x, y, "LEFT", 16, "VAR", "^xFFFFFF简体中文探针 ^7DPS 123,456 ^xFF8080攻击速度 ^x7777770123 ^7未收录字：龘")
 		for i, line in ipairs(M.lines) do
-			DrawString(24, 24 + 20 * i, "LEFT", 16, "VAR", line)
+			DrawString(x, y + 20 * i, "LEFT", 16, "VAR", line)
 		end
 		for i, line in ipairs(M.wrapped) do
-			DrawString(24, 90 + 18 * i, "LEFT", 16, "VAR", line)
+			DrawString(x, y + 20 * #M.lines + 4 + 18 * i, "LEFT", 16, "VAR", line)
 		end
-		DrawString(24, 90 + 18 * (#M.wrapped + 1) + 10, "LEFT", 20, "VAR", "字号 20：天赋树与物品说明")
-		DrawString(24, 90 + 18 * (#M.wrapped + 1) + 40, "LEFT", 24, "VAR", "字号 24：标题")
+		DrawString(x, y + 20 * #M.lines + 4 + 18 * (#M.wrapped + 1) + 6, "LEFT", 20, "VAR", "字号 20：天赋树与物品说明")
+		DrawString(x, y + 20 * #M.lines + 4 + 18 * (#M.wrapped + 1) + 36, "LEFT", 24, "VAR", "字号 24：标题")
 		for i, label in ipairs(M.labels) do
-			DrawString(300 + 110 * ((i - 1) % 2), 90 + 18 * (#M.wrapped + 1) + 10 + 20 * math.floor((i - 1) / 2), "LEFT", 16, "VAR", label)
+			DrawString(x, y + 20 * #M.lines + 4 + 18 * (#M.wrapped + 1) + 66 + 18 * i, "LEFT", 16, "VAR", label)
 		end
 	end
-	if frames == SHOT_FRAME then
+	-- One screenshot with the item list, one with the skill list, after the view had a second to settle.
+	if frames == SHOT_FRAME - 60 or frames == SHOT_FRAME then
 		-- Console commands run at the start of the next frame and the screenshot is
 		-- taken at the end of the frame that runs the command, so ask one frame early.
 		ConExecute("screenshot png")
@@ -102,6 +157,26 @@ function M.onFrame(dir, frames)
 		check("frames rendered after Init", frames >= EXIT_FRAME, frames)
 		check("mode after startup", main.mode == "LIST" or main.mode == "BUILD", main.mode)
 		check("no error prompt while running", errorPrompt() == nil, errorPrompt())
+	end
+end
+
+function M.afterInit(dir, srcDir, font, zh, names)
+	MakeDir(dir)
+	report = assert(io.open(dir .. "/selftest.txt", "w"))
+	local ok, err = pcall(init, srcDir, font, zh, names)
+	if not ok then
+		check("checks after Init ran without an error", false, err)
+	end
+	report:flush()
+end
+
+function M.onFrame(dir, frames)
+	local ok, err = pcall(frame, frames)
+	if not ok then
+		check("frame " .. frames .. " ran without an error", false, err)
+		frames = EXIT_FRAME  -- close below, so that no dialog waits for a click
+	end
+	if frames >= EXIT_FRAME then
 		report:close()
 		Exit()
 	end
