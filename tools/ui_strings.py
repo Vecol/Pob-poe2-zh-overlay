@@ -183,10 +183,31 @@ def argument(source, offset):
     return callee and callee.group(1), index, i
 
 
+def inside_table(source, offset):
+    """The offset of the "{" of the table literal the string starting at offset is a value of, or -1
+    when the string stands directly in a call or elsewhere."""
+    depth, i = 0, offset - 2  # offset - 1 is the opening quote
+    while i >= 0 and not (depth == 0 and source[i] in "({["):
+        if source[i] in ")}]":
+            depth += 1
+        elif source[i] in "({[":
+            depth -= 1
+        elif source[i] in "\"'":
+            i = source.rfind(source[i], 0, i)
+        i -= 1
+    return i if i >= 0 and source[i] == "{" else -1
+
+
 def use_of(source, offset):
     """What the string starting at offset is used as: a control's label, a popup's title or message,
     a tooltip line, the value of label = and the like; "other" when it is none of those."""
     callee, index, _ = argument(source, offset - 1)
+    if callee is None:
+        # a value of a drop-down's list, written inline: DropDownControl(anchor, position, { "Names", ... })
+        table = inside_table(source, offset)
+        callee, index, _ = argument(source, table - 1) if table >= 0 else (None, 0, -1)
+        if callee == "DropDownControl" and index == 3:
+            return "drop-down value"
     if callee in LABEL_CALLS and index == 3:
         return callee
     if callee == "AddLine" and index == 2:
