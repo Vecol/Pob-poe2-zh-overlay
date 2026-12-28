@@ -152,6 +152,9 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	-- The longer configuration tooltips are indented with a tab on every line but the first.
 	M.indented = main:WrapString("\tMinimum: does not include burst regen", 16, 600)[1]
 	check("an indented line of a configuration tooltip", M.indented == "\t" .. zh["Minimum: does not include burst regen"], M.indented)
+	-- Such a line with a word coloured inside it is looked up as a whole too, the code going back onto its word.
+	M.indentedCode = main:WrapString("\t20% increased ^xB97123Fire ^7Damage taken", 16, 600)[1]
+	check("an indented line with a code inside it", M.indentedCode == "\t受到的^xB97123火焰^7伤害提高 20%", M.indentedCode)
 	M.closed = main:WrapString("Current ^x7070FFMana^7 %:", 16, 600)[1]
 	check("a code that closed a colour closes it again", M.closed == "当前^x7070FF魔力^7百分比：", M.closed)
 	-- The game keeps the English in brackets in some of its strings, "力量(Strength,Str):" for
@@ -317,6 +320,21 @@ local function frame(frames)
 		M.tip = new("Tooltip"):Tooltip()
 		main.modes.BUILD.itemsTab:AddItemTooltip(M.tip, M.item, nil)
 		M.tipView = "ITEMS"
+	elseif frames == 195 then
+		-- The configuration tab is shown since frame 183: the tooltip of one of its options, with the
+		-- text the tab hands to the tooltip of the option under the cursor, is drawn over it until the
+		-- screenshot. Its lines after the first are indented with a tab and colour a word inside them.
+		local build = main.modes.BUILD
+		for _, control in ipairs(build.configTab.controls) do
+			local text = type(control.tooltipText) == "function" and control.tooltipText() or nil
+			if type(text) == "string" and text:find("Covered in Ash applies", 1, true) then
+				M.tip = new("Tooltip"):Tooltip()
+				M.tip:AddLine(14, text)
+				M.tipView = "CONFIG"
+				break
+			end
+		end
+		check("the tooltip of a configuration option was found", M.tipView == "CONFIG")
 	elseif frames == 216 then
 		-- The tree is shown since frame 213: the tooltip of one of its nodes, built the way the
 		-- view builds it for the node under the cursor, is drawn over it until the screenshot.

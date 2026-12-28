@@ -27,6 +27,12 @@ local ok, err = pcall(function()
 		"^7Player modifiers^7:", "^7Player modifiers:", "^7: x",         -- a row and a section label of the calcs tab
 		"Hatred, Determination, Wrath", "No such, text",                 -- a list of skill names, a comma without translations
 		"No such text", "  ", "^7", "1/2", "x 1/2/3", "中 1/2",          -- left alone
+		-- a line a tooltip indents with a tab and a word coloured inside it; lines PoB fills in
+		"\t20% increased ^xB97123Fire ^7Damage taken", "(Grants 30% of Physical Damage as Extra ^xD02090Chaos ^7Damage)",
+		"^7Active Skill #1's Main Minion Skill:", "   +15% Quality from Global Modifiers",
+		"Glorious Vanity 12345 was successfully added to your build.", "Couldn't move 'a' to 'b' : nope",
+		"Tip: Press Ctrl+D in the Items tab to disable the display of stat differences.",
+		"Are you sure you want to delete 'Mine' from the shared item set list?",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end

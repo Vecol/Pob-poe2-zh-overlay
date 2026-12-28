@@ -632,22 +632,28 @@ local function translate(text)
 		return (text:gsub("[^\n]+", translate))
 	end
 	hit = lookup(text)
-	if not hit then
-		-- Codes around the whole text: "Main Skill:" is found for "^7Main Skill:"; codes inside
-		-- it: the translation of "Effect of Chill:" is found for "Effect of ^x3F6DB3Chill:".
-		local plain = text:gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")
-		local s, e
-		if plain ~= text then
-			hit, s, e = lookup(plain), text:find(plain, 1, true)
+		if not hit then
+			-- Codes and whitespace around a text: "Main Skill:" is found for "^7Main Skill:" and for a
+			-- line a tooltip indents with a tab; codes inside it: the translation of "Effect of Chill:"
+			-- is found for "Effect of ^x3F6DB3Chill:".
+			local core, lead, tail = around(text)
+			local plain = core:gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")
+			-- where the text without its codes stands in what is drawn: known only when no code is
+			-- inside it (a modifier line keeps its colour code through that)
+			local s, e
+			if plain ~= text and plain ~= "" then
+				if plain == core then
+					s, e = #lead + 1, #lead + #core
+				end
+				hit = lookup(plain)
 				if hit then
-					hit = s and text:sub(1, s - 1) .. hit .. text:sub(e + 1) or recolour(text, hit)
+					hit = s and lead .. hit .. tail or lead .. recolour(core, hit) .. tail
 				end
 			end
 			if not hit then
 				-- a text PoB put a name or a number into ("Are you sure you want to delete 'X'?"): its
 				-- words are matched as a whole, a colour code inside them is dropped
-				local core, lead, tail = around(text)
-				local words = formed((core:gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")))
+				local words = formed(plain)
 				if words then
 					hit = lead .. words .. tail
 				end
