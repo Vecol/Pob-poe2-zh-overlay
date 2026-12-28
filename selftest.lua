@@ -149,6 +149,9 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	-- and the code goes back onto the word it coloured.
 	M.inner = main:WrapString("Effect of ^x3F6DB3Chill:", 16, 600)[1]
 	check("a code inside a label goes back onto its word", M.inner == "^x3F6DB3" .. zh["Effect of Chill:"], M.inner)
+	-- The longer configuration tooltips are indented with a tab on every line but the first.
+	M.indented = main:WrapString("\tMinimum: does not include burst regen", 16, 600)[1]
+	check("an indented line of a configuration tooltip", M.indented == "\t" .. zh["Minimum: does not include burst regen"], M.indented)
 	M.closed = main:WrapString("Current ^x7070FFMana^7 %:", 16, 600)[1]
 	check("a code that closed a colour closes it again", M.closed == "当前^x7070FF魔力^7百分比：", M.closed)
 	-- The game keeps the English in brackets in some of its strings, "力量(Strength,Str):" for

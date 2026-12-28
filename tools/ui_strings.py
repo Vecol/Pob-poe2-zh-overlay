@@ -192,12 +192,17 @@ def scan(root):
                 literal = raw if long else unescape(raw)
                 every.add(literal)
                 text = CODE.sub("", literal.strip())  # a long string usually starts with a line break
-                if not 2 <= len(text) <= (1200 if long else 400) or not re.search("[A-Za-z]{2}", text) or "\t" in literal:
+                block = long or "\n" in literal  # a text of several lines, however PoB wrote it
+                # a tab that indents a line, as the longer tooltips have, is no reason to skip a text
+                if (not 2 <= len(text) <= (1200 if block else 400) or not re.search("[A-Za-z]{2}", text)
+                        or "\t" in re.sub(r"(?m)^\t+", "", literal)):
                     continue
                 use = use_of(masked, offset - 1 if long else offset)  # a masked long string opens a character further left
                 if use != "label =" and re.match(r"\s*=(?!=)", source[offset + len(raw) + (2 if long else 0):]):  # a table key, not shown
                     continue
-                if use != "label =" and (NOT_TEXT.search(text) or ("/" in text and " " not in text) or not re.match(r"[A-Za-z^(]", text)):
+                # what looks like code is code only where the scanner does not know that it is shown;
+                # a tooltip may hold a % or a placeholder
+                if use == "other" and (NOT_TEXT.search(text) or ("/" in text and " " not in text) or not re.match(r"[A-Za-z^(]", text)):
                     continue
                 if " " not in text and not (text[0].isupper() and use != "other"):
                     continue
