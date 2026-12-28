@@ -5,6 +5,7 @@ against it. This does for PoB what xgettext would do if PoB marked its strings, 
     python ui_strings.py           summary on screen, review list in build/zh/ui_strings.tsv
     python ui_strings.py --all     also print every text zh.lua does not translate
     python ui_strings.py --file Classes/TreeTab.lua     only those of one source file, as keys
+    python ui_strings.py --non-keys    also list the texts that are no key, for selftest/composeprobe.lua
 
 String literals under src/Modules and src/Classes that look like something a user reads are the
 candidates. A single word only counts as the label argument of a control constructor or as the value
@@ -14,12 +15,15 @@ like, and so does a column format of the calcs tab that is plain text (format = 
 with {placeholders} are filled in at run time). Long strings ([[...]]), which PoB keeps its longer
 help texts in, count like the others. zh.lua is read as pure data, one ["English"] = "中文" per
 line; keys are the text without its colour codes (^7, ^xRRGGBB), and for a text with line breaks
-one line at a time, since PoB's tooltips hand their lines to DrawString one by one. The exit code
-is 1 when zh.lua holds a key that src/ does not contain.
+one line at a time, since PoB's tooltips hand their lines to DrawString one by one. A key may hold
+a %s for a name or a %d for a number PoB puts into a text ("Are you sure you want to delete '%s?'");
+it is known when every part of it is in some text of src/. The exit code is 1 when zh.lua holds a
+key that src/ does not contain.
 """
 
 import argparse
 import bisect
+import json
 import re
 import sys
 from pathlib import Path
@@ -220,11 +224,23 @@ def main():
     ap.add_argument("--all", action="store_true", help="also print every text zh.lua does not translate")
     ap.add_argument("--file", action="append", default=[], metavar="PREFIX",
                     help="instead of the summary: the shown texts without a translation whose first occurrence is in a file starting with PREFIX, one per line; may be given more than once")
+    ap.add_argument("--non-keys", action="store_true",
+                    help="also write build/zh/nonkeys.txt: every text of src/Modules and src/Classes that is not a key of zh.lua or zh_names.lua, for selftest/composeprobe.lua")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # a pipe gets the locale's code page otherwise
 
     dictionary = load_dictionary(env.TRANSLATE / "zh.lua")
     texts, every = scan(env.ROOT / "src")
+    if args.non_keys:
+        keys = set(dictionary)
+        names = env.ZH / "Data" / "zh_names.lua"
+        if names.is_file():
+            keys |= {unescape(key.group(1)) for key in re.finditer(r'^\t\["((?:[^"\\]|\\.)*)"\] = ', names.read_text(encoding="utf-8"), re.M)}
+        out = [json.dumps(text, ensure_ascii=False) for text in sorted(every)
+               if CODE.sub("", text).strip() not in keys and re.search("[A-Za-z]{2}", text)]
+        target = env.ZH / "nonkeys.txt"
+        target.write_text("\n".join(out) + "\n", encoding="utf-8")
+        print(f"{len(out)} texts that are no key of the tables -> {target}; selftest/composeprobe.lua shows what translate() makes of them")
     # LaunchZh.lua looks a text up without the colour codes and without the whitespace around it.
     # A text with line breaks never reaches it whole: PoB's tooltips split one before drawing
     # (TooltipClass:AddLine), so every line of it is a key on its own; and a line with codes inside
@@ -242,22 +258,63 @@ def main():
                     known.add(" ".join(words))
                     words.pop()
 
+    # zh.lua may also hold a text PoB puts a name or a number into, with a "%s" or a "%d" where it
+    # goes ("Are you sure you want to delete '%s?'"); LaunchZh.lua matches whole texts against those keys.
+    PLACE = re.compile(r"%[ds]")
+    forms = sorted(key for key in dictionary if PLACE.search(key))
+    form_regex = [re.compile(".*?".join(re.escape(part) for part in PLACE.split(key))) for key in forms]
+    # the texts of src/ as they are drawn, for looking a part of a key up in them: without colour
+    # codes and the %s/%d PoB fills in, and with the %% of its format strings as the % it stands for
+    drawn = {PLACE.sub("", CODE.sub("", text)).replace("%%", "%") for text in every}
+    corpus = "\n".join(every | drawn)
+    known |= {text.strip() for text in drawn}  # "%s sec" is where sec goes
+
     def lookup(text):
         text = CODE.sub("", text).strip()
         # LaunchZh.lua also finds a label zh.lua holds without its colon, and adds the wide one.
         return dictionary.get(text) or (text.endswith(":") and dictionary.get(text[:-1])) or None
 
+    def assembled(text):
+        """The text cut into pieces that are each a text of src/, without the whitespace around them
+        ("Anointing nothing will give you:" is "Anointing" and " nothing will give you: ")."""
+        text = text.strip()
+        cut = [True] + [False] * len(text)
+        for end in range(1, len(text) + 1):
+            cut[end] = any(cut[start] and text[start:end].strip() in known for start in range(end))
+        return cut[-1]
+
+    def known_key(key):
+        """A key without a placeholder is a text of src/, a part of one, or put together from them;
+        with one, every part of it is."""
+        if not PLACE.search(key):
+            return key.strip() in known or key.strip() in corpus or assembled(key)
+        return all(not part.strip() or part in corpus or assembled(part) for part in PLACE.split(key))
+
+    def covered(line):
+        """One line of a text: a key of zh.lua, a text one of its keys with a placeholder fits, or
+        the fragment of one ("Changing class to " of "Changing class to %s will reset your passive tree.")."""
+        if lookup(line):
+            return True
+        plain = CODE.sub("", line).strip()
+        if any(regex.fullmatch(plain) for regex in form_regex):
+            return True
+        return any(plain and plain in part for key in forms for part in PLACE.split(key))
+
     def translation(literal):
         hit = lookup(literal)
-        if hit or "\n" not in literal:
+        if hit:
             return hit
-        lines = [lookup(line) for line in literal.split("\n") if line.strip()]
-        return all(lines) and "\n".join(lines)
+        # the pieces between colour codes, each a key on its own ("Strength ^7threshold jewels")
+        pieces = [piece.strip() for piece in CODE.split(literal) if piece.strip()]
+        if pieces and all(lookup(piece) for piece in pieces):
+            return literal
+        lines = [line for line in literal.split("\n") if line.strip()]
+        return all(covered(line) for line in lines) and "\n".join(lines)
 
     translated = {literal: translation(literal) for literal in texts if translation(literal)}
     shown_places = {literal: entry for literal, entry in texts.items() if entry[2] != "other"}
     missing = sorted(((entry[0], literal, entry) for literal, entry in shown_places.items() if literal not in translated), key=lambda item: (-item[0], item[1]))
-    stale = sorted(key for key in dictionary if key.strip() not in known)
+    stale = sorted(key for key in dictionary if not known_key(key))
     with_codes = sorted(key for key in dictionary if CODE.search(key))
 
     target = env.ZH / "ui_strings.tsv"

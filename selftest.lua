@@ -129,6 +129,9 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("a label on its own gets its colon", M.bare == "^7" .. zh["Average Damage"] .. "：", M.bare)
 	M.paired = main:WrapString("Fire Resistance: -69%", 16, 600)[1]
 	check("a label zh.lua holds without a colon keeps its value", M.paired == zh["Fire Resistance"] .. "：-69%", M.paired)
+	-- a label the game's tables word with a narrow colon ("Price: ") ends in the wide one like the others
+	M.price = main:WrapString("Price: 5 Chaos Orb", 16, 4000)[1]
+	check("a label of the game's tables ends in the wide colon", M.price == "价格：5 Chaos Orb", M.price)
 	-- The calcs tab draws a row label as "colour, label, colour, colon" and a section label as
 	-- "colour, label, colon"; the colon becomes the wide one in both.
 	M.row = main:WrapString("^7Player modifiers^7:", 16, 600)[1]
@@ -240,6 +243,32 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("a modifier line that shows its value as a range", M.ranged == expected, M.ranged)
 	check("a line no mod words stays English", main:WrapString("Frobnicate 7 Widgets", 16, 4000)[1] == "Frobnicate 7 Widgets")
 	check("a line of a mod without a number", main:WrapString("Cannot be Stunned", 16, 4000)[1] ~= "Cannot be Stunned", main:WrapString("Cannot be Stunned", 16, 4000)[1])
+	-- Texts PoB puts a number or a name into: the differences a tooltip lists are signed and read
+	-- "name number", a quantity ("30 Spirit") reads "number name"; a line or a prompt with a name in
+	-- it is matched against the keys of zh.lua that hold a %s for it.
+	M.difference = main:WrapString("^8-5 Average Damage (-68.2%)", 16, 4000)[1]
+	check("a difference a tooltip lists", M.difference == "^8" .. zh["Average Damage"] .. " -5 (-68.2%)", M.difference)
+	M.quantity = main:WrapString("   ^730 Spirit", 16, 4000)[1]
+	check("a quantity keeps its number first", M.quantity == "   ^730 " .. (zh["Spirit"] or names["Spirit"]), M.quantity)
+	M.perPoint = main:WrapString("+10 Strength ^8[+5 (+2.5%) per point]", 16, 4000)[1]
+	check("a difference per point", M.perPoint == zh["Strength"] .. " +10 ^8［每点 +5 (+2.5%)］", M.perPoint)
+	M.gemLine = main:WrapString("   ^720 Levels from Gem (Max)", 16, 4000)[1]
+	check("a gem's line with its level put into it", M.gemLine == "   ^7来自宝石的等级 20（上限）", M.gemLine)
+	-- a number is a number: the label before it is not taken for one
+	M.ofBase = main:WrapString("   Attack Damage: ^7120% of base", 16, 4000)[1]
+	check("a gem's line with a number put behind its label", M.ofBase == "   " .. (zh["Attack Damage"] or names["Attack Damage"] or "Attack Damage") .. "：^7基础值的 120%", M.ofBase)
+	-- the lines of a flask's tooltip, with each number in its own colour
+	M.flask = main:WrapString("^x7F7F7FRecovers ^x50AE30123 ^x7F7F7FLife over ^x7F7F7F5.000 ^x7F7F7FSeconds", 16, 4000)[1]
+	check("a flask's line with its numbers put into it", M.flask == "^x7F7F7F5.000 秒内回复 123 点生命", M.flask)
+	M.uptime = main:WrapString("^8Flask uptime: ^7100%^8 average, ^7100%^8 minimum", 16, 4000)[1]
+	check("a flask's line with per cents in it", M.uptime == "^8药剂覆盖率：平均 100%，最低 100%", M.uptime)
+	M.header = main:WrapString("^7Removing this item from Weapon 1 will give you:", 16, 4000)[1]
+	check("a header with the slot's name put into it", M.header == "^7从" .. zh["Weapon 1"] .. "卸下此物品将使你获得：", M.header)
+	M.replacing = main:WrapString("(replacing ^xFF8888Temporalis^7)", 16, 4000)[1]
+	check("a name in its own colour put into a text", M.replacing == "（替换" .. (names["Temporalis"] or "Temporalis") .. "）", M.replacing)
+	M.prompt = main:WrapString("Are you sure you want to delete 'Hypnotic Silk Robe'?", 16, 4000)[1]
+	check("a prompt with a name put into it", M.prompt == "确定要删除“Hypnotic Silk Robe”吗？", M.prompt)
+	check("a text no key with a %s fits is left as it is", main:WrapString("Are you sure you want to keep 'X'?", 16, 4000)[1] == "Are you sure you want to keep 'X'?")
 	-- Drawn on every frame, so the screenshots show DrawString's own lookup next to PoB's own labels.
 	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem, M.row }
 end

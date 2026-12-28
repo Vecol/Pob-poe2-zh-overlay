@@ -378,6 +378,69 @@ end
 local function lookup(text)
 	return zh[text] or names[text] or lines[text] or modLines[text]
 end
+-- zh.lua also holds the texts PoB puts a name or a number into, with a "%d" or a "%s" where it
+-- goes: "Are you sure you want to delete '%s'?". Such a text is matched as a whole against them,
+-- the keys with the most words of their own first; what stood in for a %d (a number) or a %s (a
+-- name) is looked up too.
+local forms = { }
+for key, value in pairs(zh) do
+	local pattern, words, pos = { "^" }, 0, 1
+	while true do
+		local s, e = key:find("%%[ds]", pos)
+		local literal = key:sub(pos, s and s - 1 or -1)
+		pattern[#pattern + 1] = literal:gsub("(%W)", "%%%1")
+		words = words + #literal
+		if not s then
+			break
+		end
+		pattern[#pattern + 1] = key:sub(s, e) == "%d" and "([%+%-]?%d[%d,]*%.?%d*%%?)" or "([^:]-)"  -- a number, or a name
+		pos = e + 1
+	end
+	pattern[#pattern + 1] = "$"
+	if #pattern > 3 then
+		forms[#forms + 1] = { pattern = table.concat(pattern), value = value, words = words }
+	end
+end
+table.sort(forms, function(a, b)
+	return a.words > b.words
+end)
+local function formed(text)
+	text = text:match("^%s*(.-)%s*$")
+	for _, form in ipairs(forms) do
+		local captured = { text:match(form.pattern) }
+		if captured[1] then
+			local n, inTurn = 0, 0  -- the capture a %2$s names, and the next one for a plain %s
+			return (form.value:gsub("%%(%d*)$?[ds]", function(digits)
+				if digits ~= "" then
+					n = tonumber(digits)
+				else
+					inTurn, n = inTurn + 1, inTurn + 1
+				end
+				local one = captured[n] or ""
+				return lookup(one:match("^%s*(.-)%s*$")) or one
+			end))
+		end
+	end
+end
+-- A text's own words, and the whitespace and colour codes around them: (words, before, behind).
+local function around(text)
+	local lead, tail = "", ""
+	while true do
+		local code = text:match("^%^x%x%x%x%x%x%x") or text:match("^%^%d") or text:match("^%s")
+		if not code then
+			break
+		end
+		lead, text = lead .. code, text:sub(#code + 1)
+	end
+	while true do
+		local code = text:match("%^x%x%x%x%x%x%x$") or text:match("%^%d$") or text:match("%s$")
+		if not code then
+			break
+		end
+		tail, text = code .. tail, text:sub(1, #text - #code)
+	end
+	return text, lead, tail
+end
 local seen = setmetatable({ }, { __mode = "k" })
 
 -- Text PoB puts together from parts it draws as one string, each looked up on its own:
@@ -397,15 +460,41 @@ local function single(core)
 	local label, value = core:match("^(.-): (.+)$")
 	local newLabel = label and (lookup(label .. ":") or lookup(label))
 	if newLabel then
-		-- The label comes with its colon or without; what is missing is added as the wide one. What
-		-- follows it is translated when the tables have it ("Grants Skill: Demon Form").
-		local colon = newLabel:sub(-3) == "：" and "" or newLabel:sub(-1) == ":" and " " or "："
-		return newLabel .. colon .. (lookup(value) or value)
+		-- The label comes with its colon or without; a narrow one the game's tables put behind it
+		-- ("Price: ") becomes the wide one, a missing one is added. What follows it is translated
+		-- when the tables have it ("Grants Skill: Demon Form").
+		newLabel = newLabel:gsub(":%s*$", "：")
+		return newLabel .. (newLabel:sub(-3) == "：" and "" or "：") .. (lookup(value) or value)
 	end
 	local bare = core:match("^(.-):$")  -- a label on its own, PoB draws the value next to it
 	local newBare = bare and lookup(bare)
 	if newBare then
 		return newBare .. "："
+	end
+	local words = formed(core)  -- a piece with a name or a number in it ("[+5 (+2.5%) per point]")
+	if words then
+		return words
+	end
+	-- A number in front of the name of what it counts, as the tooltips word it: the difference a
+	-- change makes ("+10 Strength", always signed) becomes 力量 +10, a quantity ("30 Spirit") 30 精魂.
+	-- What stands in brackets or a full stop behind the name stays behind it.
+	local number, name = core:match("^([%+%-]?%d[%d,]*%.?%d*%%?) (.-)%.?$")
+	local newName = name and lookup(name)
+	local behind
+	if name and not newName then
+		local label
+		label, behind = name:match("^(.-) (%b())$")
+		newName = label and lookup(label)
+	end
+	if newName then
+		behind = behind and " " .. (lookup(behind) or behind) or ""
+		if core:sub(-1) == "." then
+			behind = behind .. "。"
+		end
+		if number:find("[%+%-]") then
+			return newName .. " " .. number .. behind
+		end
+		return number .. " " .. newName .. behind
 	end
 end
 
@@ -423,6 +512,9 @@ local function part(text)
 	local head, core, tail = text:sub(1, first - 1), text:sub(first, last), text:sub(last + 1)
 	local hit = single(core)
 	if hit then
+		if hit:sub(-3) == "：" then
+			tail = tail:gsub("^ ", "")  -- the space PoB puts behind a label's colon is not wanted behind the wide one
+		end
 		return head .. hit .. tail
 	end
 	-- Pieces joined with commas: a unique item's "title, base", or the lists of skill names the
@@ -547,11 +639,20 @@ local function translate(text)
 		local s, e
 		if plain ~= text then
 			hit, s, e = lookup(plain), text:find(plain, 1, true)
-			if hit then
-				hit = s and text:sub(1, s - 1) .. hit .. text:sub(e + 1) or recolour(text, hit)
+				if hit then
+					hit = s and text:sub(1, s - 1) .. hit .. text:sub(e + 1) or recolour(text, hit)
+				end
 			end
-		end
-		if not hit and templates and plain:find("%d") then
+			if not hit then
+				-- a text PoB put a name or a number into ("Are you sure you want to delete 'X'?"): its
+				-- words are matched as a whole, a colour code inside them is dropped
+				local core, lead, tail = around(text)
+				local words = formed((core:gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")))
+				if words then
+					hit = lead .. words .. tail
+				end
+			end
+			if not hit and templates and plain:find("%d") then
 			-- a modifier line of an item, with a number in it: worded in Chinese from the mod's stats
 			local words = modLine(plain)
 			if words and s then
