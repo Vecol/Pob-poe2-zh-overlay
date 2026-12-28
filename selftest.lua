@@ -1,9 +1,10 @@
 -- Self-test companion for translate/LaunchZh.lua, loaded only with --selftest.
 --
 -- Starts the unmodified program once, checks that it resolves everything against src/, puts an
--- item and a gem group into a build, asks for four screenshots (the item list, the skill list,
--- the calcs tab, the configuration tab) and closes. Results go to selftest\selftest.txt next to
--- this file, the screenshots as items.png, skills.png, calcs.png and config.png beside it.
+-- item and a gem group into a build, asks for five screenshots (the item list, the skill list,
+-- the calcs tab, the configuration tab, the passive tree) and closes. Results go to
+-- selftest\selftest.txt next to this file, the screenshots as items.png, skills.png, calcs.png,
+-- config.png and tree.png beside it.
 --
 -- Nothing in here may raise: the host shows a Lua error as a dialog and then waits for a click.
 -- Every check runs under pcall, a failure is a line in the report, and the program is closed at
@@ -11,11 +12,11 @@
 
 local M = { }
 
-local SHOT_FRAME = 210  -- the last of the four screenshots; the others are asked for 30 frames earlier each
-local EXIT_FRAME = 218
+local SHOT_FRAME = 240  -- the last of the five screenshots; the others are asked for 30 frames earlier each
+local EXIT_FRAME = 248
 -- The views of the build in the order the screenshots show them; a view is switched to two frames
 -- after the screenshot before it was asked for.
-local VIEWS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "config" }
+local VIEWS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "config", [240] = "tree" }
 
 local report
 local selftestDir
@@ -102,8 +103,8 @@ local function init(srcDir, font, zh, names)
 	check("WrapString translates a whole text", translated[1] == zh["New Folder"], translated[1])
 	M.coded = main:WrapString("^7Main Skill:", 16, 300)[1]
 	check("colour codes around translated text are kept", M.coded == "^7" .. zh["Main Skill:"], M.coded)
-	M.inside = main:WrapString("^xFF8080Items ^7and ^9Skills", 16, 300)[1]
-	check("colour codes inside a text split it into parts", M.inside == "^xFF8080" .. zh["Items"] .. " ^7and ^9" .. zh["Skills"], M.inside)
+	M.inside = main:WrapString("^xFF8080Items ^7and ^9Calcs", 16, 300)[1]
+	check("colour codes inside a text split it into parts", M.inside == "^xFF8080" .. zh["Items"] .. " ^7and ^9" .. zh["Calcs"], M.inside)
 	check("text without a translation is left as it is", main:WrapString("No such text", 16, 300)[1] == "No such text")
 	-- zh_names.lua, what the game names things; PoB shows a unique item as "title, base" and a gem
 	-- with its level and quality.

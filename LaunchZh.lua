@@ -217,10 +217,24 @@ local function recolour(text, hit)
 	end
 	local out, pos, last = { }, 1, nil
 	for i, code in ipairs(codes) do
-		local word = pieces[i + 1]:match("^%s*(%a[%a ']*)")
+		local run = pieces[i + 1]:match("^%s*(%a[%a ']*)")
 		local s, e
-		if word and lookup(word) then
-			s, e = hit:find(lookup(word), pos, true)
+		if run then
+			-- The longest start of the words after the code that has a translation: "Cold Damage:"
+			-- has 冰霜伤害, but "Cold Damage" alone may only have 冰霜.
+			local words = { }
+			for word in run:gmatch("%S+") do
+				words[#words + 1] = word
+			end
+			for n = #words, 1, -1 do
+				local hit_ = lookup(table.concat(words, " ", 1, n))
+				if hit_ then
+					s, e = hit:find(hit_, pos, true)
+					if s then
+						break
+					end
+				end
+			end
 		end
 		if s then
 			out[#out + 1] = hit:sub(pos, s - 1) .. code

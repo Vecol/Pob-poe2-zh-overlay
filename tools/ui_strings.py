@@ -4,6 +4,7 @@ against it. This does for PoB what xgettext would do if PoB marked its strings, 
 
     python ui_strings.py           summary on screen, review list in build/zh/ui_strings.tsv
     python ui_strings.py --all     also print every text zh.lua does not translate
+    python ui_strings.py --file Classes/TreeTab.lua     only those of one source file, as keys
 
 String literals under src/Modules and src/Classes that look like something a user reads are the
 candidates. A single word only counts as the label argument of a control constructor or as the value
@@ -188,6 +189,8 @@ def shown(text):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--all", action="store_true", help="also print every text zh.lua does not translate")
+    ap.add_argument("--file", action="append", default=[], metavar="PREFIX",
+                    help="instead of the summary: the shown texts without a translation whose first occurrence is in a file starting with PREFIX, one per line; may be given more than once")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # a pipe gets the locale's code page otherwise
 
@@ -195,10 +198,20 @@ def main():
     texts, every = scan(env.ROOT / "src")
     # LaunchZh.lua looks a text up without the colour codes and without the whitespace around it.
     # A text with line breaks never reaches it whole: PoB's tooltips split one before drawing
-    # (TooltipClass:AddLine), so every line of it is a key on its own.
+    # (TooltipClass:AddLine), so every line of it is a key on its own; and a line with codes inside
+    # it is looked up piece by piece, the pieces between the codes.
     known = {text.strip() for text in every}
     for literal in every:
-        known.update(CODE.sub("", line).strip() for line in literal.split("\n"))
+        for line in literal.split("\n"):
+            known.add(CODE.sub("", line).strip())
+            for piece in CODE.split(line):
+                known.add(piece.strip())
+                # recolour() looks up the words that follow a code: the start of the piece, as
+                # far as it is letters and spaces, cut shorter word by word.
+                words = piece.strip().split()
+                while words and re.fullmatch(r"[A-Za-z']+", words[0]):
+                    known.add(" ".join(words))
+                    words.pop()
 
     def lookup(text):
         return dictionary.get(CODE.sub("", text).strip()) or dictionary.get(text.strip())
@@ -234,6 +247,16 @@ def main():
         print("Keys that src/ does not contain (a typo, or upstream changed the text):")
         for key in stale:
             print("  " + shown(key))
+    if args.file:
+        # The keys as they go into zh.lua: without codes and the whitespace around them, a text
+        # with line breaks one line at a time.
+        for _, literal, (_, where, use) in missing:
+            if any(where.startswith(prefix) for prefix in args.file):
+                for line in literal.split("\n"):
+                    line = CODE.sub("", line).strip()
+                    if line:
+                        print(f"{line}   [{use}]")
+        return 1 if stale else 0
     if missing:
         print("Shown texts without a translation, most used first" + (":" if args.all else f" (first 15 of {len(missing)}; --all lists them all):"))
         for count, literal, (_, where, use) in missing if args.all else missing[:15]:
