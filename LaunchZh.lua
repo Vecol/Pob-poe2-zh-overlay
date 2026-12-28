@@ -87,8 +87,59 @@ function LoadModule(name, ...)
 	hook(common and common.classes and common.classes[name:match("^Classes/(%w+)$") or ""])
 	return unpack(results)
 end
+
+-- The self-test must find the program as after a fresh start, and leave nothing behind. Settings.xml
+-- names the build PoB was on when it last closed; in a repository checkout (launch.devMode) a build
+-- that was never saved is kept as Builds/~~temp~~.xml for that. Restored, the build the self-test
+-- makes would come back at every run, grown by the item and the gem group it adds, over whatever the
+-- user had not saved. So the self-test reads no build from the settings (LoadSettings' ignoreBuild,
+-- the way PoB starts without a Settings.xml), puts the settings back as it found them when PoB
+-- saves them on closing, and saves no build of its own (buildMode.abortSave, endSelfTest below).
+local parkedSettings  -- what Settings.xml held when the self-test started, to be put back on closing
+local function startSelfTest(main)
+	if not (selfTest and type(main) == "table" and main.LoadSettings) then
+		return
+	end
+	-- Main.lua fixes its user path in OnInit(), before the first LoadSettings(): the settings are
+	-- parked then.
+	local settings
+	local loadSettings = main.LoadSettings
+	function main:LoadSettings()
+		if not settings then
+			settings = self.userPath .. "Settings.xml"
+			local file = io.open(settings, "rb")
+			if file then
+				parkedSettings = file:read("*a")
+				file:close()
+			end
+			local saveSettings = self.SaveSettings
+			function self:SaveSettings()
+				saveSettings(self)
+				local out = parkedSettings and io.open(settings, "wb")
+				if out then
+					out:write(parkedSettings)
+					out:close()
+				end
+			end
+		end
+		return loadSettings(self, true)
+	end
+end
+local function endSelfTest()
+	local main = launch and launch.main
+	local build = main and main.modes and main.modes.BUILD
+	if build then
+		build.abortSave = true
+	end
+end
 function PLoadModule(name, ...)
-	return hostPLoadModule(resolveModule(name), ...)
+	local results = { hostPLoadModule(resolveModule(name), ...) }
+	if name == "Modules/Main" then
+		-- Main.lua is loaded, its OnInit() not yet run: that reads the settings and opens the build
+		-- they name. The module is the second value, behind the error message of a failed load.
+		startSelfTest(type(results[1]) == "table" and results[1] or results[2])
+	end
+	return unpack(results)
 end
 
 -- font.lua draws text with characters outside ASCII from glyph atlases; the host's bitmap fonts
@@ -849,6 +900,7 @@ if selfTest then
 			local report = io.open(selftestDir .. "/selftest.txt", "a")
 			report:write(string.format("%-50s FAIL   %s\n", "OnInit ran without an error", err))
 			report:close()
+			endSelfTest()
 			Exit()
 		end
 	end
@@ -858,5 +910,8 @@ if selfTest then
 		upstreamOnFrame(self)
 		frames = frames + 1
 		selftest.onFrame(selftestDir, frames)
+		if selftest.exiting then
+			endSelfTest()
+		end
 	end
 end

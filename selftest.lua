@@ -340,20 +340,32 @@ local function frame(frames)
 	elseif frames == 165 then
 		-- The calcs tab is shown since frame 153: the breakdown of one of its values, pinned the way a
 		-- click on the value pins it, is drawn by the tab itself until the screenshot. Its lines put
-		-- their reasons in grey brackets.
+		-- their reasons in grey brackets. A row of a section keeps its label; what the click passes on
+		-- is the row's first column, which holds the format and the breakdown. A breakdown is only shown
+		-- while it has lines, which a bare build lacks for most values (nothing for "Area of Effect
+		-- Mod"), so the pin is tried on values of choice and then on every value until one stays. A pin
+		-- of our own also keeps a hover of the pointer from replacing it.
 		local calcsTab = main.modes.BUILD.calcsTab
-		for _, section in ipairs(calcsTab.sectionList) do
-			for _, subSec in ipairs(section.subSection or { }) do
-				for _, rowData in ipairs(subSec.data or { }) do
-					for _, colData in ipairs(rowData) do
-						if colData.label == "Area of Effect Mod" and colData.format then
+		local function pin(wanted)
+			for _, section in ipairs(calcsTab.sectionList) do
+				for _, subSec in ipairs(section.subSection or { }) do
+					for _, rowData in ipairs(subSec.data or { }) do
+						local colData = rowData[1]
+						-- colData.x is set when the cell was drawn: a cell outside the window has no place
+						-- for the breakdown yet, and PoB's drawing of a pinned breakdown needs one.
+						if (not wanted or rowData.label == wanted) and type(colData) == "table" and colData.format and colData.x then
 							calcsTab:SetDisplayStat(colData, true)
+							if calcsTab.displayPinned and calcsTab.displayData == colData then
+								return rowData.label
+							end
 						end
 					end
 				end
 			end
 		end
-		check("the breakdown of a value of the calcs tab was pinned", calcsTab.displayData ~= nil)
+		-- "Total" is the life total, which the item adds to: its lines are the multipliers with their reasons.
+		local label = pin("Total") or pin("Average Damage") or pin("Attacks per second") or pin(nil)
+		check("the breakdown of a value of the calcs tab was pinned", label ~= nil, label or "no value with a breakdown among the sections")
 	elseif frames == 181 then
 		main.modes.BUILD.calcsTab:ClearDisplayStat()
 	elseif frames == 195 then
@@ -445,6 +457,8 @@ function M.onFrame(dir, frames)
 		frames = EXIT_FRAME  -- close below, so that no dialog waits for a click
 	end
 	if frames >= EXIT_FRAME then
+		-- LaunchZh.lua saves no build of this run and puts the settings back as it found them (M.exiting).
+		M.exiting = true
 		report:close()
 		Exit()
 	end
