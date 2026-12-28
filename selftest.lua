@@ -418,6 +418,11 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("a modifier line with two numbers", M.added == "附加 5 - 10 基础物理伤害", M.added)
 	M.resist = main:WrapString("+25% to Cold Resistance", 16, 4000)[1]
 	check("a modifier line whose Chinese has its number elsewhere", M.resist == "冰霜抗性 +25%", M.resist)
+	-- The modifiers of a flask, a charm and a jewel are in domains of their own in the game's tables.
+	M.flaskMod = main:WrapString("(30-32)% reduced Charges per use", 16, 4000)[1]
+	check("a flask's modifier line is worded in Chinese", font.hasWide(M.flaskMod) == true and M.flaskMod:find("30", 1, true) ~= nil, M.flaskMod)
+	M.recovery = main:WrapString("(41-45)% increased Recovery rate", 16, 4000)[1]
+	check("a flask's recovery line is worded in Chinese", font.hasWide(M.recovery) == true and M.recovery:find("41", 1, true) ~= nil, M.recovery)
 	M.reduced = main:WrapString("10% reduced Movement Speed", 16, 4000)[1]
 	check("a modifier line with a reduced value", font.hasWide(M.reduced) == true and M.reduced:find("10%", 1, true) ~= nil, M.reduced)
 	-- A unique item shows a value as a range, "(10-20)", where the game's text has one number.
@@ -492,8 +497,8 @@ local function addContent()
 	build.itemsTab:AddItem(item)
 	M.item = item
 	M.itemName = item.name
-	M.flask = new("Item"):Item("Item Class: Life Flasks\nRarity: Normal\nGrand Life Flask\n--------\nQuality: +0%\n--------\n"
-		.. "Item Level: 60\n--------\nRecovers 260 Life over 5.00 Seconds\nConsumes 10 of 75 Charges on use\n--------\nRequires: Level 16\n")
+	M.flask = new("Item"):Item("Item Class: Life Flasks\nRarity: Magic\nGrand Life Flask of the Chemist\n--------\nQuality: +0%\n--------\n"
+		.. "Item Level: 60\n--------\nRecovers 260 Life over 5.00 Seconds\nConsumes 10 of 75 Charges on use\n--------\nRequires: Level 16\n--------\n(30-32)% reduced Charges per use\n")
 	build.itemsTab:AddItem(M.flask)
 	M.weapon = new("Item"):Item("Item Class: One Hand Maces\nRarity: Normal\nWooden Club\n--------\nQuality: +0%\n--------\nItem Level: 60\n")
 	build.itemsTab:AddItem(M.weapon)

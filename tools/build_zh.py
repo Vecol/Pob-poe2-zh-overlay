@@ -254,9 +254,9 @@ def write_passives(target, spec):
 
 
 # The domains of the mods table (counted from 1, as the exporter's enum lists them) whose mods PoB
-# shows as lines of an item: Generic Modifiers, Crafted, Jewel, Fragments & Scarabs, Unique Jewel,
-# Veiled Prefixes.
-ITEM_MOD_DOMAINS = (1, 10, 11, 15, 22, 23)
+# shows as lines of an item: Generic Modifiers, Flasks and Charms, Crafted, Jewel, Fragments &
+# Scarabs, Unique Jewel, Veiled Prefixes.
+ITEM_MOD_DOMAINS = (1, 2, 10, 11, 15, 22, 23)
 
 
 def write_mods(target, spec):
