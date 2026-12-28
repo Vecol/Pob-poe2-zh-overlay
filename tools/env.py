@@ -1,0 +1,115 @@
+"""Where the rebuild finds what it needs; build_zh.py, check_env.py and poe_bundles.py share this.
+
+    find_game()      the Path of Exile 2 installation
+    get_decoder()    libooz.dll, the Oodle decoder, downloaded on first use
+    pick_font()      the font the glyph atlases are baked from
+
+Whatever is not found raises Missing, whose message says what to do.
+"""
+
+import ctypes
+import glob
+import hashlib
+import http.client
+import io
+import os
+import urllib.request
+import zipfile
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+TRANSLATE = TOOLS.parent
+ROOT = TRANSLATE.parent
+BUILD = TRANSLATE / "build"
+GAMEDATA = BUILD / "gamedata"
+ZH = BUILD / "zh"
+
+# The decoder is libooz.dll from the zao/ooz release, the binary CONTRIBUTING.md points PoB's own
+# exporter at. It is GPL-3.0-or-later, so it only ever lands in the ignored build/ folder.
+OOZ_RELEASE = "https://github.com/zao/ooz/releases/download/v0.2.4/bun-0.2.4-x64-Release.zip"
+OOZ_RELEASE_SHA256 = "e6d7e728a8b02d2203a80f41bdf8f13c524afda2d393773930b8dfc0afd94af4"
+DECODER = BUILD / "ooz" / "libooz.dll"
+
+FONT_FOLDER = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+FONTS = ("SourceHanSansCN-Medium.otf", "msyh.ttc")  # Source Han Sans CN Medium, then Microsoft YaHei
+LAUNCHER = "Path{space}of{space}Building-PoE2.exe"
+LAUNCH = "translate\\LaunchZh.cmd"  # passes the overlay's absolute path; the launcher crashes on a relative one
+
+
+class Missing(LookupError):
+    """Something the rebuild needs is not there; the message says what to do."""
+
+
+def holds_index(folder):
+    """True for a game folder, or for its Bundles2 folder, that has the bundle index."""
+    return (folder / "_.index.bin").is_file() or (folder / "Bundles2" / "_.index.bin").is_file()
+
+
+def drives():
+    """Letters of the drives that exist; asking Windows, so empty removable drives are not touched."""
+    mask = ctypes.windll.kernel32.GetLogicalDrives()
+    return [chr(ord("A") + bit) for bit in range(26) if mask >> bit & 1]
+
+
+def find_game(explicit):
+    """The folder to read: --game, else POB_ZH_GAME, else the one the last run used, else the only
+    WeGame library on this machine. More than one candidate needs --game."""
+    chosen = explicit or os.environ.get("POB_ZH_GAME")
+    if chosen:
+        if holds_index(Path(chosen)):
+            return Path(chosen)
+        raise Missing(f"{chosen} holds no Bundles2/_.index.bin")
+    remembered = BUILD / "game.txt"
+    if remembered.is_file():
+        folder = Path(remembered.read_text(encoding="utf-8").strip())
+        if holds_index(folder):
+            return folder
+    libraries = set()
+    for drive in drives():
+        libraries.update(Path(found).parents[1] for found in glob.glob(f"{drive}:/WeGameApps/rail_apps/*/Bundles2/_.index.bin"))
+    libraries = sorted(libraries)
+    if len(libraries) == 1:
+        return libraries[0]
+    if libraries:
+        raise Missing("Several game libraries found; pass --game with the Path of Exile 2 one:\n  " + "\n  ".join(map(str, libraries)))
+    raise Missing("No game installation found. Pass --game <folder holding Bundles2>, or set POB_ZH_GAME.")
+
+
+def get_decoder(explicit):
+    """The DLL the bundles are decoded with and a line saying which: --oodle, else POB_ZH_OODLE, else
+    build/ooz/libooz.dll, downloaded from the ooz release when it is not there yet."""
+    chosen = explicit or os.environ.get("POB_ZH_OODLE")
+    if chosen:
+        return Path(chosen), chosen
+    if DECODER.is_file():
+        return DECODER, str(DECODER)
+    download_decoder()
+    return DECODER, f"{DECODER}   (downloaded just now)"
+
+
+def download_decoder():
+    """Fetch the ooz release archive, make sure it is the pinned one, and keep only libooz.dll."""
+    try:
+        with urllib.request.urlopen(OOZ_RELEASE, timeout=120) as response:
+            archive = response.read()
+    except (OSError, http.client.HTTPException) as err:
+        raise Missing(f"Could not download {OOZ_RELEASE}: {err}") from None
+    if hashlib.sha256(archive).hexdigest() != OOZ_RELEASE_SHA256:
+        raise Missing(f"{OOZ_RELEASE} is not the archive expected: its SHA-256 differs from the pinned one")
+    DECODER.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(io.BytesIO(archive)) as zip_file:
+        DECODER.write_bytes(zip_file.read("libooz.dll"))
+
+
+def pick_font(explicit):
+    """The font for the glyph atlases and a line saying which: --font, else the first of FONTS that is installed."""
+    if explicit:
+        if not Path(explicit).is_file():
+            raise Missing(f"Font not found: {explicit}")
+        return Path(explicit), explicit
+    for index, name in enumerate(FONTS):
+        if (FONT_FOLDER / name).is_file():
+            font = FONT_FOLDER / name
+            note = str(font) + (f"   ({FONTS[0]} is not installed, using {name})" if index else "")
+            return font, note
+    raise Missing(f"No font for the glyph atlases: install one of {', '.join(FONTS)}, or pass --font.")

@@ -6,9 +6,9 @@ Bundles2/_.index.bin. The exporter in src/Export shells out to bun_extract_file.
 this; this module does the same job with an Oodle decoder loaded through ctypes, so the
 localization pipeline needs nothing but Python.
 
-The decoder is any DLL exporting OodleLZ_Decompress:
-  * oo2core*.dll, which some community tools drop into the game folder
-  * libooz.dll from https://github.com/zao/ooz/releases (what src/Export uses)
+The decoder is libooz.dll from the zao/ooz release; tools/env.py get_decoder() downloads it into
+build/ooz on first use. Any DLL with Oodle's decompression entry point (OodleLZ_Decompress, or
+Ooz_Decompress as libooz.dll exports it) can be used instead with --oodle.
 
     python poe_bundles.py info  <game folder or _.index.bin>
     python poe_bundles.py list  <game folder> [prefix] [--oodle DLL]
@@ -20,45 +20,39 @@ Format reference: LibBundle3 in https://github.com/aianlinb/LibGGPK3.
 
 import argparse
 import ctypes
-import os
 import re
 import struct
 import sys
 from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+if str(TOOLS) not in sys.path:  # -I leaves the folder of the script out of sys.path
+    sys.path.insert(0, str(TOOLS))
+import env  # noqa: E402
 
 # uncompressed, compressed, head size, codec, ?, sizes (64-bit), chunk count, chunk size, 4 unused ints
 CHUNK_HEADER = struct.Struct("<iiiiiqqii16x")
 FILE_RECORD = struct.Struct("<Qiii")  # path hash, bundle index, offset, size
 DIRECTORY_RECORD = struct.Struct("<Qiii")  # path hash, offset, size, recursive size
 EMPTY_HASH = 0xF42A94E69CFF42FE  # name hash of the root directory, also selects the hash algorithm
-DECODER_NAMES = ("oo2core*.dll", "libooz*.dll", "oodle*.dll")
-
-
-def find_decoder(game_dir, explicit=None):
-    """Locate an Oodle decoder DLL: explicit path, POB_ZH_OODLE, or one inside the game folder."""
-    if explicit:
-        return Path(explicit)
-    env = os.environ.get("POB_ZH_OODLE")
-    if env:
-        return Path(env)
-    for pattern in DECODER_NAMES:
-        hit = next(Path(game_dir).rglob(pattern), None)
-        if hit:
-            return hit
-    raise FileNotFoundError(
-        "No Oodle decoder found. Pass --oodle with a path to oo2core*.dll or libooz.dll "
-        "(binaries: https://github.com/zao/ooz/releases), or set POB_ZH_OODLE."
-    )
 
 
 class Oodle:
-    """ctypes wrapper around OodleLZ_Decompress."""
+    """ctypes wrapper around the decoder DLLs' decompression entry point."""
 
     def __init__(self, dll_path):
         self.path = Path(dll_path)
         lib = ctypes.WinDLL(str(self.path))
-        fn = lib.OodleLZ_Decompress
-        fn.restype = ctypes.c_ssize_t
+        # OodleLZ_Decompress and ooz's Ooz_Decompress take the same 14 arguments; ooz ignores the
+        # last ten and returns an int.
+        for name in ("OodleLZ_Decompress", "Ooz_Decompress"):
+            if hasattr(lib, name):
+                break
+        else:
+            raise ValueError(f"{self.path} exports neither OodleLZ_Decompress nor Ooz_Decompress")
+        fn = getattr(lib, name)
+        self.export = name
+        fn.restype = ctypes.c_int if name == "Ooz_Decompress" else ctypes.c_ssize_t
         fn.argtypes = [
             ctypes.c_char_p, ctypes.c_ssize_t, ctypes.c_char_p, ctypes.c_ssize_t,
             ctypes.c_int, ctypes.c_int, ctypes.c_int,
@@ -68,11 +62,12 @@ class Oodle:
         self._decompress = fn
 
     def decompress(self, src, expected_size):
-        out = ctypes.create_string_buffer(expected_size)
+        # ooz may write up to 64 bytes past the end of its output, so that room is always reserved.
+        out = ctypes.create_string_buffer(expected_size + 64)
         got = self._decompress(src, len(src), out, expected_size, 1, 0, 0, None, 0, None, None, None, 0, 3)
         if got != expected_size:
-            raise ValueError(f"Oodle decompression failed: got {got} of {expected_size} bytes")
-        return out.raw
+            raise ValueError(f"{self.path.name}: decompression returned {got} of {expected_size} bytes")
+        return out.raw[:expected_size]
 
 
 class Bundle:
@@ -232,14 +227,14 @@ def main():
     ap.add_argument("game_dir", help="game installation folder, its Bundles2 folder, or _.index.bin")
     ap.add_argument("target", nargs="?", help="list: path prefix; extract: output folder")
     ap.add_argument("pattern", nargs="?", help="extract: regular expression matched against every path")
-    ap.add_argument("--oodle", help="path to oo2core*.dll or libooz.dll")
+    ap.add_argument("--oodle", help="decoder DLL to use instead of build/ooz/libooz.dll")
     ap.add_argument("--limit", type=int, default=50, help="list: stop after this many paths")
     args = ap.parse_args()
 
     game_dir = Path(args.game_dir)
     if game_dir.is_file():
         game_dir = game_dir.parents[1]
-    oodle = Oodle(find_decoder(game_dir, args.oodle))
+    oodle = Oodle(env.get_decoder(args.oodle)[0])
     index = GameIndex(game_dir, oodle)
 
     if args.command == "info":
