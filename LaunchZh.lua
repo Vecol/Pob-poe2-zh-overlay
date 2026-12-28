@@ -594,6 +594,49 @@ local function note(core)
 	return hit and "非" .. hit or nil
 end
 
+-- The name of a magic or a rare item, which PoB keeps as the game words it in English: an affix
+-- before the base and one after it, each a name of the game's tables ("Dense Grand Life Flask of
+-- the Chemist", "Hypnotic Silk Robe", "Scholar's Platinum Kris of Joy"). The game's Chinese puts
+-- the affixes before the base (浓稠的药学之优质生命药剂); a part the tables lack leaves it English.
+local basesByWord  -- the first word of an item base's name -> the names of the bases so beginning
+local function magic(text)
+	if not basesByWord then
+		local itemBases = data and data.itemBases
+		if not itemBases then
+			return nil  -- PoB's data is not loaded yet
+		end
+		basesByWord = { }
+		for _, base in pairs(itemBases) do
+			local first = type(base) == "table" and type(base.name) == "string" and base.name:match("^[^ ]+") or nil
+			if first then
+				basesByWord[first] = basesByWord[first] or { }
+				table.insert(basesByWord[first], base.name)
+			end
+		end
+	end
+	local pos = 1
+	while true do
+		local s, word = text:match("()([^ ]+)", pos)
+		if not s then
+			return nil
+		end
+		pos = s + #word + 1
+		for _, base in ipairs(basesByWord[word] or { }) do
+			local after = s + #base
+			if (s == 1 or text:sub(s - 1, s - 1) == " ") and (after > #text or text:sub(after, after) == " ") and text:sub(s, after - 1) == base then
+				local zhBase = lookup(base)
+				local front = s > 1 and text:sub(1, s - 2) or ""
+				local back = after <= #text and text:sub(after + 1) or ""
+				local zhFront = front == "" and "" or lookup(front)
+				local zhBack = back == "" and "" or lookup(back)
+				if zhBase and zhFront and zhBack and (zhFront ~= "" or zhBack ~= "") then
+					return zhFront .. zhBack .. zhBase
+				end
+			end
+		end
+	end
+end
+
 -- Text PoB puts together from parts it draws as one string, each looked up on its own:
 -- "Ground Slam 20/0" (a gem with its level and quality), "Main Skill: Both" (a label, which zh.lua
 -- holds ending in its colon, and what follows it, which the tables may know too) and "Average
@@ -666,7 +709,7 @@ local function single(core)
 		end
 		return number .. " " .. newName .. behind
 	end
-	return note(core)  -- the note of a modifier's tag ("per 10 Str", "25% of Life", "If Devotion >= 150")
+	return magic(core) or note(core)  -- the name of a magic item; the note of a modifier's tag ("per 10 Str", "25% of Life", "If Devotion >= 150")
 end
 
 part = function(text)

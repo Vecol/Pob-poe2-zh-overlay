@@ -168,6 +168,13 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	local title, base = names["Temporalis"] or "Temporalis", names["Silk Robe"] or "Silk Robe"
 	M.unique = title .. "，" .. base
 	check("a unique item's title and base come from the game's tables", font.hasWide(M.unique) == true and main:WrapString("Temporalis, Silk Robe", 16, 600)[1] == M.unique, M.unique)
+	-- The name of a magic or a rare item: the affixes, each a name of the game's tables, go before
+	-- the base, as the game words them; a part the tables lack leaves the name English.
+	M.magic = main:WrapString("Dense Grand Life Flask of the Chemist", 16, 2000)[1]
+	check("a magic item's name is put together from its affixes and its base", M.magic == "浓稠的药学之优质生命药剂", M.magic)
+	M.rare = main:WrapString("Hypnotic Silk Robe", 16, 2000)[1]
+	check("a rare item's name keeps its adjective before the base", M.rare == "迷途丝质之袍", M.rare)
+	check("a name with a part the tables lack stays English", main:WrapString("Zqvx Silk Robe", 16, 2000)[1] == "Zqvx Silk Robe", main:WrapString("Zqvx Silk Robe", 16, 2000)[1])
 	M.gem = main:WrapString("^x8888FFGround Slam ^720/0", 16, 600)[1]
 	check("a gem keeps its level and quality around a translated name", M.gem == "^x8888FF" .. (names["Ground Slam"] or "Ground Slam") .. " ^720/0", M.gem)
 	M.both = main:WrapString("Temporalis, Silk Robe\nGround Slam 20/0", 16, 600)
@@ -447,8 +454,9 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("the warning of the developer mode keeps its two colours", M.warning == "^xFF7700警告：^7开发者模式已激活！", M.warning)
 	M.replacing = main:WrapString("(replacing ^xFF8888Temporalis^7)", 16, 4000)[1]
 	check("a name in its own colour put into a text", M.replacing == "（替换^xFF8888" .. (names["Temporalis"] or "Temporalis") .. "^7）", M.replacing)
+	-- The name put into it is a rare's, which the tables word too.
 	M.prompt = main:WrapString("Are you sure you want to delete 'Hypnotic Silk Robe'?", 16, 4000)[1]
-	check("a prompt with a name put into it", M.prompt == "确定要删除“Hypnotic Silk Robe”吗？", M.prompt)
+	check("a prompt with a name put into it", M.prompt == "确定要删除“" .. M.rare .. "”吗？", M.prompt)
 	check("a text no key with a %s fits is left as it is", main:WrapString("Are you sure you want to keep 'X'?", 16, 4000)[1] == "Are you sure you want to keep 'X'?")
 	-- What PoB puts into a frame may be a list it joined with commas: each piece is looked up on its own.
 	M.chances = main:WrapString("/ 3.50 ^8(average Critical Hits to reach 100 maximum Energy, 30% chance per skill to consume half its cost, 20% chance per skill to refund half of the Energy spent)", 16, 4000)[1]
@@ -485,7 +493,7 @@ local function addContent()
 	M.item = item
 	M.itemName = item.name
 	M.flask = new("Item"):Item("Item Class: Life Flasks\nRarity: Normal\nGrand Life Flask\n--------\nQuality: +0%\n--------\n"
-		.. "Item Level: 60\n--------\nRecovers 260 Life over 5.00 Seconds\nConsumes 10 of 75 Charges on Use\n--------\nRequires: Level 16\n")
+		.. "Item Level: 60\n--------\nRecovers 260 Life over 5.00 Seconds\nConsumes 10 of 75 Charges on use\n--------\nRequires: Level 16\n")
 	build.itemsTab:AddItem(M.flask)
 	M.weapon = new("Item"):Item("Item Class: One Hand Maces\nRarity: Normal\nWooden Club\n--------\nQuality: +0%\n--------\nItem Level: 60\n")
 	build.itemsTab:AddItem(M.weapon)

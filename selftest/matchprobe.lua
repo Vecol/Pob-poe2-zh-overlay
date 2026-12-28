@@ -136,6 +136,9 @@ local ok, err = pcall(function()
 		"Current build:  Unnamed build", "\n^xFF7700Warning: ^7Developer Mode active!\nThe program is currently running in developer\nmode, which is not intended for normal use.",
 		"No update available\nYou are running the latest version.", "^7Click ^x33FF77Import...^7 above to import a build to compare against.",
 		"^7-- Jewels --", "^7Compare Power Report", "^7Metric:", "^xBBBBBBMissing slot", "Sorting 37", "500\nEnemy Hit", "^7No configuration options to display.",
+		-- the base and the affix of a magic item's name, which PoB's item bases let translate() put
+		-- together at run time (data.itemBases, which this probe does not load: the self-test checks it)
+		"Grand Life Flask", "of the Chemist",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end
