@@ -91,6 +91,10 @@ local function init(srcDir, font, zh, names)
 	-- abbreviations the panels add in parentheses.
 	M.caption = main:WrapString("Main Skill: Both", 16, 600)[1]
 	check("a caption keeps what follows its label", M.caption == zh["Main Skill:"] .. "Both", M.caption)
+	M.bare = main:WrapString("^7Average Damage:", 16, 600)[1]
+	check("a label on its own gets its colon", M.bare == "^7" .. zh["Average Damage"] .. "：", M.bare)
+	M.paired = main:WrapString("Fire Resistance: -69%", 16, 600)[1]
+	check("a label zh.lua holds without a colon keeps its value", M.paired == zh["Fire Resistance"] .. "：-69%", M.paired)
 	-- The game keeps the English in brackets in some of its strings, "力量(Strength,Str):" for
 	-- "Strength:"; the names table holds them without, the way its panels show them.
 	M.stat = main:WrapString("^xE05030Strength:", 16, 600)[1]

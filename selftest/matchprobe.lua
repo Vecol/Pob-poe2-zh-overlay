@@ -22,6 +22,7 @@ local ok, err = pcall(function()
 		"Ground Slam", "Ground Slam 20/0", "^x8888FFGround Slam ^720/0", -- names from the game's tables
 		"Temporalis, Silk Robe", "Ground Slam\nTemporalis, Silk Robe",   -- put together, several lines
 		"Main Skill: Both", "^xE05030Strength:",                         -- a caption and a stat label of the side panel
+		"^7Average Damage:", "^xFF3030Fire Resistance: ^7-69%",         -- a label on its own, a label with its value
 		"Average Damage: 0.2", "http://example.org/a: b",                 -- not labels: left alone
 		"No such text", "  ", "^7", "1/2", "x 1/2/3", "中 1/2",          -- left alone
 	}) do

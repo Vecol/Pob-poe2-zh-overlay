@@ -190,15 +190,17 @@ def main():
 
     dictionary = load_dictionary(env.TRANSLATE / "zh.lua")
     texts, every = scan(env.ROOT / "src")
-    stripped = {CODE.sub("", literal) for literal in every}
+    # LaunchZh.lua looks a text up without the colour codes and without the whitespace around it.
+    known = {text.strip() for text in every}
+    known.update(CODE.sub("", text).strip() for text in every)
 
     def translation(literal):
-        return dictionary.get(CODE.sub("", literal), dictionary.get(literal))
+        return dictionary.get(CODE.sub("", literal).strip(), dictionary.get(literal.strip()))
 
     translated = {literal: translation(literal) for literal in texts if translation(literal)}
     shown_places = {literal: entry for literal, entry in texts.items() if entry[2] != "other"}
     missing = sorted(((entry[0], literal, entry) for literal, entry in shown_places.items() if literal not in translated), key=lambda item: (-item[0], item[1]))
-    stale = sorted(key for key in dictionary if key not in every and key not in stripped)
+    stale = sorted(key for key in dictionary if key.strip() not in known)
     with_codes = sorted(key for key in dictionary if CODE.search(key))
 
     target = env.ZH / "ui_strings.tsv"

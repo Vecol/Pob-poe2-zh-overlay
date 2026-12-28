@@ -100,8 +100,9 @@ end
 local seen = setmetatable({ }, { __mode = "k" })
 
 -- Text PoB puts together from parts it draws as one string, each looked up on its own:
--- "Temporalis, Silk Robe" (a unique item), "Ground Slam 20/0" (a gem with its level and quality)
--- and "Main Skill: Both" (a label, which zh.lua holds ending in its colon, and what follows it).
+-- "Temporalis, Silk Robe" (a unique item), "Ground Slam 20/0" (a gem with its level and quality),
+-- "Main Skill: Both" (a label, which zh.lua holds ending in its colon, and what follows it) and
+-- "Average Damage:" (a label on its own, which zh.lua holds without the colon).
 local function part(text)
 	local first, last = 1, #text
 	while first <= last and text:sub(first, first):find("%s") do
@@ -123,13 +124,19 @@ local function part(text)
 	local name, level, quality = core:match("^(.-) (%d+)/(%d+)$")
 	local label, value = core:match("^(.-): (.+)$")
 	local newLabel = label and (lookup(label .. ":") or lookup(label))
+	local bare = core:match("^(.-):$")  -- a label on its own, PoB draws the value next to it
+	local newBare = bare and lookup(bare)
 	name = name and lookup(name)
 	if newTitle or newBase then
 		return head .. (newTitle or title) .. "，" .. (newBase or base) .. tail
 	elseif name then
 		return head .. name .. " " .. level .. "/" .. quality .. tail
 	elseif newLabel then
-		return head .. newLabel .. (newLabel:sub(-3) == "：" and "" or " ") .. value .. tail
+		-- The label comes with its colon or without; what is missing is added as the wide one.
+		local colon = newLabel:sub(-3) == "：" and "" or newLabel:sub(-1) == ":" and " " or "："
+		return head .. newLabel .. colon .. value .. tail
+	elseif newBare then
+		return head .. newBare .. "：" .. tail
 	end
 end
 
