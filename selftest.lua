@@ -292,6 +292,9 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	M.prompt = main:WrapString("Are you sure you want to delete 'Hypnotic Silk Robe'?", 16, 4000)[1]
 	check("a prompt with a name put into it", M.prompt == "确定要删除“Hypnotic Silk Robe”吗？", M.prompt)
 	check("a text no key with a %s fits is left as it is", main:WrapString("Are you sure you want to keep 'X'?", 16, 4000)[1] == "Are you sure you want to keep 'X'?")
+	-- What PoB puts into a frame may be a list it joined with commas: each piece is looked up on its own.
+	M.chances = main:WrapString("/ 3.50 ^8(average Critical Hits to reach 100 maximum Energy, 30% chance per skill to consume half its cost, 20% chance per skill to refund half of the Energy spent)", 16, 4000)[1]
+	check("a list PoB joined with commas inside a frame", M.chances == "/ 3.50 ^8（达到 100 能量上限平均所需的暴击次数，每个技能有 30% 几率只消耗一半能量消耗，每个技能有 20% 几率返还所消耗能量的一半）", M.chances)
 	-- Drawn on every frame, so the screenshots show DrawString's own lookup next to PoB's own labels.
 	M.labels = { "^7Main Skill:", "Import/Export Build", "New Folder", "LIFE", M.gem, M.row }
 end

@@ -84,6 +84,29 @@ local ok, err = pcall(function()
 		"80.00% ^8(main hand)", "75.00% ^8(off hand)", "78.50% ^8(average)", "x 1.20 ^8(MH impale damage multiplier)",
 		"min( (1 / 2.00) ^8(second per attack)", "x 2.00 ^8(1 + 0.50 + 0.25 multiplier from 30% chance to deal double damage and 10% chance to deal triple damage)",
 		"= 100.00% ^8(override)", "50% (averaging <= 5 applications)",
+		-- triggered skills: a frame keyed finished for the event a meta gem gains Energy from; what
+		-- PoB puts into a frame looked up as a piece, a list joined with commas piece by piece; the
+		-- message of a meta gem, with the name of the skill that triggers it
+		"^81.50 Shocks per second, 30.00 base Energy each (Monster Power)",
+		"^8(frozen for 0.30s, each Freeze adds 30% to the Freeze threshold for 0.3s, stacking)",
+		"^8(3 whole metres of a 3.20m roll, 1.50 rolls per second)",
+		"x 2.50 ^8(Critical Hits per second)", "100.00 ^8(base Energy per Critical Hit from Spark)",
+		"= 100.00 ^8(Energy per Critical Hit, rounded down to 0.01)",
+		"/ 3 ^8(Critical Hits to reach 100 maximum Energy)",
+		"/ 3.50 ^8(average Critical Hits to reach 100 maximum Energy, 30% chance per skill to consume half its cost, 20% chance per skill to refund half of the Energy spent)",
+		"/ 2.00 ^8(Elemental Ailments to reach 100 Energy per trigger, keeping unspent Energy)",
+		"1 / 0.500s ^8(cooldown, rounded up to nearest server tick)",
+		"/ 4.000s ^8(Elemental Invocation cooldown)",
+		"0.20 ^8(hard override of cooldown of Cast on Critical)",
+		"Cast on Critical has no base cooldown or cooldown override",
+		"^8(extra ICDR of 25% would reach next breakpoint)",
+		"1 / (0.500 * 0.80) ^8(20% chance to not consume cooldown)",
+		"2.50 ^8(Spark cast rate)", "1 / (0.50 + 0.20) ^8(Flammability cast time, then Hexblast once the curse applies)",
+		"x 50.00% ^8(Fiery Explosion chance, Str / total attributes)",
+		"^xFFC470Cast on Shock's Trigger: Spark", "Cast on Block Trigger",
+		"x 1.20 ^8(Sunder effective hit chance for skills that hit with both weapons)",
+		"x 85.00% ^8(Sunder hit chance)", "x 25.00% ^8(Sunder crit chance)",
+		"No Cast on Critical Triggering Skill Found",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end

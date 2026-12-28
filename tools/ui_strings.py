@@ -17,7 +17,10 @@ with {placeholders} are filled in at run time). The frame string.format lays a n
 like text, and so do the worded literals of the calculation modules (Calc*.lua), which are lines of
 a breakdown or the source of a modifier. A frame PoB joins with .. from its literals and what it
 fills in ('" ^8(base "..val.text.." cost)"') counts as one frame, with %s where the filled-in part
-stands; such a line is keyed finished, once for each word PoB fills in ("base mana cost").
+stands, and its literals are not listed on their own; such a line is keyed finished, once for each
+word PoB fills in ("base mana cost"). A frame PoB joins onto a name or an expression it starts
+with ('triggerName .. " has no base cooldown"') counts as one frame too, with %s where that stands,
+in the calculation modules and wherever use_of() knows that a text is shown.
 Such a frame is translated when every piece between its colour codes is only numbers and operators,
 or a key, or a label the tables hold with a number behind it ("Life: %d"), or is held finished, with
 what PoB fills into it ("Energy Shield%s" is "Energy Shield"), or when a key with placeholders fits
@@ -197,8 +200,9 @@ def use_of(source, offset):
 def chain(source, offset, raw, long):
     """The frame a literal starts when PoB joins it to what it fills in with ..: the parts of the
     chain, its literals as they are and %s where an expression stands ('" ^8(base "..val.text.." cost)"'
-    is [" ^8(base ", "%s", " cost)"]); None when nothing is joined to the literal."""
-    parts, i = [raw], offset + len(raw) + (2 if long else 1)  # just past the closing quotes
+    is [" ^8(base ", "%s", " cost)"]), and where each part begins in the source (a literal where its
+    text begins, as literals() counts; a filled-in part at -1); None when nothing is joined to the literal."""
+    parts, starts, i = [raw], [offset], offset + len(raw) + (2 if long else 1)  # just past the closing quotes
     while True:
         j = i
         while j < len(source) and source[j] in " \t\r\n":
@@ -211,6 +215,7 @@ def chain(source, offset, raw, long):
         if j < len(source) and source[j] in "\"'":
             close = string_end(source, j)
             parts.append(source[j + 1:close - 1])
+            starts.append(j + 1)  # as literals() counts: the first character inside the quotes
             i = close
             continue
         depth, k = 0, j  # the expression: up to the next .. or the end of the list it stands in
@@ -227,8 +232,47 @@ def chain(source, offset, raw, long):
             else:
                 k += 1
         parts.append("%s")
+        starts.append(-1)
         i = k
-    return parts if len(parts) > 1 else None
+    return (parts, starts) if len(parts) > 1 else None
+
+
+def first_of_chain(source, offset):
+    """Whether the literal whose text begins at offset is the first string of a chain that begins with
+    an expression, not with a literal ('triggerName .. " has no base cooldown"'): the operands before
+    the literal, read backwards over the .., hold no string. The source comes without comments."""
+    i = offset - 2  # the character before the opening quote
+    first = True
+    while True:
+        while i >= 0 and source[i] in " \t\r\n":
+            i -= 1
+        if i < 1 or not source.startswith("..", i - 1):
+            return not first  # nothing is joined in front of the literal, or the chain began with an expression
+        first = False
+        i -= 3  # past the ..
+        while i >= 0 and source[i] in " \t\r\n":
+            i -= 1
+        while i >= 0:  # the operand: a call, an index or a bracketed expression, or a name
+            c = source[i]
+            if c in ")]":
+                depth = 1
+                i -= 1
+                while i >= 0 and depth:
+                    if source[i] in "\"'":
+                        i = source.rfind(source[i], 0, i)
+                    elif source[i] in ")]":
+                        depth += 1
+                    elif source[i] in "([":
+                        depth -= 1
+                    i -= 1
+            elif c in "\"'":
+                return False  # the chain holds a string before the literal
+            elif c == "[" or c == "(":
+                break  # the bracketed group was the whole operand
+            elif c.isalnum() or c in "_." or (c == ":" and source[i - 1].isalnum()):
+                i -= 1
+            else:
+                break
 
 
 def load_dictionary(path):
@@ -253,7 +297,7 @@ def scan(root):
     for the literals that look like text a user reads, and the set of all literals. Text with a
     space always counts, in case it is shown from somewhere use_of() does not know; a single word
     only counts where it is known to be shown, since PoB is full of single-word identifiers."""
-    texts, every = {}, set()
+    texts, every, joined = {}, set(), set()  # joined: where the literals of the registered frames begin
     for folder in ("Modules", "Classes"):
         for path in sorted((root / folder).rglob("*.lua")):
             source = blank_comments(path.read_text(encoding="utf-8", errors="replace"))
@@ -265,9 +309,23 @@ def scan(root):
                 literal = raw if long else unescape(raw)
                 every.add(literal)
                 callee, index, paren = argument(masked, offset - 1)  # as use_of() does: the character before the quote
+                before = source[max(0, offset - 8):offset - 1].rstrip()  # what stands before the opening quote
+                if (path, offset) in joined:
+                    continue  # a literal PoB joins onto the one before it: their frame stands for it
                 # A frame PoB joins with .. from its literals and what it fills in ('" ^8(base "..val.text..
-                # " cost)"') is one frame, with %s where the filled-in part stands.
-                parts = (callee in FORMAT_CALLS and index == 1 or REASON.search(raw)) and chain(source, offset, raw, long)
+                # " cost)"') is one frame, with %s where the filled-in part stands; so is one it joins onto a
+                # name or an expression it starts with ('triggerName .. " has no base cooldown"'), with %s
+                # standing for that: the calculation modules hold nothing a user does not read, and for the
+                # other files use_of() knows the places that are shown.
+                parts = starts = None
+                if callee in FORMAT_CALLS and index == 1 or REASON.search(raw):
+                    parts, starts = chain(source, offset, raw, long) or (None, None)
+                elif (before.endswith("..") and paren >= 0 and first_of_chain(masked, offset)
+                      and (path.name.startswith("Calc") or use_of(masked, offset - 1 if long else offset) != "other")):
+                    parts, starts = chain(source, offset, raw, long) or ([raw], [offset])
+                    parts, starts = ["%s"] + parts, [-1] + starts
+                    if re.match(r"%s\w", "".join(parts)):  # a name PoB builds an identifier from ("damageType.."Min"")
+                        parts = None
                 if parts:
                     frame = unescape("".join(parts))
                     every.add(frame)
@@ -282,10 +340,8 @@ def scan(root):
                         elif entry[2] == "other":
                             entry[2] = "format"
                         entry[0] += 1
+                        joined.update((path, start) for start in starts[1:] if start >= 0)
                         continue  # the frame stands for the literal it starts
-                before = source[max(0, offset - 8):offset - 1].rstrip()  # what stands before the opening quote
-                if before.endswith(".."):
-                    continue  # a literal PoB joins onto the one before it: their frame stands for it
                 text = CODE.sub("", literal.strip())  # a long string usually starts with a line break
                 block = long or "\n" in literal  # a text of several lines, however PoB wrote it
                 # a tab that indents a line, as the longer tooltips have, is no reason to skip a text
@@ -478,10 +534,11 @@ def main():
 
     def plain_shape(literal):
         """A frame as translate() matches it whole, the codes inside it dropped: the specs as what they
-        stand for, a %s that stood for a colour code gone, a %s PoB lays a number into ("%s%%") as
-        that number ('" ^8(with a ^7%s%% ^8%s on the enemy)^7' is "(with a 0%  on the enemy)")."""
+        stand for, a %s that stood for a colour code gone, a %s PoB lays a number into ("%s%%", "+%s")
+        as that number ('" ^8(with a ^7%s%% ^8%s on the enemy)^7' is "(with a 0%  on the enemy)")."""
         shaped = shape(key_spelling(CODE.sub("", literal)))
         shaped = re.sub(r"X%", "0%", shaped)
+        shaped = re.sub(r"(?<=[+\-/*=(])X", "0", shaped)  # the number PoB puts behind an operator ("+%s Level")
         return shaped.replace("X", "").strip()
 
     whole_shapes = {plain_shape(literal) for literal in formats}
@@ -539,7 +596,12 @@ def main():
         ("x %.2f ^8(more/less)" is "x %.2f" and "(more/less)"), or a key with placeholders fits the
         whole of it as translate() matches it, codes dropped ("^8(Raw ailment DPS is %sovercapped ^8by^7
         %d ^8:^7 %d%^8)"); a frame PoB joins with .. also when the literals it is made of are covered
-        on their own ('"\t%d %s"..label.." ^7(%d remaining)"' is a number, a label and a reason)."""
+        on their own ('"\t%d %s"..label.." ^7(%d remaining)"' is a number, a label and a reason). The
+        numbers a column of the calcs tab fills into "{0:output:Str}" count as numbers; a frame with
+        line breaks is drawn line by line, so each line has to be covered on its own."""
+        if "\n" in literal:
+            return all(frame_covered(line) for line in literal.split("\n") if line.strip())
+        literal = VALUE.sub("0", literal)
         if any(regex.fullmatch(plain_shape(literal)) for regex in form_regex):
             return True
         if all(neutral(piece) or piece_covered(piece) for piece in format_pieces(literal)):

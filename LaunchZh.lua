@@ -432,7 +432,9 @@ end
 -- zh.lua also holds the texts PoB puts a name or a number into, with a "%d" or a "%s" where it
 -- goes: "Are you sure you want to delete '%s'?". Such a text is matched as a whole against them,
 -- the keys with the most words of their own first; what stood in for a %d (a number) or a %s (a
--- name) is looked up too.
+-- name) is looked up too, as a piece of text on its own, so that a list PoB joined with commas is
+-- looked up piece by piece ("… to reach 100 maximum Energy, 30% chance …, 20% chance …").
+local part  -- defined below, after single()
 local forms = { }
 for key, value in pairs(zh) do
 	local pattern, words, pos = { "^" }, 0, 1
@@ -468,7 +470,7 @@ local function formed(text)
 					inTurn, n = inTurn + 1, inTurn + 1
 				end
 				local one = captured[n] or ""
-				return lookup(one:match("^%s*(.-)%s*$")) or one
+				return lookup(one:match("^%s*(.-)%s*$")) or part(one) or one
 			end))
 		end
 	end
@@ -567,7 +569,7 @@ local function single(core)
 	end
 end
 
-local function part(text)
+part = function(text)
 	local first, last = 1, #text
 	while first <= last and text:sub(first, first):find("%s") do
 		first = first + 1
