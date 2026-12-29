@@ -974,6 +974,17 @@ function DrawStringWidth(h, f, text)
 	end
 	return hostDrawStringWidth(h, f, text)
 end
+-- Where a click puts the caret of an edit box: the host answers in code points where the buffer is
+-- byte-indexed, which put the caret a character to the left in Chinese text. The atlas walks the
+-- widths instead and answers in bytes; see font.cursorIndex. (The caller translates nothing here:
+-- the text it measures is what a control keeps in its buffer, not a line it draws.)
+local hostDrawStringCursorIndex = DrawStringCursorIndex
+function DrawStringCursorIndex(h, f, text, x, y)
+	if type(text) == "string" and font.hasWide(text) then
+		return font.cursorIndex(text, h, f, x, y)
+	end
+	return hostDrawStringCursorIndex(h, f, text, x, y)
+end
 
 -- An entry of a tree node that is the second half of a sentence has "" for its Chinese while the
 -- first half shows the whole sentence: the tooltip leaves such an entry out.

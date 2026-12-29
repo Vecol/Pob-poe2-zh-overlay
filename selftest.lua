@@ -566,6 +566,22 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("the anoint list's sort entries name their stat", M.anoint == "按总 DPS排序", M.anoint)
 	M.anoint = main:WrapString("Remove a random Ailment when you start Sprinting", 16, 4000)[1]
 	check("a sentence that only begins with a verb of the anoint popup stays English", M.anoint == "Remove a random Ailment when you start Sprinting", M.anoint)
+	-- Where a click puts the caret: the host answers in code points where an edit box's caret is a
+	-- byte position, which put the caret a character to the left in Chinese text. font.cursorIndex
+	-- walks the widths the atlas draws and answers in bytes; a click behind the text ends at the
+	-- end, a click on or behind a character starts before it.
+	M.click = font.cursorIndex("火焰伤害", 16, "VAR", 1, 8)
+	check("a click before the first character puts the caret at its start", M.click == 1, M.click)
+	M.click = font.cursorIndex("火焰伤害", 16, "VAR", 4000, 8)
+	check("a click behind the text puts the caret at its end", M.click == 13, M.click)
+	M.click = font.cursorIndex("火焰伤害", 16, "VAR", font.width("火焰", 16, "VAR") + 2, 8)
+	check("a click behind the second character puts the caret before the third", M.click == 7, M.click)
+	M.click = font.cursorIndex("火焰伤害", 16, "VAR", font.width("火", 16, "VAR") + 2, 8)
+	check("a click behind the first character puts the caret before the second", M.click == 4, M.click)
+	M.click = DrawStringCursorIndex(16, "VAR", "火焰伤害", 4000, 8)
+	check("the wrapped cursor index answers in bytes too", M.click == 13, M.click)
+	M.click = font.cursorIndex("", 16, "VAR", 100, 8)
+	check("a click in an empty box puts the caret at its start", M.click == 1, M.click)
 	-- A line of the boss type tooltip, which PoB joins a number onto, and a word coloured inside one
 	M.boss = main:WrapString("\t64% of monster ^x33FF77Evasion", 16, 4000)[1]
 	check("a line of the boss type tooltip keeps its number and its colour", M.boss == "\t怪物^x33FF77闪避值的 64%", M.boss)

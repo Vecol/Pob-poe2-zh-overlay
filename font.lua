@@ -183,6 +183,57 @@ return function(atlasDir)
 		return widest
 	end
 
+	-- The byte position of the caret under a click: DrawStringCursorIndex of the host walks code
+	-- points and answers their count where an edit box's caret is a byte position, which puts the
+	-- caret a character to the left of the click in Chinese text, and it measures a Chinese
+	-- character as the "[U+XXXX]" placeholder its 128-glyph fonts draw, which no atlas draws. Walk
+	-- the widths the drawing walks here, answer in bytes, and a click behind the text puts the
+	-- caret at its true end. The line for a click is the one the click is in, as the host's.
+	function font.cursorIndex(text, h, f, x, y)
+		local atlas, scale = pick(h)
+		local start, lineY = 1, h
+		while true do
+			local nl = text:find("\n", start, true)
+			local stop = nl and nl - 1 or #text
+			local from, run = start, 0
+			while from <= stop do
+				local esc = escapeAt(text, from)
+				if esc then
+					from = from + #esc
+				else
+					local b = text:byte(from)
+					local w, next
+					if b >= 128 then
+						local cp
+						cp, next = utf8Next(text, from)
+						w = glyphWidth(atlas, scale, cp, h)
+					elseif b == 9 then
+						w, next = hostDrawStringWidth(h, f, "\t"), from + 1
+					else
+						local last = from
+						while last < stop do
+							local c = text:byte(last + 1)
+							if not c or c >= 128 or c == 9 or c == 94 then
+								break
+							end
+							last = last + 1
+						end
+						w, next = hostDrawStringWidth(h, f, text:sub(from, last)), last + 1
+					end
+					run = run + w
+					if x <= run then
+						break
+					end
+					from = next
+				end
+			end
+			if y <= lineY or not nl then
+				return from
+			end
+			start, lineY = nl + 1, lineY + h
+		end
+	end
+
 	-- The text from first to last, the escapes in it changing the colour as they come.
 	local function drawText(atlas, scale, text, first, last, x, y, h, f)
 		local pos, segStart = first, first
