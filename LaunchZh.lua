@@ -199,6 +199,27 @@ if descriptionsFile then
 	descriptionsFile:close()
 	descriptions = dofile(zhDir .. "/Data/zh_descriptions.lua")
 end
+-- The flavour texts of uniques, which an item's tooltip shows at the bottom, are PoB's English
+-- ones; zh_flavours.lua holds the game's own texts by the flavour's id, each a list of the lines
+-- the game words them in (the game sometimes words a flavour afresh instead of translating
+-- PoB's, so the English could never key it). The entries' text is replaced while the Data module
+-- loads, before the items tab builds its flavour lookup.
+local zhFlavours = { }
+local zhFlavoursFile = io.open(zhDir .. "/Data/zh_flavours.lua", "r")
+if zhFlavoursFile then
+	zhFlavoursFile:close()
+	zhFlavours = dofile(zhDir .. "/Data/zh_flavours.lua")
+end
+moduleHooks["Modules/Data"] = function()
+	if data and data.flavourText then
+		for _, entry in pairs(data.flavourText) do
+			local zh = type(entry) == "table" and entry.id and zhFlavours[entry.id]
+			if zh then
+				entry.text = zh
+			end
+		end
+	end
+end
 
 -- The stat lines of a passive tree node exist in PoB's data in English only, and have to stay so:
 -- PoB parses the node's modifiers from them. But every node and every option it offers names a

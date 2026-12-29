@@ -1020,6 +1020,17 @@ local function frame(frames)
 		check("a Vaal type line", M.dist == "瓦尔药剂", M.dist)
 		M.dist = main:WrapString("Ring of Blows", 16, 2000)[1]
 		check("a sentence that merely starts with a keyable word stays English", M.dist == "Ring of Blows", M.dist)
+		-- the flavour texts: the game words Ashrend's afresh in Chinese (its PoE1 quote is gone in
+		-- the translated table), so the entries' text is replaced while the Data module loads
+		local ashrend
+		for _, entry in pairs(data.flavourText) do
+			if entry.id == "FourUniqueBodyDex3" then
+				ashrend = entry
+				break
+			end
+		end
+		check("a flavour the game rewrote is the game's text", ashrend and ashrend.text[1] == "橡树虽已枯萎，依旧永世屹立。",
+			ashrend and type(ashrend.text) == "table" and tostring(ashrend.text[1]) or tostring(ashrend and ashrend.text))
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)
