@@ -1104,6 +1104,26 @@ local function frame(frames)
 		-- the gem search box's tip
 		M.dist = main:WrapString("Prefix tag searches with a colon and exclude tags with a dash. e.g. :fire:lightning:-cold:area", 16, 2000)[1]
 		check("the gem search box's tip", M.dist == "搜索标签时以冒号开头，用减号排除标签。例如 :fire:lightning:-cold:area", M.dist)
+		-- the gem name box accepts typed Chinese (the filter no longer strips it) and the search
+		-- matches the translated gem name
+		local gemBox = build.skillsTab.socketGrid and build.skillsTab.socketGrid[1] and build.skillsTab.socketGrid[1][1] and build.skillsTab.socketGrid[1][1].nameSpec
+			or build.skillsTab.gemSlots and build.skillsTab.gemSlots[1] and build.skillsTab.gemSlots[1].nameSpec
+		if gemBox then
+			gemBox:SetText("闪电")
+			gemBox:UpdateSortCache()
+			gemBox:BuildList("闪电")
+			local hit = gemBox.list and gemBox.list[1]
+			local hitName = hit and build.data.gems[hit] and build.data.gems[hit].name or tostring(hit)
+			gemBox:SetText("")
+			check("the gem search matches a Chinese term", hit ~= nil and hit ~= "", tostring(hitName) .. " -> " .. tostring(hitName and main:WrapString(hitName, 16, 4000)[1]))
+			gemBox:SetText("闪电之矢")
+			local before = gemBox.buf
+			gemBox:Insert("矢")
+			check("the gem name box accepts typed Chinese", gemBox.buf == before .. "矢", tostring(gemBox.buf))
+			gemBox:SetText("")
+		else
+			check("the gem search matches a Chinese term", false, "no gem name box")
+		end
 		-- the item DB's search box, which matched the English data only: a Chinese term must find
 		-- the item through the translated name
 		local db = build.itemsTab.controls.uniqueDB

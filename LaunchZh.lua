@@ -1446,7 +1446,51 @@ moduleHooks["Classes/SkillsTab"] = function(class)
 	end
 end
 
-moduleHooks["Classes/EditControl"] = function(class)
+	moduleHooks["Classes/GemSelectControl"] = function(class)
+		if not class then
+			return
+		end
+		-- The gem search box matches the English gem names only (and its filter strips typed
+		-- Chinese below). When the term holds non-ASCII, the translated names are matched with
+		-- the same broadening patterns and the list is built from them.
+		local upstreamList = class.BuildList
+		function class:BuildList(buf)
+			upstreamList(self, buf)
+			local term = (buf or ""):match("^([^:]*)")
+			if not term or not term:match("[\128-\255]") then
+				return
+			end
+			local lowerSearch = term:lower()
+			local patternList = {
+				"^ " .. lowerSearch .. "$",
+				"^" .. lowerSearch:gsub("%a", " %0%%l+") .. "$",
+				"^ " .. lowerSearch,
+				lowerSearch,
+			}
+			local matchList = { }
+			for gemId, gemData in pairs(self.gems) do
+				if self:FilterSupport(gemId, gemData) then
+					local zhName = translate(gemData.name):lower()
+					for _, pattern in ipairs(patternList) do
+						if (" " .. zhName):match(pattern) then
+							table.insert(matchList, gemId)
+							break
+						end
+					end
+				end
+			end
+			self:SortGemList(matchList)
+			self.list = matchList
+			if not self.list[1] then
+				self.list[1] = ""
+				self.noMatches = true
+			else
+				self.noMatches = false
+			end
+		end
+	end
+
+	moduleHooks["Classes/EditControl"] = function(class)
 	if not class then
 		return
 	end
@@ -1458,6 +1502,37 @@ moduleHooks["Classes/EditControl"] = function(class)
 	-- selection a double-click has put inside a character is snapped to its boundaries before PoB
 	-- deletes it. ASCII keeps PoB's own path everywhere.
 	local utf8 = require("lua-utf8")
+	-- The gem search box's filter ("^ %a':-") strips typed Chinese characters; a character
+	-- outside ASCII passes the filter of any non-numeric box untouched (the numeric filters keep
+	-- stripping, as their authors intended).
+	local numericFilters = { ["%D"] = true, ["^%-%d"] = true, ["^%d."] = true }
+	local function bypassFilter(self)
+		return self.filter and not numericFilters[self.filter]
+	end
+	local upstreamInsert = class.Insert
+	local upstreamReplaceSel = class.ReplaceSel
+	-- the filter fields are cleared around the nested call, so a re-entrant insert (the change
+	-- function runs inside) must not clear them again
+	local function filteredBypass(self, text, upstream)
+		if bypassFilter(self) and text:match("[-ÿ]") and not self._zhFilterBypass then
+			local filter, pattern = self.filter, self.filterPattern
+			-- the change function runs inside the nested call and may insert again; the filter is
+			-- swapped for the permissive one instead of cleared, so that call works too
+			self.filter, self.filterPattern = "%c", "[%c]"
+			self._zhFilterBypass = true
+			local result = upstream(self, text)
+			self._zhFilterBypass = nil
+			self.filter, self.filterPattern = filter, pattern
+			return result
+		end
+		return upstream(self, text)
+	end
+	function class:Insert(text)
+		return filteredBypass(self, text, upstreamInsert)
+	end
+	function class:ReplaceSel(text)
+		return filteredBypass(self, text, upstreamReplaceSel)
+	end
 	local upstreamOnKeyDown = class.OnKeyDown
 	local function snapToCharacter(s, pos)
 		if pos <= 1 then
