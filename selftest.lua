@@ -1069,6 +1069,11 @@ local function frame(frames)
 		check("a checklist line", M.dist == "1：技能速度提高 4%", M.dist)
 		M.dist = main:WrapString("Per Equipped Item with a Speed modifier (0):", 16, 2000)[1]
 		check("the per-equipped label's tag fill", M.dist == "每装备一件带有速度修正的物品（0）：", M.dist)
+		-- the runeforging choices label themselves by the base's prefix word only
+		M.dist = main:WrapString("Runeforged", 16, 2000)[1]
+		check("the runeforging choice's prefix label", M.dist == "符文", M.dist)
+		M.dist = main:WrapString("Runemastered", 16, 2000)[1]
+		check("the runemastered choice's prefix label", M.dist == "符文师匠", M.dist)
 		-- the item DB's search box, which matched the English data only: a Chinese term must find
 		-- the item through the translated name
 		local db = build.itemsTab.controls.uniqueDB

@@ -5023,6 +5023,11 @@ return {
 	["Legacy of Amethyst"] = "紫晶药剂之遗产",
 	-- The runeforging choice that keeps the item's own base, against the 符文-forged bases.
 	["Regular Base"] = "原底材",
+	-- The runeforging choices label themselves by the base's prefix word only (ItemTools'
+	-- runeforgedPrefixes); 符文/符文师匠/符文之父 per the game's base names.
+	["Runeforged"] = "符文",
+	["Runemastered"] = "符文师匠",
+	["Runefather's"] = "符文之父",
 	-- The pale court's per-equipped label names its tag ("Per Equipped Item with a Speed
 	-- modifier (0):", the tag first-letter-capitalized); the six the tables lack, per the
 	-- game's vocabulary.
