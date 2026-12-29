@@ -853,7 +853,7 @@ local function single(core)
 	-- line words itself.
 	local listNo, listLine = core:match("^(%d+): (.+)$")
 	if listLine then
-		local words = hashLine(listLine) or modLine(listLine) or formed(listLine) or lookup(listLine)
+		local words = hashLines[listLine] or hashLine(listLine) or modLine(listLine) or formed(listLine) or lookup(listLine)
 		if words then
 			return listNo .. "：" .. words
 		end
