@@ -1064,6 +1064,11 @@ local function frame(frames)
 		check("an essence list's label", M.dist == "强效丰裕精华   ^8[物品稀有度提高 (15-18)%] （后缀）", M.dist)
 		M.dist = main:WrapString("^8[+(20-40) to maximum Life] (Prefix)", 16, 2000)[1]
 		check("a bracketed label without a name", M.dist == "^8[+(20-40) 生命上限] （前缀）", M.dist)
+		-- the pale court's checklist and its per-equipped label, whose tag fill is keyed now
+		M.dist = main:WrapString("1: 4% increased Skill Speed", 16, 2000)[1]
+		check("a checklist line", M.dist == "1：技能速度提高 4%", M.dist)
+		M.dist = main:WrapString("Per Equipped Item with a Speed modifier (0):", 16, 2000)[1]
+		check("the per-equipped label's tag fill", M.dist == "每装备一件带有速度修正的物品（0）：", M.dist)
 		-- the item DB's search box, which matched the English data only: a Chinese term must find
 		-- the item through the translated name
 		local db = build.itemsTab.controls.uniqueDB

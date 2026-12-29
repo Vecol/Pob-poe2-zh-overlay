@@ -849,6 +849,15 @@ local function single(core)
 			return "（" .. words .. "）"
 		end
 	end
+	-- The pale court's checklist ("1: 4% increased Skill Speed"): the numbering stays and the
+	-- line words itself.
+	local listNo, listLine = core:match("^(%d+): (.+)$")
+	if listLine then
+		local words = hashLine(listLine) or modLine(listLine) or formed(listLine) or lookup(listLine)
+		if words then
+			return listNo .. "：" .. words
+		end
+	end
 	-- A piece wholly in square brackets holds a mod line (the essence list's labels: "精华名
 	-- ^8[(15-18)% Increased Rarity of Items found] (Suffix)"), alone or with the affix type
 	-- behind; each part words itself, and the type must be in the tables.

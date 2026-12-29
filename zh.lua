@@ -5023,6 +5023,15 @@ return {
 	["Legacy of Amethyst"] = "紫晶药剂之遗产",
 	-- The runeforging choice that keeps the item's own base, against the 符文-forged bases.
 	["Regular Base"] = "原底材",
+	-- The pale court's per-equipped label names its tag ("Per Equipped Item with a Speed
+	-- modifier (0):", the tag first-letter-capitalized); the six the tables lack, per the
+	-- game's vocabulary.
+	["Ailment"] = "异常状态",
+	["Caster"] = "施法",
+	["Critical"] = "暴击",
+	["Energy shield"] = "能量护盾",
+	["Resistance"] = "抗性",
+	["Speed"] = "速度",
 	["Level: 1 Cold, 2 Fire, 3 Lightning"] = "等级：1 冰霜，2 火焰，3 闪电",
 	["Level: 1 Cold, 2 Lightning, 3 Fire"] = "等级：1 冰霜，2 闪电，3 火焰",
 	["Level: 1 Fire, 2 Cold, 3 Lightning"] = "等级：1 火焰，2 冰霜，3 闪电",
