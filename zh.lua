@@ -4598,4 +4598,22 @@ return {
 	["Any Loadout"] = "任意配装",
 	["Current Loadout"] = "当前配装",
 	["Unused Items"] = "未使用的物品",
+	-- The compare tab: the header of its calcs view names the mode of the calculation, a word PoB
+	-- hands to a local function; its items view lists every slot of both builds by PoB's own names,
+	-- the second and third weapon sets' among them, and the third ring; a jewel whose socket the
+	-- tree does not allocate says so in brackets behind its name.
+	["Calc Mode"] = "计算模式",
+	["Weapon 1 Swap"] = "武器 1（第 2 组）",
+	["Weapon 2 Swap"] = "武器 2（第 2 组）",
+	["Weapon 1 Set 3"] = "武器 1（第 3 组）",
+	["Weapon 2 Set 3"] = "武器 2（第 3 组）",
+	["Ring 3"] = "戒指 3",
+	["tree missing allocated node"] = "未在天赋树中配置该插槽",
+	-- The sidebar names the weapon set of the main skill behind its label ("Main Skill: Set 1", two
+	-- sets among them), and the items view of the compare tab names a flask's rows whole.
+	["Set %d"] = "武器组 %d",
+	["Sets %d, %d"] = "武器组 %d、%d",
+	["Life: %d (%ds)"] = "生命：%d（%d 秒）",
+	["Mana: %d (%ds)"] = "魔力：%d（%d 秒）",
+	["Charges: %d/%d"] = "充能：%d/%d",
 }

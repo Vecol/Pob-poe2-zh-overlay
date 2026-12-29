@@ -139,6 +139,15 @@ local ok, err = pcall(function()
 		-- the base and the affix of a magic item's name, which PoB's item bases let translate() put
 		-- together at run time (data.itemBases, which this probe does not load: the self-test checks it)
 		"Grand Life Flask", "of the Chemist",
+		-- the compare tab: a gem only one of the builds has, a gem both have with its level and
+		-- quality, the lines of an item shown in full, a modifier only one of the items has
+		"^xFF3030- Spark^7", "^x33FF77+ ^x8888FFSpark^7 20/0", "^x33FF77+ ^x8888FFCast on Critical^7 1", "^x8888FFSpark^7 20/0",
+		"^x33FF77+ +10 to Strength", "^x33FF77> Adds 5 to 10 Physical Damage to Attacks", "^xFF3030< +25% to Cold Resistance",
+		"^x33FF77+ 12% increased Attack Speed",
+		"^x7F7F7FArmour: ^x8888FF123", "^x7F7F7FPhys DPS: ^x8888FF12.3", "^x7F7F7FLife: ^x8888FF260 ^x7F7F7F(5.0s)", "^x7F7F7FCharges: ^x8888FF10/75",
+		"^8(empty)", "^xFF3030Corrupted", "^7Hypnotic Silk Robe", "^7Mace Strike (Weapon 1)", "Weapon 1 Swap:", "Calc Mode:", "Minion Skill Stat Set:",
+		-- the sidebar names the main skill's weapon set, and a flask's rows without their codes
+		"^7Main Skill: Set 1", "^7Main Skill: Sets 1, 2", "Life: 260 (5.0s)", "Mana: 700 (3.5s)", "Charges: 10/75", "Evasion: 1234", "Runic Ward: 88",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end

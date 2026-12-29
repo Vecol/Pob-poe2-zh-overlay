@@ -1,12 +1,15 @@
 -- Self-test companion for translate/LaunchZh.lua, loaded only with --selftest.
 --
 -- Starts the unmodified program once, checks that it resolves everything against src/, puts items
--- and gem groups into a build, asks for five screenshots (the items tab with the tooltips of an
+-- and gem groups into a build, asks for eleven screenshots (the items tab with the tooltips of an
 -- armour and a flask, the skills tab with the tooltips of a gem and of the meta gem that triggers
 -- the spell socketed with it, the calcs tab with the breakdown of that spell's trigger rate, the
--- configuration tab, the passive tree with a node's tooltip and the popup of one of its keywords)
--- and closes. Results go to selftest\selftest.txt next to this file, the screenshots as items.png,
--- skills.png, calcs.png, config.png and tree.png beside it.
+-- configuration tab, the passive tree with a node's tooltip and the popup of one of its keywords;
+-- then the compare tab, with this very build loaded as the one to compare against, the armour
+-- taken off the build itself and a gem added to one of its groups: each of its six views) and
+-- closes. Results go to selftest\selftest.txt
+-- next to this file, the screenshots as items.png, skills.png, calcs.png, config.png, tree.png and
+-- compare_<view>.png beside it.
 --
 -- Nothing in here may raise: the host shows a Lua error as a dialog and then waits for a click.
 -- Every check runs under pcall, a failure is a line in the report, and the program is closed at
@@ -14,13 +17,17 @@
 
 local M = { }
 
-local SHOT_FRAME = 240  -- the last of the five screenshots; the others are asked for 30 frames earlier each
-local EXIT_FRAME = 248
 -- The frame each view is switched to, three frames after the screenshot before it was taken and
 -- moved away: a screenshot asked for at frame N runs at the start of N+1 and is taken at the end
 -- of it, so switching in between would capture the next view instead.
 local VIEWS = { [93] = "items", [123] = "skills", [153] = "calcs", [183] = "config", [213] = "tree" }
-local SHOTS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "config", [240] = "tree" }
+local SHOTS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "config", [240] = "tree",
+	[270] = "compare_summary", [300] = "compare_skills", [330] = "compare_items",
+	[360] = "compare_calcs", [390] = "compare_config", [420] = "compare_tree" }
+-- The compare tab is not one of the build's tabs' views but a view mode of its own; its views are
+-- switched in the same rhythm, once the tree's screenshot has been taken.
+local COMPARE_VIEWS = { [243] = "SUMMARY", [273] = "SKILLS", [303] = "ITEMS", [333] = "CALCS", [363] = "CONFIG", [393] = "TREE" }
+local EXIT_FRAME = 428
 
 local report
 local selftestDir
@@ -478,6 +485,27 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("the notes of a modifier's tags are built from their names", M.notes == "条件：低血量，每 10 力量 +2，技能类型：近战", M.notes)
 	M.notes = main:WrapString("per Zqvx Name", 16, 4000)[1]
 	check("a note whose name the tables lack is left in English", M.notes == "per Zqvx Name", M.notes)
+	-- The compare tab marks a gem or an item's modifier that only one of two builds has; the mark
+	-- stays and what follows it is translated. A weapon's skill is named with its slot in brackets.
+	M.marked = main:WrapString("^x33FF77+ +10 to Strength", 16, 4000)[1]
+	check("a modifier only one of the compared items has keeps its mark and is Chinese", M.marked == "^x33FF77+ +10 力量", M.marked)
+	M.marked = main:WrapString("^xFF3030- Spark^7", 16, 4000)[1]
+	check("a gem only one of the compared builds has keeps its mark and is Chinese", M.marked == "^xFF3030- 电球^7", M.marked)
+	M.weaponSkill = main:WrapString("^7Mace Strike (Weapon 1)", 18, 4000)[1]
+	check("a weapon's skill is named with its slot in Chinese", M.weaponSkill == "^7锤打击（武器 1）", M.weaponSkill)
+	M.codedMark = main:WrapString("^x33FF77+ ^x8888FF+15 to maximum Life", 16, 4000)[1]
+	check("a marked modifier line, the mark before the line's own colour code, is Chinese", M.codedMark == "^x33FF77+ ^x8888FF+15 生命上限", M.codedMark)
+	-- The sidebar names the main skill's weapon set behind its label; the items view of the compare
+	-- tab writes a flask's rows as a label, a value and a duration, and the labels of an armour's
+	-- rows come from the game's tables with a narrow colon that the interface words wide.
+	M.set = main:WrapString("^7Main Skill: Set 1", 16, 4000)[1]
+	check("the weapon set of the main skill is named in Chinese", M.set == "^7主技能：武器组 1", M.set)
+	M.flask = main:WrapString("^x7F7F7FLife: ^x8888FF260 ^x7F7F7F(5.0s)", 16, 4000)[1]
+	check("a flask's row of the compare tab is Chinese and keeps its colours", M.flask == "^x7F7F7F生命：^x8888FF260^x7F7F7F（5.0 秒）", M.flask)
+	M.flask = main:WrapString("^x7F7F7FCharges: ^x8888FF10/75", 16, 4000)[1]
+	check("a flask's charges are worded as the game words them", M.flask == "^x7F7F7F充能：^x8888FF10/75", M.flask)
+	M.armour = main:WrapString("^x7F7F7FArmour: ^x8888FF123", 16, 4000)[1]
+	check("a label the game words with a narrow colon reads with the wide one", M.armour == "^x7F7F7F护甲：^x8888FF123", M.armour)
 	-- A line of the boss type tooltip, which PoB joins a number onto, and a word coloured inside one
 	M.boss = main:WrapString("\t64% of monster ^x33FF77Evasion", 16, 4000)[1]
 	check("a line of the boss type tooltip keeps its number and its colour", M.boss == "\t怪物^x33FF77闪避值的 64%", M.boss)
@@ -657,6 +685,32 @@ local function frame(frames)
 		end
 		viewer.searchParams = { }
 		check("the search of the tree matches a node's Chinese lines", found[1] == true and found[2] == true and found[3] == false, table.concat({ tostring(found[1]), tostring(found[2]), tostring(found[3]) }, " / "))
+	elseif COMPARE_VIEWS[frames] then
+		-- The compare tab, once the tree's screenshot has been taken: the build as it is, with its
+		-- three items and two gem groups, is loaded as the build to compare against; then the armour
+		-- is taken off the build itself and a gem is added to its second group, so that the views have
+		-- differences to show, among them a modifier and a gem that only one side has. Loading builds
+		-- the whole second build and runs its calculations in one go. The first metric of the power
+		-- report is chosen the way its drop-down does it, so that the report's list is in the summary
+		-- too; the items are shown in full, as the checkbox of the items view has it.
+		local build = main.modes.BUILD
+		local compareTab = build.compareTab
+		if frames == 243 then
+			local loaded = compareTab:ImportBuild(build:SaveDB("xml"), "自检对比构筑")
+			check("the build was loaded as the one to compare against", loaded == true, loaded)
+			build.itemsTab.slots["Body Armour"]:SetSelItemId(0)
+			build.itemsTab:PopulateSlots()
+			table.insert(M.triggered.gemList, { nameSpec = "Arc", level = 1, quality = 0, enabled = true, count = 1, enableGlobal1 = true, enableGlobal2 = true })
+			build.skillsTab:ProcessSocketGroup(M.triggered)
+			build.buildFlag = true
+			build.viewMode = "COMPARE"
+			local select = compareTab.controls.comparePowerStatSelect
+			select.selIndex = 2
+			select.selFunc(2, select.list[2])
+			compareTab.itemsExpandedMode = true
+			compareTab.controls.itemsExpandedCheck.state = true
+		end
+		compareTab.compareViewMode = COMPARE_VIEWS[frames]
 	end
 	if frames >= 30 then
 		-- Bottom right, away from the lists on the left: the screenshots are to show PoB's own labels.

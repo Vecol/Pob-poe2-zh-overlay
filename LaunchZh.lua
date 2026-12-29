@@ -644,6 +644,11 @@ end
 local function single(core)
 	local hit = lookup(core)
 	if hit then
+		if core:sub(-1) == ":" then
+			-- a label the game words with a narrow colon and a space behind it ("Armour:" = "护甲: ") reads
+			-- with the wide one the rest of the interface uses, and the space behind it is not wanted
+			hit = hit:gsub(":%s*$", "：")
+		end
 		return hit
 	end
 	local name, level, quality = core:match("^(.-) (%d+)/(%d+)$")
@@ -708,6 +713,24 @@ local function single(core)
 			return newName .. " " .. number .. behind
 		end
 		return number .. " " .. newName .. behind
+	end
+	-- The compare tab marks what only one of two builds has: "+ " or "- " before a gem's name, "+ ",
+	-- "> " or "< " before an item's modifier line ("^x33FF77+ +10 to Strength"). The mark stays, and
+	-- what follows it is translated as a line of its own.
+	local mark, rest = core:match("^([%+%-%<>] )(.+)$")
+	if mark then
+		local marked = single(rest) or modLine(rest)
+		if marked and marked ~= rest then
+			return mark .. marked
+		end
+	end
+	-- A skill's name with what PoB puts behind it in brackets, the slot the skill comes from
+	-- ("Mace Strike (Weapon 1)"): the name from the tables, the bracketed part as a line of its own.
+	local skill, context = core:match("^(.-) %(([^()]+)%)$")
+	local newSkill = skill and lookup(skill)
+	local newContext = context and (lookup(context) or formed(context))
+	if newSkill and newContext then
+		return newSkill .. "（" .. newContext .. "）"
 	end
 	return magic(core) or note(core)  -- the name of a magic item; the note of a modifier's tag ("per 10 Str", "25% of Life", "If Devotion >= 150")
 end
@@ -898,6 +921,16 @@ local function translate(text)
 		end
 		if not hit then
 			hit = parts(text)
+		end
+	end
+	if not hit then
+		-- The compare tab puts a mark before the modifier line of an item only one of two builds has,
+		-- and the mark stands before the line's own colour code: "^x33FF77+ ^x8888FF+15 to maximum
+		-- Life". The line behind the code is worded as a modifier line; the mark and the code stay.
+		local lead, mark, code, line = text:match("^(%^x%x%x%x%x%x%x)([%+%-%<>] )(%^x%x%x%x%x%x%x)(.+)$")
+		local words = line and (modLine(line) or single(line))
+		if words then
+			hit = lead .. mark .. code .. words
 		end
 	end
 	hit = hit or text
