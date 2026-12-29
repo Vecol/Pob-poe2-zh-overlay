@@ -202,32 +202,116 @@ def write_names(target):
     return len(names)
 
 
-def write_hash_lines(target):
-    """zh_hashlines.lua: the game's stat-description lines with their {0} placeholders replaced by
-    PoB's "#" (the affix drop-downs show every number as "#"), English line -> Chinese line."""
-    lines = { }
+PLACEHOLDER = re.compile(r"\{(\d+)(:[^{}]*)?\}")
+NUMBER = re.compile(r"[+\-]?\d[\d,]*\.?\d*")
+RANGE = re.compile(r"\((\+?-?\d+\.?\d*)\s*-\+?-?\d+\.?\d*\)")
 
-    def add(en, zh):
-        en = re.sub(r"\{\d+\}", "#", en)
-        zh = re.sub(r"\{\d+\}", "#", zh)
-        if en and zh and en != zh:
-            lines.setdefault(en, zh)
+
+def write_hash_lines(target, forms_target):
+    """zh_hashlines.lua: the game's stat-description lines with their {0} placeholders (and their
+    formats, "{0:+d}") replaced by PoB's "#" (the affix drop-downs show every number as "#"),
+    English line -> Chinese line.
+
+    zh_hashforms.lua: the same lines keyed by their skeleton — lower case, every number and every
+    "(a-b)" range "#", a "+" or "-" that leans on a "#" dropped — so a line drawn with real numbers
+    or ranges ("(12-16)% increased Spirit Reservation Efficiency") finds its wording. The value
+    puts the line's numbers back with "%1$d"-style markers, at the places and in the order the
+    Chinese words them; a marker "%2$+d" takes the sign from just before the number in the line
+    ("+(1-3) to Level of all Attack Skills"). The drop-down labels keep matching zh_hashlines
+    directly."""
+    lines, forms = { }, { }
+
+    def tokens_of(text):
+        """The placeholders and the plain numbers of a line, in the order they stand in it:
+        (start, end, kind, index, format), a kind of "ph" for a "{0}" placeholder and "num" for a
+        number."""
+        blank = PLACEHOLDER.sub(lambda m: "\x00" * len(m.group(0)), text)
+        found = [(m.start(), m.end(), "ph", int(m.group(1)), m.group(2) or "")
+                 for m in PLACEHOLDER.finditer(text)]
+        found += [(m.start(), m.end(), "num", None, "") for m in NUMBER.finditer(blank)]
+        found.sort(key=lambda t: t[0])
+        return found
+
+    def add(en, zh, advanced=False):
+        if advanced:
+            # the time-lost jewels' rows name the jewel pair they belong to in a bracket behind the
+            # line ("… tribute to Amanamu(Amanamu-Ulaman)", the Chinese the same, in full width);
+            # PoB's lines carry no such bracket
+            en = re.sub(r"\([A-Za-z][A-Za-z' -]*-[A-Za-z][A-Za-z' -]*\)$", "", en)
+            zh = re.sub(r"（[^（）]*-[^（）]*）", "", zh)
+        # the drop-down labels: PoB draws the whole number, format and all, as "#"
+        key = PLACEHOLDER.sub("#", en)
+        value = PLACEHOLDER.sub("#", zh)
+        if key and value and key != value:
+            lines.setdefault(key, value)
+        # the tooltip lines: real numbers and ranges, so a skeleton key with markers. A placeholder
+        # a skill's name stands in ("+{0} to Level of all {1} Skills") is skipped: the name is no
+        # number, and the gem-level lines get their own rule in LaunchZh.lua.
+        if re.search(r"\{\d+[^{}]*\} Skills", en):
+            return
+        en_toks, zh_toks = tokens_of(en), tokens_of(zh)
+        en_ph = {t[3]: k for k, t in enumerate(en_toks) if t[2] == "ph"}
+        zh_ph = {t[3] for t in zh_toks if t[2] == "ph"}
+        en_nums = [t for t in en_toks if t[2] == "num"]
+        zh_nums = [t for t in zh_toks if t[2] == "num"]
+        if not en_toks or en_ph.keys() != zh_ph or len(en_nums) != len(zh_nums):
+            return
+        pieces, pos = [ ], 0
+        for t in zh_toks:
+            start, end = t[0], t[1]
+            if t[2] == "ph":
+                # a "+d" or "-d" format carries the sign of the value, which the runtime takes from
+                # the sign before the line's number ("-(2-1) seconds to Cooldown"), so the
+                # Chinese's own sign is dropped
+                signed = "+" in t[4] or "-" in t[4]
+                mark = f"%{en_ph[t[3]] + 1}$+d" if signed else f"%{en_ph[t[3]] + 1}$d"
+                if signed and start > 0 and zh[start - 1] in "+-":
+                    start -= 1
+            else:
+                mark = f"%{en_toks.index(en_nums[zh_nums.index(t)]) + 1}$d"
+            pieces.append(zh[pos:start])
+            pieces.append(mark)
+            pos = end
+        pieces.append(zh[pos:])
+        key = RANGE.sub(lambda m: m.group(1), PLACEHOLDER.sub("#", en))
+        key = NUMBER.sub("#", key)
+        key = re.sub(r"[+\-]#", "#", key).lower().strip()
+        value = "".join(pieces)
+        if key and value and key != value:
+            forms.setdefault(key, value)
 
     rows = [ ]
     for table, _, _, english, chinese in read_tsv(env.ZH / "csd_pairs.tsv"):
-        if "{" in english and "{" in chinese and english.count("{") == chinese.count("{"):
-            rows.append((table == "stat_descriptions", english, chinese))
+        if english and chinese:
+            if "\\n" in english and "\\n" in chinese and english.count("\\n") == chinese.count("\\n"):
+                # rows that word several lines at once (the file keeps the break as a literal
+                # "\n"); PoB draws the lines one by one, so key each of them
+                enLines, zhLines = english.split("\\n"), chinese.split("\\n")
+            else:
+                enLines, zhLines = [english], [chinese]
+            if len(enLines) == len(zhLines):
+                for enLine, zhLine in zip(enLines, zhLines):
+                    rows.append((table == "stat_descriptions", enLine.strip(), zhLine.strip(), table))
+    advanced = "advanced_mod_stat_descriptions"
+    rows = [(preferred, en, zh, table == advanced) for preferred, en, zh, table in rows]
     for preferred in (True, False):  # the item-mod wording wins over the gem-skill variant
-        for preferredRow, english, chinese in rows:
+        for preferredRow, english, chinese, isAdvanced in rows:
             if preferredRow == preferred:
-                add(english, chinese)
+                add(english, chinese, isAdvanced)
     with open(target, "w", encoding="utf-8", newline="\n") as out:
         out.write("-- Generated by tools/build_zh.py from the game's stat descriptions: the lines as the affix\n"
                   "-- drop-downs draw them, with every number replaced by PoB's \"#\".\nreturn {\n")
         for en in sorted(lines):
             out.write(f"\t[{lua(en)}] = {lua(lines[en])},\n")
         out.write("}\n")
-    return len(lines)
+    with open(forms_target, "w", encoding="utf-8", newline="\n") as out:
+        out.write("-- Generated by tools/build_zh.py from the game's stat descriptions: the lines keyed by their\n"
+                  "-- skeleton (lower case, every number or range \"#\"), each value putting the line's numbers\n"
+                  "-- back with \"%1$d\"-style markers. LaunchZh.lua's hashLine() fills them.\nreturn {\n")
+        for en in sorted(forms):
+            out.write(f"\t[{lua(en)}] = {lua(forms[en])},\n")
+        out.write("}\n")
+    return len(lines), len(forms)
 
 
 def tree_options(root):
@@ -473,7 +557,10 @@ def main():
     target = env.ZH / "Data" / "zh_names.lua"
     print(f"  {write_names(target)} names -> {target}")
     target = env.ZH / "Data" / "zh_hashlines.lua"
-    print(f"  {write_hash_lines(target)} #-form mod lines -> {target}")
+    targetForms = env.ZH / "Data" / "zh_hashforms.lua"
+    lines, forms = write_hash_lines(target, targetForms)
+    print(f"  {lines} #-form mod lines -> {target}")
+    print(f"  {forms} skeleton mod lines -> {targetForms}")
     target = env.ZH / "Data" / "zh_passives.lua"
     written, skipped = write_passives(target, spec)
     print(f"  {written} passive skills with stats -> {target}" + (f", {skipped} left out because a stat of them has no id" if skipped else ""))

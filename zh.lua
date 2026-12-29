@@ -4775,4 +4775,62 @@ return {
 	["Medium-Small"] = "中小型",
 	["Medium-Large"] = "中大型",
 	["Massive"] = "巨型",
+	-- The names the gem-level rule of a jewel's mod looks up ("+(1-3) to Level of all Arc Skills"):
+	-- 灵魂水晶 is the game's own in its "Soul Crystal: {0}" client string, the other two come from
+	-- the game's skillgemsforuniquestat rows (驯服的伙伴, 召唤灵体), which the name columns lack.
+	["Soul Crystal: "] = "灵魂水晶：",
+	["Summon Spectre"] = "召唤灵体",
+	["Tamed Companion"] = "驯服的伙伴",
+	-- The time-lost jewel's keyword line; 史实 per the game's "1 Historic" client string.
+	["Historic"] = "史实",
+	-- PoB's data words this mace without the umlaut the game's rows carry (Mjölner = 沉默之雷, per
+	-- the game's words table); its base name comes from the name columns.
+	["Mjolner"] = "沉默之雷",
+	-- Mageblood's flask legacies ("Legacy of Basalt"), worded after the game's own "Legacy of
+	-- Mjölner" row (沉默之雷之遗产): the flask's whole name, then 之遗产.
+	["Legacy of Basalt"] = "石化药剂之遗产",
+	["Legacy of Bismuth"] = "灰岩药剂之遗产",
+	["Legacy of Diamond"] = "宝钻药剂之遗产",
+	["Legacy of Gold"] = "黄金药剂之遗产",
+	["Legacy of Granite"] = "坚岩药剂之遗产",
+	["Legacy of Jade"] = "翠玉药剂之遗产",
+	["Legacy of Quicksilver"] = "水银药剂之遗产",
+	["Legacy of Ruby"] = "红玉药剂之遗产",
+	["Legacy of Sapphire"] = "蓝玉药剂之遗产",
+	["Legacy of Silver"] = "真银药剂之遗产",
+	["Legacy of Stibnite"] = "迷雾药剂之遗产",
+	["Legacy of Sulphur"] = "硫磺药剂之遗产",
+	["Legacy of Topaz"] = "黄玉药剂之遗产",
+	-- Megalomaniac's notables; the game's rows carry a trailing space the drawn lines have not.
+	["Inherited Strength"] = "继承力量",
+	["Shuriken"] = "手里剑",
+	-- A line the game words with "have" where PoB's data says "count as having" (the game's own row
+	-- is "Enemies in your Presence have double Power" = 在场敌人的威力值翻倍).
+	["Enemies in your Presence count as having double Power"] = "在场敌人视为拥有双倍威力值",
+	["Projectiles from Spells Fork"] = "法术的投射物分叉",
+	-- Mods whose wording PoB breaks into two drawn lines where the game keeps one sentence; each
+	-- line is keyed so the drawn pair reads as one sentence.
+	["Spells you cast remove %d% of your maximum Life from a nearby"] = "你施放的法术会从附近的召唤生物身上移除 %1$d% 的生命上限",
+	["Leeching Life from your Hits causes Allies in your Presence to"] = "从你的击中偷取生命时，会使你在场的友军",
+	["also Leech the same amount of Life"] = "也偷取等量的生命",
+	["life as Physical Damage to enemies within 2 metres"] = "的物理伤害，作用于 2 米内的敌人",
+	["Attacks that consume Blood-Soaked deal %d to %d Added Physical"] = "消耗鲜血浸染的攻击附加 %1$d 到 %2$d 点物理伤害",
+	-- The flask's own rows word "Requires no charge to use" and stop; the second line is PoB's.
+	["Requires no charge to use"] = "使用时无需充能",
+	["Cannot be used more than once per second"] = "每秒最多使用一次",
+	-- The incubation tooltip of Serpent's Egg (the game's "Incubating a new Modifier" adds "on drop").
+	["Incubating a new Modifier on drop"] = "掉落时孵化新词缀",
+	-- The Fallen Formation's banner lines; 胆魄 per the game's Valour rows.
+	["%d to maximum Valour"] = "胆魄上限 %1$d",
+	["Banners always have maximum Valour"] = "战旗总是拥有最大胆魄",
+	["Has %d Augment Sockets"] = "有 %1$d 个增幅器插槽",
+	-- Dustbloom's Fragile Regrowth lines (脆弱重生 per the game's keyword rows); no game rows word
+	-- the mods themselves.
+	["Lose all Fragile Regrowth when Hit"] = "被击中时失去所有脆弱重生",
+	["0.5% of maximum Life Regenerated per second per Fragile Regrowth"] = "每层脆弱重生使每秒再生 0.5% 的最大生命",
+	["10% increased Mana Regeneration Rate per Fragile Regrowth"] = "每层脆弱重生使魔力再生率提高 10%",
+	-- Heart of the Well's defensive lines; the game's rows word the Energy Shield one only
+	-- (装备胸甲的护甲总增).
+	["(40-60)% increased Armour from Equipped Body Armour"] = "装备胸甲的护甲提高 (40-60)%",
+	["(40-60)% increased Evasion Rating from Equipped Body Armour"] = "装备胸甲的闪避值提高 (40-60)%",
 }

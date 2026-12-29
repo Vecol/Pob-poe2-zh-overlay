@@ -614,8 +614,13 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("an emotion name the tables lack is worded like its liquid", M.anoint == "轻蔑", M.anoint)
 	M.anoint = main:WrapString("Ferocity", 16, 4000)[1]
 	check("an emotion name the tables word differently follows its liquid", M.anoint == "凶残", M.anoint)
+	-- The anoint sentence is the game's own row (a Delirium-like effect), so the tables know it as
+	-- a whole; a sentence that only begins with a verb of the popup and is in no table stays
+	-- English, which is what keeps the verb rule from reaching further.
 	M.anoint = main:WrapString("Remove a random Ailment when you start Sprinting", 16, 4000)[1]
-	check("a sentence that only begins with a verb of the anoint popup stays English", M.anoint == "Remove a random Ailment when you start Sprinting", M.anoint)
+	check("a sentence the game's rows word is Chinese as a whole", M.anoint == "开始冲刺时，随机移除一个异常状态", M.anoint)
+	M.anoint = main:WrapString("Remove a random Ailment when you stop Sprinting", 16, 4000)[1]
+	check("a sentence that only begins with a verb of the anoint popup stays English", M.anoint == "Remove a random Ailment when you stop Sprinting", M.anoint)
 	-- Where a click puts the caret: the host answers in code points where an edit box's caret is a
 	-- byte position, which put the caret a character to the left in Chinese text. font.cursorIndex
 	-- walks the widths the atlas draws and answers in bytes; a click behind the text ends at the
@@ -953,7 +958,7 @@ local function frame(frames)
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)
 		M.dist = main:WrapString("Small Passive Skills in Radius also grant +(2-3)% to Chaos Resistance", 16, 2000)[1]
-		check("a time-lost jewel's radius line is composed in Chinese", M.dist == "范围内的小型天赋也会赋予混沌抗性 (2-3)%", M.dist)
+		check("a time-lost jewel's radius line is composed in Chinese", M.dist == "范围内的小型天赋也会赋予混沌抗性 +(2-3)%", M.dist)
 		-- The whole unique database, line by line: every text an item tooltip can draw (title,
 		-- base, mod lines, the source line) through translate(), and the lines that stay English
 		-- written to uniques_leftover.txt for the batch review.
