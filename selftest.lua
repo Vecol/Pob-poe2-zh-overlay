@@ -1058,6 +1058,30 @@ local function frame(frames)
 		check("a loreweave variant name", M.dist == "你和在场的友军的施法速度提高 (11-16)%", M.dist)
 		M.dist = main:WrapString("Regular Base", 16, 2000)[1]
 		check("the runeforging choice's regular-base name", M.dist == "原底材", M.dist)
+		-- the item DB's search box, which matched the English data only: a Chinese term must find
+		-- the item through the translated name
+		local db = build.itemsTab.controls.uniqueDB
+		local loreweave
+		for _, item in pairs(main.uniqueDB.list) do
+			if item.title == "Loreweave" then
+				loreweave = item
+				break
+			end
+		end
+		if loreweave then
+			local zhName = main:WrapString(loreweave.name, 16, 4000)[1]
+			db.controls.search.buf = "满"
+			db.controls.searchMode.selIndex = 2
+			local chinese = db:DoesItemMatchFilters(loreweave)
+			db.controls.search.buf = "Loreweave"
+			local english = db:DoesItemMatchFilters(loreweave)
+			db.controls.search.buf = ""
+			check("the item DB's search matches a Chinese term", chinese == true,
+				tostring(chinese) .. " drawn name=" .. tostring(zhName))
+			check("the item DB's search still matches English", english == true, tostring(english))
+		else
+			check("the item DB's search matches a Chinese term", false, "no Loreweave in the DB")
+		end
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)

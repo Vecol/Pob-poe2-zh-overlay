@@ -1274,6 +1274,44 @@ end
 
 -- The search box of the passive tree matches a node's English name and lines; a term is matched
 -- against their translations as well, so the tree can be searched in Chinese.
+moduleHooks["Classes/ItemDBControl"] = function(class)
+	if not class then
+		return
+	end
+	-- The item database's search box matches the English data only, so a Chinese term ("满" for
+	-- Loreweave) found nothing. After PoB's own filters pass an item, the term is matched against
+	-- the translated name and mod lines as well, the way the tree search matches a node's
+	-- translated name.
+	local upstreamMatch = class.DoesItemMatchFilters
+	function class:DoesItemMatchFilters(item)
+		if upstreamMatch(self, item) then
+			return true
+		end
+		local searchStr = self.controls.search.buf:lower():gsub("[%-%.%+%[%]%$%^%%%?%*]", "%%%0")
+		if not searchStr:match("%S") then
+			return false
+		end
+		local mode = self.controls.searchMode.selIndex
+		if mode == 1 or mode == 2 then
+			local err, match = PCall(string.matchOrPattern, translate(item.name):lower(), searchStr)
+			if not err and match then
+				return true
+			end
+		end
+		if mode == 1 or mode == 3 then
+			for _, list in ipairs({ item.enchantModLines, item.explicitModLines, item.implicitModLines, item.runeModLines }) do
+				for _, line in ipairs(list or { }) do
+					local err, match = PCall(string.matchOrPattern, translate(line.line):lower(), searchStr)
+					if not err and match then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+end
+
 moduleHooks["Classes/PassiveTreeView"] = function(class)
 	if not class then
 		return
