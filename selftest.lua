@@ -18,6 +18,37 @@
 
 local M = { }
 
+-- Posts one WM_CHAR to the render window with the code point, the way an input method's commit
+-- arrives; the host turns it into OnChar("?") and the overlay's window shim answers with the
+-- character. Needs the ffi library; returns whether it posted.
+local function postChar(codepoint)
+	local ok, hwnd = pcall(function()
+		local ffi = require("ffi")
+		ffi.cdef[[
+			void* FindWindowW(const uint16_t* cls, const uint16_t* title);
+			int GetWindowThreadProcessId(void* hwnd, uint32_t* pid);
+			uint32_t GetCurrentProcessId(void);
+			int PostMessageW(void* hwnd, unsigned int msg, unsigned long long wp, long long lp);
+		]]
+		local cls = ffi.new("uint16_t[7]")
+		for i = 1, 6 do
+			cls[i - 1] = ("GLFW30"):byte(i)
+		end
+		local win = ffi.C.FindWindowW(cls, nil)
+		if not win then
+			return nil
+		end
+		local pid = ffi.new("uint32_t[1]")
+		ffi.C.GetWindowThreadProcessId(win, pid)
+		if pid[0] ~= ffi.C.GetCurrentProcessId() then
+			return nil
+		end
+		ffi.C.PostMessageW(win, 0x0102, codepoint, 0)  -- WM_CHAR
+		return win
+	end)
+	return ok and hwnd ~= nil, hwnd
+end
+
 -- The frame each view is switched to, three frames after the screenshot before it was taken and
 -- moved away: a screenshot asked for at frame N runs at the start of N+1 and is taken at the end
 -- of it, so switching in between would capture the next view instead.
@@ -590,6 +621,31 @@ local function frame(frames)
 	if frames == 40 and main.mode ~= "BUILD" then
 		-- Takes effect in the next frame; this is what the build list's New button does.
 		main:SetMode("BUILD", false, "Unnamed build")
+	end
+	if frames == 64 then
+		-- A paste whose text holds Chinese: PoB's own paste replaces every byte of it with a "?"
+		-- (the edit control's text:gsub("[\128-\255]", "?")). The wrapper's PasteText, which the
+		-- paste goes through whenever the text holds such bytes, inserts it as it is.
+		local search = main.modes.BUILD.treeTab.controls.treeSearch
+		search:PasteText("火焰伤害")
+		check("a pasted Chinese text keeps its characters", search.buf == "火焰伤害", search.buf)
+		search.buf, search.caret, search.sel = "", 1, nil
+		-- The window shim, end to end: with the tree search focused, a real "?" is posted and then
+		-- a Chinese code point, like an input method's commit. The question mark must arrive as
+		-- itself (ASCII never enters the queue), and the code point must take the place of the "?"
+		-- that the host hands OnChar.
+		main:SelectControl(search)
+		local posted = postChar(0x3F)
+		check("the render window was found for posting", posted == true, posted)
+	elseif frames == 70 then
+		local search = main.modes.BUILD.treeTab.controls.treeSearch
+		check("a posted question mark stays a question mark", search.buf == "?", search.buf)
+		postChar(0x706B)  -- 火
+	elseif frames == 76 then
+		local search = main.modes.BUILD.treeTab.controls.treeSearch
+		check("a posted code point is typed instead of a question mark", search.buf == "?火", search.buf)
+		search.buf, search.caret, search.sel = "", 1, nil
+		main:SelectControl()
 	end
 	if frames == 60 then
 		-- One frame after a build was asked for at the earliest: the mode changes in between.

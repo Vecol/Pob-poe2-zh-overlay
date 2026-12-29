@@ -1077,6 +1077,38 @@ moduleHooks["Classes/PassiveTreeView"] = function(class)
 	end
 end
 
+moduleHooks["Classes/EditControl"] = function(class)
+	if not class then
+		return
+	end
+	-- PoB pastes with text:gsub("[\128-\255]", "?"), byte by byte: a Chinese text comes out as one
+	-- "?" per byte. A paste whose text holds such bytes is done here instead, without that
+	-- replacement; an ASCII paste keeps PoB's own path, its paste filter included.
+	local upstreamOnKeyDown = class.OnKeyDown
+	function class:PasteText(text)
+		if self.pasteFilter then
+			text = self.pasteFilter(text)
+		end
+		if self.sel and self.sel ~= self.caret then
+			self:ReplaceSel(text)
+		else
+			self:Insert(text)
+		end
+	end
+	class.OnKeyDown = function(self, key, doubleClick)
+		if self:IsShown() and self:IsEnabled()
+			and (key == "v" and IsKeyDown("CTRL")
+				or key == "RIGHTBUTTON" and self.Object:IsMouseOver() and not self.disableRightClickPaste) then
+			local text = Paste()
+			if text and text:find("[\128-\255]") then
+				self:PasteText(text)
+				return self
+			end
+		end
+		return upstreamOnKeyDown(self, key, doubleClick)
+	end
+end
+
 dofile(srcDir .. "/Launch.lua")
 
 ---------------------------------------------------------------------------
@@ -1093,6 +1125,14 @@ end
 SetMainObject(shim)
 
 local selftest = selfTest and dofile(overlayDir .. "/selftest.lua") or nil
+
+-- The state of the text-input shim in OnInit below: the code points the render window saw, oldest
+-- first; whether an input method is composing (its keys go to it, not to the focused control); and
+-- the subclassing callback itself, kept referenced for the whole run — if the collector freed it
+-- while the window still pointed at it, the next message would jump into freed memory.
+local charQueue = { }
+local composing = false
+local charWndProc = false
 
 local upstreamOnInit = shim.OnInit
 
@@ -1161,6 +1201,113 @@ function shim:OnInit()
 			end
 		end
 		return upstreamWrapString(self, text, height, width)
+	end
+	-- Text the user types: the host hands Lua's OnChar a literal "?" for every character whose code
+	-- point is not ASCII (ui_main.cpp looks such key codes up in its table of key names, and
+	-- NameForKey answers "?"), so an input method's commit arrives as one "?" per character. GLFW
+	-- gives the host the right code point, which is dropped at that bridge; the overlay cannot get
+	-- it back from Lua. So the render window is subclassed and WM_CHAR is read before GLFW's own
+	-- proc runs: each code point is queued here, and OnChar replaces a "?" with the next one of the
+	-- queue. A "?" really typed stays one (ASCII never enters the queue); mixing it into a Chinese
+	-- phrase can swap which of the two wins. While an input method composes, GLFW still hands PoB
+	-- the raw keys — the letters and the candidate keys — and those are dropped: they belong to the
+	-- input method, not to the focused control. Everything runs under pcall: without the ffi
+	-- library or the window, PoB behaves as before, with typed Chinese as broken as upstream.
+	charQueue = { }
+	local ok, err = pcall(function()
+		local ffi = require("ffi")
+		ffi.cdef[[
+			int EnumWindows(int (*callback)(void* hwnd, void* param), void* param);
+			int GetWindowThreadProcessId(void* hwnd, uint32_t* pid);
+			uint32_t GetCurrentProcessId(void);
+			int GetClassNameW(void* hwnd, uint16_t* buf, int max);
+			long long GetWindowLongPtrW(void* hwnd, int index);
+			long long SetWindowLongPtrW(void* hwnd, int index, long long value);
+			long long CallWindowProcW(void* prev, void* hwnd, unsigned int msg, unsigned long long wp, long long lp);
+			int PostMessageW(void* hwnd, unsigned int msg, unsigned long long wp, long long lp);
+		]]
+		local function utf8Encode(cp)
+			if cp < 0x800 then
+				return string.char(0xC0 + math.floor(cp / 64), 0x80 + cp % 64)
+			elseif cp < 0x10000 then
+				return string.char(0xE0 + math.floor(cp / 4096), 0x80 + math.floor(cp / 64) % 64, 0x80 + cp % 64)
+			end
+			return string.char(0xF0 + math.floor(cp / 262144), 0x80 + math.floor(cp / 4096) % 64, 0x80 + math.floor(cp / 64) % 64, 0x80 + cp % 64)
+		end
+		-- The render window: GLFW registers it under the class name "GLFW30" (its helper window and
+		-- the console have other names).
+		local hwnd
+		local function collectWindow(win, param)
+			local pid = ffi.new("uint32_t[1]")
+			ffi.C.GetWindowThreadProcessId(win, pid)
+			if pid[0] == ffi.C.GetCurrentProcessId() then
+				local cls = ffi.new("uint16_t[8]")
+				ffi.C.GetClassNameW(win, cls, 8)
+				local name = { }
+				for i = 0, 7 do
+					if cls[i] == 0 then
+						break
+					end
+					name[#name + 1] = string.char(cls[i])
+				end
+				if table.concat(name) == "GLFW30" then
+					hwnd = win
+					return 0  -- this stops the enumeration
+				end
+			end
+			return 1
+		end
+		local enumProc = ffi.cast("int (*)(void*, void*)", collectWindow)
+		ffi.C.EnumWindows(enumProc, nil)
+		enumProc:free()
+		if not hwnd then
+			error("the render window was not found")
+		end
+		local prevProc = ffi.C.GetWindowLongPtrW(hwnd, -4)  -- GWLP_WNDPROC
+		local high = false  -- the first half of a surrogate pair whose second half has not come
+		charWndProc = ffi.cast("long long (*)(void*, unsigned int, unsigned long long, long long)",
+			function(win, msg, wp, lp)
+				if msg == 0x0102 then  -- WM_CHAR
+					local cp = tonumber(wp)
+					if cp and cp >= 0x80 and cp < 0x110000 then
+						if high then
+							if cp >= 0xDC00 and cp < 0xE000 then
+								charQueue[#charQueue + 1] = utf8Encode(0x10000 + (high - 0xD800) * 0x400 + (cp - 0xDC00))
+							end
+							high = false
+						elseif cp >= 0xD800 and cp < 0xDC00 then
+							high = cp
+						else
+							charQueue[#charQueue + 1] = utf8Encode(cp)
+						end
+					else
+						high = false
+					end
+				elseif msg == 0x010D then  -- WM_IME_STARTCOMPOSITION
+					composing = true
+				elseif msg == 0x010E then  -- WM_IME_ENDCOMPOSITION
+					composing = false
+				end
+				return ffi.C.CallWindowProcW(ffi.cast("void*", prevProc), win, msg, wp, lp)
+			end)
+		ffi.C.SetWindowLongPtrW(hwnd, -4, ffi.cast("long long", charWndProc))
+		local upstreamOnChar = main.OnChar
+		function main:OnChar(key)
+			if key == "?" and #charQueue > 0 then
+				key = table.remove(charQueue, 1)
+			end
+			return upstreamOnChar(self, key)
+		end
+		local upstreamOnKeyDown = main.OnKeyDown
+		function main:OnKeyDown(key, doubleClick)
+			if composing and key and not key:find("BUTTON") then
+				return
+			end
+			return upstreamOnKeyDown(self, key, doubleClick)
+		end
+	end)
+	if not ok then
+		ConPrintf("Chinese text input: %s", err)
 	end
 	if selftest then
 		selftest.afterInit(selftestDir, srcDir, font, zh, names, translateTree, templateTime, templateError)
