@@ -217,6 +217,7 @@ local ok, err = pcall(function()
 		"Sort by Rarity of Items found",
 		"Standard", "Dawn of the Hunt", "Rise of the Abyssal", "Fate of the Vaal", "Runes of Aldur", "Conquerors of Wraeclast",  -- the league names of the item DB and the trade query
 		"(Highest) Stat Value", "Stat Value / Price", "(Lowest) Price", "(Highest) Weighted Sum",  -- the trade query's item sort entries
+		"Sort by Minion Physical Max Hit", "Sort by Minion Taken Phys dmg", "Sort by Minion Crit Chance", "Sort by Minion Move speed",  -- the generated Minion sort entries
 		-- a sentence that only begins with a verb of the anoint popup must stay English
 		"Remove a random Ailment when you start Sprinting",
 	}) do
