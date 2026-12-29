@@ -1040,6 +1040,12 @@ local function frame(frames)
 		-- whole-line key words him and the area
 		M.dist = main:WrapString("Source: Drops from The King in the Mists in Crux of Nothingness", 16, 2000)[1]
 		check("the mist king's source line", M.dist == "来源：掉落自迷雾之王（虚无之症）", M.dist)
+		-- the generated uniques' variant names: PoB camel-splits the mod's id, and the mod's own
+		-- line words it
+		M.dist = main:WrapString("Suffix Crit Chance For Jewel", 16, 2000)[1]
+		check("a generated unique's variant name words its mod", M.dist == "暴击率提高 (4-8)%", M.dist)
+		M.dist = main:WrapString("Prefix Attack Speed Percent If Rare Or Unique Enemy Nearby", 16, 2000)[1]
+		check("another generated unique's variant name", M.dist == "在场有稀有或传奇敌人时，攻击速度提高 (5-8)%", M.dist)
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)
