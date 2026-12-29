@@ -1052,6 +1052,12 @@ local function frame(frames)
 		check("the adorned's variant name", M.dist == "已培育（稀有珠宝效果）", M.dist)
 		M.dist = main:WrapString("Uncultivated", 16, 2000)[1]
 		check("the adorned's other variant name", M.dist == "未培育", M.dist)
+		-- Loreweave's variant names (the fourth id family the generated map missed at first) and
+		-- the runeforging choice that keeps the item's own base
+		M.dist = main:WrapString("Kulemak 13", 16, 2000)[1]
+		check("a loreweave variant name", M.dist == "你和在场的友军的施法速度提高 (11-16)%", M.dist)
+		M.dist = main:WrapString("Regular Base", 16, 2000)[1]
+		check("the runeforging choice's regular-base name", M.dist == "原底材", M.dist)
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)

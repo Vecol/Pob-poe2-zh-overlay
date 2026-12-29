@@ -388,6 +388,11 @@ def write_variant_names(target):
         lines = re.findall(r'"((?:[^"\\]|\\.)*)"', re.sub(r'\w+ = "(?:[^"\\]|\\.)*"', "", head))
         if lines:
             passage.setdefault(camel(tail), "/".join(lines))
+    for mod_id, body in re.findall(r'\["(UniqueLoreweave[A-Za-z0-9]+)"\] = \{(.*?)\},\n', text):
+        head = body.split("statOrder", 1)[0]
+        lines = re.findall(r'"((?:[^"\\]|\\.)*)"', re.sub(r'\w+ = "(?:[^"\\]|\\.)*"', "", head))
+        if lines:
+            passage.setdefault(camel(mod_id[len("UniqueLoreweave"):]), "/".join(lines))
     for mod_id, body in re.findall(r'\["(UniqueJewelRadius[A-Za-z0-9]+)"\] = \{(.*?)\},\n', text):
         body_block = body.split("nodeType", 1)
         if len(body_block) < 2:  # the generated list only takes the mods a node type words
