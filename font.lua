@@ -290,11 +290,18 @@ return function(atlasDir)
 		while true do
 			local e = text:find("\n", first, true)
 			local last = e and e - 1 or #text
+			local lineW = lineWidth(atlas, scale, text:sub(first, last), h, f)
+			-- as the host draws them: CENTER and RIGHT align within the virtual screen with x as
+			-- an offset; the _X variants align at x itself
 			local lineX = x
-			if align == "CENTER" or align == "CENTER_X" then
-				lineX = x - math.floor(lineWidth(atlas, scale, text:sub(first, last), h, f) / 2)
-			elseif align == "RIGHT" or align == "RIGHT_X" then
-				lineX = x - lineWidth(atlas, scale, text:sub(first, last), h, f)
+			if align == "CENTER" then
+				lineX = math.floor((GetScreenSize() - lineW) / 2 + x)
+			elseif align == "CENTER_X" then
+				lineX = x - math.floor(lineW / 2)
+			elseif align == "RIGHT" then
+				lineX = math.floor(GetScreenSize() - lineW - x)
+			elseif align == "RIGHT_X" then
+				lineX = x - lineW
 			end
 			local lineSet = drawText(atlas, scale, text, first, last, lineX, lineY, h, f)
 			set = lineSet or set
