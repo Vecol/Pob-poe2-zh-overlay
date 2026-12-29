@@ -849,6 +849,20 @@ local function single(core)
 			return "（" .. words .. "）"
 		end
 	end
+	-- A piece wholly in square brackets holds a mod line (the essence list's labels: "精华名
+	-- ^8[(15-18)% Increased Rarity of Items found] (Suffix)"), alone or with the affix type
+	-- behind; each part words itself, and the type must be in the tables.
+	local square, listType = core:match("^%[(.+)%] %((%a+)%)$")
+	if not square then
+		square = core:match("^%[(.+)%]$")
+	end
+	if square then
+		local words = hashLine(square) or lookup(square) or formed(square) or modLine(square)
+		local newType = listType and lookup(listType)
+		if words and (not listType or newType) then
+			return "[" .. words .. "]" .. (newType and " （" .. newType .. "）" or "")
+		end
+	end
 	-- A number in front of the name of what it counts, as the tooltips word it: the difference a
 	-- change makes ("+10 Strength", always signed) becomes 力量 +10, a quantity ("30 Spirit") 30 精魂.
 	-- What stands in brackets or a full stop behind the name stays behind it.

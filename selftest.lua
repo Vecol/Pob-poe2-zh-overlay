@@ -1058,6 +1058,12 @@ local function frame(frames)
 		check("a loreweave variant name", M.dist == "你和在场的友军的施法速度提高 (11-16)%", M.dist)
 		M.dist = main:WrapString("Regular Base", 16, 2000)[1]
 		check("the runeforging choice's regular-base name", M.dist == "原底材", M.dist)
+		-- the essence list's label: the affix name translates, the square-bracketed mod line and
+		-- the type word themselves
+		M.dist = main:WrapString("强效丰裕精华   ^8[(15-18)% Increased Rarity of Items found] (Suffix)", 16, 2000)[1]
+		check("an essence list's label", M.dist == "强效丰裕精华   ^8[物品稀有度提高 (15-18)%] （后缀）", M.dist)
+		M.dist = main:WrapString("^8[+(20-40) to maximum Life] (Prefix)", 16, 2000)[1]
+		check("a bracketed label without a name", M.dist == "^8[+(20-40) 生命上限] （前缀）", M.dist)
 		-- the item DB's search box, which matched the English data only: a Chinese term must find
 		-- the item through the translated name
 		local db = build.itemsTab.controls.uniqueDB
