@@ -4744,6 +4744,10 @@ return {
 	-- recolour puts the codes back on the translated names.
 	["Source: Drops from %s"] = "来源：掉落自%s",
 	["Source: Drops from %s in %s"] = "来源：掉落自%1$s（%2$s）",
+	-- The mist king's name itself holds " in ", and the %s captures are lazy, so the generic
+	-- frame splits him wrong ("The King" + "the Mists in Crux of Nothingness"); key the whole
+	-- line, whose own %s then takes the area (迷雾之王 per the name table, 虚无之症 keyed above).
+	["Source: Drops from The King in the Mists in %s"] = "来源：掉落自迷雾之王（%1$s）",
 	["The Burning Monolith"] = "燃石巨塔",
 	["Vaal Temple"] = "瓦尔密殿",
 	["Crux of Nothingness"] = "虚无之症",

@@ -1036,6 +1036,10 @@ local function frame(frames)
 		-- longer equals its input
 		M.dist = main:WrapString("Drops from Atziri's Vault in Vaal Temple", 16, 2000)[1]
 		check("the vault boss's name in a source line", M.dist == "掉落自阿兹里的宝库（瓦尔密殿）", M.dist)
+		-- the mist king's name itself holds " in ", which the lazy %s captures split wrong; the
+		-- whole-line key words him and the area
+		M.dist = main:WrapString("Source: Drops from The King in the Mists in Crux of Nothingness", 16, 2000)[1]
+		check("the mist king's source line", M.dist == "来源：掉落自迷雾之王（虚无之症）", M.dist)
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)
