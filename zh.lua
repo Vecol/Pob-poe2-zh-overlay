@@ -4644,4 +4644,10 @@ return {
 	-- Ferocity: an earlier name table words it 狂暴, a different thing — the game's anoint liquid
 	-- is 强效的液化凶残, so the emotion itself is 凶残.
 	["Ferocity"] = "凶残",
+	-- The item DB popup keeps some of its drop-downs in fields (leagueList, typeList, slotList),
+	-- which the scanner only sees when a table is passed to DropDropDownControl directly; the
+	-- melee categories follow the game's own crafting categories (单手近战 / 双手近战).
+	["One Handed Melee"] = "单手近战",
+	["Two Handed Melee"] = "双手近战",
+	["No league"] = "无赛季",
 }
