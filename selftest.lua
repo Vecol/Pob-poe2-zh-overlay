@@ -1007,6 +1007,9 @@ local function frame(frames)
 		check("the local life-per-enemy-hit label", M.dist == "每击中一名敌人获得 # 点生命", M.dist)
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line still words itself through the verb", M.dist == "获得低阶冰川亲和", M.dist)
+		-- the craft browser's tag list, PoB's own lower-case tag ids
+		M.dist = main:WrapString("Tags: physical_damage, damage, physical, attack", 16, 2000)[1]
+		check("the craft tooltip's tag list", M.dist == "标签：物理伤害，伤害，物理，攻击", M.dist)
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)
