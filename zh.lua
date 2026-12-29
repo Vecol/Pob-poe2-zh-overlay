@@ -5053,6 +5053,14 @@ return {
 	["Critical"] = "暴击",
 	["Energy shield"] = "能量护盾",
 	["Resistance"] = "抗性",
+	-- The side panel's requirement warnings (BuildDisplayStats): the frame and the fill of
+	-- the support-gems branch.
+	["You do not meet the Strength requirement of %s"] = "未满足力量需求：%1$s",
+	["You do not meet the Dexterity requirement of %s"] = "未满足敏捷需求：%1$s",
+	["You do not meet the Intelligence requirement of %s"] = "未满足智慧需求：%1$s",
+	["your total Strength support gems."] = "你的力量辅助宝石总和",
+	["your total Dexterity support gems."] = "你的敏捷辅助宝石总和",
+	["your total Intelligence support gems."] = "你的智慧辅助宝石总和",
 	["Speed"] = "速度",
 	["Level: 1 Cold, 2 Fire, 3 Lightning"] = "等级：1 冰霜，2 火焰，3 闪电",
 	["Level: 1 Cold, 2 Lightning, 3 Fire"] = "等级：1 冰霜，2 闪电，3 火焰",

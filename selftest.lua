@@ -1140,6 +1140,11 @@ local function frame(frames)
 		check("the party page's priority line", M.dist == "效果最高的光环优先生效，你的诅咒会优先于辅助者的诅咒", M.dist)
 		M.dist = main:WrapString("All of these effects can be found in the Calcs tab", 16, 2000)[1]
 		check("the party page's calcs line", M.dist == "所有这些效果都可在计算页查看", M.dist)
+		-- the side panel's requirement warnings (the gem's name fills from the name table)
+		M.dist = main:WrapString("You do not meet the Dexterity requirement of Falling Thunder", 16, 2000)[1]
+		check("a requirement warning", M.dist == "未满足敏捷需求：霹雳闪", M.dist)
+		M.dist = main:WrapString("You do not meet the Dexterity requirement of your total Dexterity support gems.", 16, 2000)[1]
+		check("the support-gems requirement warning", M.dist == "未满足敏捷需求：你的敏捷辅助宝石总和", M.dist)
 		else
 			check("the gem search matches a Chinese term", false, "no gem name box")
 		end
