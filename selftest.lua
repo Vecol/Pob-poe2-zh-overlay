@@ -1177,6 +1177,13 @@ local function frame(frames)
 		check("the weapon-set condition var", M.dist == "武器组 1", M.dist)
 		M.dist = main:WrapString("Affected By Herald", 16, 2000)[1]
 		check("the herald condition var", M.dist == "受到捷技能影响", M.dist)
+		-- the conversion rows' source labels
+		M.dist = main:WrapString("Skill Physical Damage Convert To Cold", 16, 2000)[1]
+		check("the convert-to source label", M.dist == "技能物理伤害转化为冰霜", M.dist)
+		M.dist = main:WrapString("Damage Gain As Chaos", 16, 2000)[1]
+		check("the gain-as source label", M.dist == "获得混沌伤害", M.dist)
+		M.dist = main:WrapString("Damage Gain Is Only Cold", 16, 2000)[1]
+		check("the gain-only source label", M.dist == "仅获得冰霜伤害", M.dist)
 		else
 			check("the gem search matches a Chinese term", false, "no gem name box")
 		end

@@ -5069,6 +5069,11 @@ return {
 	-- generic word for the herald category is 捷技能.
 	["Weapon Set %d"] = "武器组 %d",
 	["Affected By Herald"] = "受到捷技能影响",
+	-- The conversion rows' source labels (the camel-split mod names); the element fills are
+	-- the existing colour words, and the frames cover every element.
+	["Skill Physical Damage Convert To %s"] = "技能物理伤害转化为%1$s",
+	["Damage Gain As %s"] = "获得%1$s伤害",
+	["Damage Gain Is Only %s"] = "仅获得%1$s伤害",
 	["Speed"] = "速度",
 	-- The tree heat map's config tooltip (TreeTab, three drawn lines; the colours are the
 	-- nodePowerTheme words, red/blue/green).
