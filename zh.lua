@@ -4818,6 +4818,9 @@ return {
 	-- The flask's own rows word "Requires no charge to use" and stop; the second line is PoB's.
 	["Requires no charge to use"] = "使用时无需充能",
 	["Cannot be used more than once per second"] = "每秒最多使用一次",
+	-- The craft preview's compare header (the rune tooltip words it with the same line); 将使你获得
+	-- is the node-compare keys' wording.
+	["Adding this mod will give:"] = "添加此词缀将使你获得：",
 	-- The incubation tooltip of Serpent's Egg (the game's "Incubating a new Modifier" adds "on drop").
 	["Incubating a new Modifier on drop"] = "掉落时孵化新词缀",
 	-- The Fallen Formation's banner lines; 胆魄 per the game's Valour rows.

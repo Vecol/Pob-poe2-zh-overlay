@@ -991,6 +991,12 @@ local function frame(frames)
 		check("a #-label whose row words {} without an index", M.dist == "弓类技能伤害提高 #%", M.dist)
 		M.dist = main:WrapString("+# to Accuracy Rating", 16, 2000)[1]
 		check("a #-label carrying the affix's own sign", M.dist == "+# 命中值", M.dist)
+		-- the hybrid affix's label joins its two lines with a slash, and the craft preview's
+		-- compare header
+		M.dist = main:WrapString("#% increased Physical Damage/+# to Accuracy Rating", 16, 2000)[1]
+		check("a hybrid affix's label words both of its lines", M.dist == "物理伤害提高 #%/+# 命中值", M.dist)
+		M.dist = main:WrapString("Adding this mod will give: ", 16, 2000)[1]
+		check("the craft preview's compare header", M.dist == "添加此词缀将使你获得： ", M.dist)
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)

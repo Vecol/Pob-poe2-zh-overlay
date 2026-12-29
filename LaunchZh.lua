@@ -887,6 +887,17 @@ local function single(core)
 	if burstRange then
 		return "召唤生物死亡时爆炸，造成其生命上限 " .. burstRange .. "%"
 	end
+	-- A hybrid affix's label joins its two lines with a slash ("#% increased Physical
+	-- Damage/+# to Accuracy Rating"): each line words itself, and the slash stays. Both halves
+	-- must translate, so a text that merely holds a slash is left alone.
+	local slash = core:find("/", 1, true)
+	if slash then
+		local newL = single(core:sub(1, slash - 1))
+		local newR = single(core:sub(slash + 1))
+		if newL and newR then
+			return newL .. "/" .. newR
+		end
+	end
 	return magic(core) or note(core)  -- the name of a magic item; the note of a modifier's tag ("per 10 Str", "25% of Life", "If Devotion >= 150")
 end
 
