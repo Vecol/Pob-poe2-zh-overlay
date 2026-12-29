@@ -1046,6 +1046,12 @@ local function frame(frames)
 		check("a generated unique's variant name words its mod", M.dist == "暴击率提高 (4-8)%", M.dist)
 		M.dist = main:WrapString("Prefix Attack Speed Percent If Rare Or Unique Enemy Nearby", 16, 2000)[1]
 		check("another generated unique's variant name", M.dist == "在场有稀有或传奇敌人时，攻击速度提高 (5-8)%", M.dist)
+		-- the hand-written variants of PoB's own uniques (the drop-down of The Adorned, whose two
+		-- names PoB words itself)
+		M.dist = main:WrapString("Cultivated (Rare Jewel Effect)", 16, 2000)[1]
+		check("the adorned's variant name", M.dist == "已培育（稀有珠宝效果）", M.dist)
+		M.dist = main:WrapString("Uncultivated", 16, 2000)[1]
+		check("the adorned's other variant name", M.dist == "未培育", M.dist)
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)
