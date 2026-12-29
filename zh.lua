@@ -4655,4 +4655,10 @@ return {
 	-- and the lookup is case-sensitive.
 	["Rise of the Abyssal"] = "深渊崛起",
 	["Fate of the Vaal"] = "瓦尔的宿命",
+	-- The trade query's item sort drop-down keeps its entries in a field table (sortModes); the
+	-- wordings follow its own tooltip's translations (属性数值 / 价格 / 加权和).
+	["(Highest) Stat Value"] = "（最高）属性数值",
+	["Stat Value / Price"] = "属性数值/价格",
+	["(Lowest) Price"] = "（最低）价格",
+	["(Highest) Weighted Sum"] = "（最高）加权和",
 }

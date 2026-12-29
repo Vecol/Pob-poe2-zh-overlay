@@ -95,15 +95,15 @@ local VIEWS = { [93] = "items", [123] = "skills", [153] = "calcs", [183] = "conf
 local SHOTS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "config", [240] = "tree",
 	[270] = "compare_summary", [300] = "compare_skills", [330] = "compare_items",
 	[360] = "compare_calcs", [390] = "compare_config", [420] = "compare_tree", [426] = "anoint",
-	[434] = "search_caret", [438] = "search_sel", [442] = "search_midsel", [446] = "search_unfocused" }
+	[434] = "search_caret", [438] = "search_sel", [442] = "search_midsel", [446] = "search_unfocused",
+	[456] = "itemdb_sort", [461] = "itemdb_sort2" }
 -- The compare tab is not one of the build's tabs' views but a view mode of its own; its views are
 -- switched in the same rhythm, once the tree's screenshot has been taken. The anoint popup opens
 -- over the items tab once the compare tree's screenshot has been moved away. Then the tree search
--- is shown with two characters in it in four states: the caret behind the first character, a
--- selection over the second one, a selection whose end a double-click has put inside a character,
--- and without the focus, to catch what the reported orange character and the vanishing one look like.
+-- is shown with two characters in it in four states, and the item database's sort drop-down is
+-- opened over the items tab, to see what its entries still keep in English.
 local COMPARE_VIEWS = { [243] = "SUMMARY", [273] = "SKILLS", [303] = "ITEMS", [333] = "CALCS", [363] = "CONFIG", [393] = "TREE" }
-local EXIT_FRAME = 456
+local EXIT_FRAME = 470
 
 local report
 local selftestDir
@@ -923,6 +923,18 @@ local function frame(frames)
 			main:SelectControl()  -- and without the focus
 			setCursor(nil)
 		end
+	elseif frames == 454 then
+		-- The item database, over the items tab, with its sort drop-down opened: this is the list
+		-- the user reported English entries in. A second screenshot scrolls it to the bottom half.
+		local build = main.modes.BUILD
+		build.viewMode = "ITEMS"
+		build.itemsTab.selectedDB = "UNIQUE"
+		local sort = build.itemsTab.controls.uniqueDB.controls.sort
+		sort.dropped = true
+		sort.controls.scrollBar:SetOffset(22)
+	elseif frames == 459 then
+		local sort = main.modes.BUILD.itemsTab.controls.uniqueDB.controls.sort
+		sort.controls.scrollBar:SetOffset(45)
 	elseif frames >= 434 and frames <= 451 then
 		-- Watch the box: the last run had its text turn into "?火" during these frames — that one
 		-- was real keystrokes landing in the focused box while the run was going — and the report
