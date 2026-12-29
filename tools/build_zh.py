@@ -183,6 +183,13 @@ def write_names(target):
             english, chinese = plain(english), plain(chinese)  # some of the game's strings keep the English in brackets, "力量(Strength,Str):"
             if english and english != chinese:
                 columns[(table, column)].setdefault(english, chinese)
+        elif "\n" in english and "\n" in chinese and english.count("\n") == chinese.count("\n"):
+            # PoB stores multi-line text (flavours, tooltip paragraphs) as one entry per line and
+            # draws the lines separately; the game's rows break at the same points, so key each line.
+            for english, chinese in zip(english.split("\n"), chinese.split("\n")):
+                english, chinese = plain(english), plain(chinese)
+                if english and english != chinese:
+                    columns[(table, column)].setdefault(english, chinese)
     names = {}
     for column in NAME_COLUMNS:
         for english, chinese in columns.get(column, {}).items():

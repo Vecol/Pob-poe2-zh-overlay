@@ -4751,8 +4751,18 @@ return {
 	["The Trial of Chaos"] = "混沌试炼",
 	["No longer obtainable"] = "现已无法获得",
 	["Drops in Act 2"] = "掉落于第二章",
-	-- The source lines word two bosses without the article the name table carries ("The Arbiter
-	-- of Ash", "The Trialmaster"); the lookup is exact, so key the article-less forms too.
+	-- The two bosses the source lines word without the article the name table carries; the lookup
+	-- is exact, so key the article-less forms too.
 	["Arbiter of Ash"] = "灰烬仲裁官",
 	["Trialmaster"] = "试炼使者",
+	-- The power-charge limit mod: its game mod row never reached zh_mods (no template), and the
+	-- user's imported items word the range the game's way ((1-11)) while PoB's own data says
+	-- (-1-1); key both drawn forms. 暴击球 is the game's word for a power charge.
+	["+(1-11) to Maximum Power Charges"] = "暴击球数量上限 +(1-11)",
+	["+(-1-1) to Maximum Power Charges"] = "暴击球数量上限 +(-1-1)",
+	["+(1-1) to Maximum Power Charges"] = "暴击球数量上限 +(1-1)",
+	["+%d to Maximum Power Charges"] = "暴击球数量上限 +%d",
+	-- The user's imported items word this wand base as the current game does; PoB's own data (and
+	-- the extracted tables) still say Siphoning Wand.
+	["Ezomyte Wand"] = "艾兹麦法杖",
 }
