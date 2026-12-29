@@ -159,6 +159,7 @@ local ok, err = pcall(function()
 		"Emotions: ", "Distilled Ire", "Distilled Contempt", "Distilled Ferocity", "Distilled Melancholy", "Sort by Name", "Sort by Full DPS", "Sort by Stat",
 		"Contempt", "Ferocity", "Melancholy",  -- the bare emotion names of a node's anoints
 		"One Handed Melee", "Two Handed Melee", "No league",  -- the item DB's field-kept drop-downs
+		"Standard", "Dawn of the Hunt", "Rise of the Abyssal", "Fate of the Vaal", "Runes of Aldur", "Conquerors of Wraeclast",  -- the league names of the item DB and the trade query
 		-- a sentence that only begins with a verb of the anoint popup must stay English
 		"Remove a random Ailment when you start Sprinting",
 	}) do

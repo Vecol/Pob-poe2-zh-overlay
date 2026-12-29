@@ -4650,4 +4650,9 @@ return {
 	["One Handed Melee"] = "单手近战",
 	["Two Handed Melee"] = "双手近战",
 	["No league"] = "无赛季",
+	-- The league names come from the game's leaguenames table via zh_names, but that table words
+	-- two of them with capitals the item data does not use (Rise Of The Abyssal, Fate Of The Vaal),
+	-- and the lookup is case-sensitive.
+	["Rise of the Abyssal"] = "深渊崛起",
+	["Fate of the Vaal"] = "瓦尔的宿命",
 }
