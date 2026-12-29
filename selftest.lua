@@ -1133,6 +1133,13 @@ local function frame(frames)
 		check("the notes page's colour line", M.dist == "此编辑框也支持不同颜色。输入插入符（^）加十六进制代码或数字（0-9）即可设定颜色。", M.dist)
 		M.dist = main:WrapString("Below are some common color codes PoB uses:", 16, 2000)[1]
 		check("the notes page's colour-codes line", M.dist == "下面是 PoB 常用的一些颜色代码：", M.dist)
+		-- the party page's help lines
+		M.dist = main:WrapString("To import a build it must be exported with \"Export support\" enabled in the import/export tab", 16, 2000)[1]
+		check("the party page's import line", M.dist == "要导入构筑，需先在导入/导出页启用 \"Export support\" 后导出", M.dist)
+		M.dist = main:WrapString("Auras with the highest effect will take priority, your curses will take priority over a support's", 16, 2000)[1]
+		check("the party page's priority line", M.dist == "效果最高的光环优先生效，你的诅咒会优先于辅助者的诅咒", M.dist)
+		M.dist = main:WrapString("All of these effects can be found in the Calcs tab", 16, 2000)[1]
+		check("the party page's calcs line", M.dist == "所有这些效果都可在计算页查看", M.dist)
 		else
 			check("the gem search matches a Chinese term", false, "no gem name box")
 		end

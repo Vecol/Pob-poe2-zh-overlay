@@ -5036,6 +5036,11 @@ return {
 	["You can use Ctrl +/- (or Ctrl+Scroll) to zoom in and out and Ctrl+0 to reset."] = "可用 Ctrl +/-（或 Ctrl+滚轮）缩放，Ctrl+0 重置。",
 	["This field also supports different colors.  Using the caret symbol (^) followed by a Hex code or a number (0-9) will set the color."] = "此编辑框也支持不同颜色。输入插入符（^）加十六进制代码或数字（0-9）即可设定颜色。",
 	["Below are some common color codes PoB uses:"] = "下面是 PoB 常用的一些颜色代码：",
+	-- The party page's help lines (the quoted "Export support" names a button the current
+	-- import tab no longer has, so it is kept as-is).
+	["To import a build it must be exported with \"Export support\" enabled in the import/export tab"] = "要导入构筑，需先在导入/导出页启用 \"Export support\" 后导出",
+	["Auras with the highest effect will take priority, your curses will take priority over a support's"] = "效果最高的光环优先生效，你的诅咒会优先于辅助者的诅咒",
+	["All of these effects can be found in the Calcs tab"] = "所有这些效果都可在计算页查看",
 	-- The two lineage gems whose names PoB's export strips the accents from (the game's own
 	-- rows carry Mórrigan and Oisín); the values are the game rows'.
 	["Morrigan's Insight"] = "莫丽根的洞察",
