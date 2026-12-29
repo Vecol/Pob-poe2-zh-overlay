@@ -4735,4 +4735,19 @@ return {
 	-- The Runemastered body armours' implicit (two bases share it, so it is no distinction label);
 	-- its game mod row is outside the extracted domains, so zh_mods has no wording for it.
 	["Temporary Minion Skills have +(1-2) to Limit of Minions summoned"] = "临时召唤生物技能的召唤生物上限 +(1-2)",
+	-- The item DB's source lines ("Source: <value>", the value after 来源：): the boss and area
+	-- names come from monstervarieties via zh_names; the composites are worded 掉落自.
+	["Drops from %s"] = "掉落自%s",
+	["Drops from %s in %s"] = "掉落自%1$s（%2$s）",
+	["The Burning Monolith"] = "燃石巨塔",
+	["Vaal Temple"] = "瓦尔密殿",
+	["Crux of Nothingness"] = "虚无之症",
+	["Twisted Domain"] = "扭曲领域",
+	["The Trial of Chaos"] = "混沌试炼",
+	["No longer obtainable"] = "现已无法获得",
+	["Drops in Act 2"] = "掉落于第二章",
+	-- The source lines word two bosses without the article the name table carries ("The Arbiter
+	-- of Ash", "The Trialmaster"); the lookup is exact, so key the article-less forms too.
+	["Arbiter of Ash"] = "灰烬仲裁官",
+	["Trialmaster"] = "试炼使者",
 }

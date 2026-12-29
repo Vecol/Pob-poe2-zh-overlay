@@ -75,6 +75,7 @@ NAME_COLUMNS = (
     ("characters", "Name"), ("ascendancy", "Name"), ("gemtags", "Name"), ("activeskills", "DisplayName"),
     ("baseitemtypes", "Name"), ("passiveskills", "Name"), ("alternatepassiveskills", "Name"), ("mods", "Name"),
     ("blightcraftingitems", "NameShort"), ("leaguenames", "Name1"), ("leaguenames", "Name2"),
+    ("monstervarieties", "Name"), ("flavourtext", "Text"),
     ("grantedeffectlabels", "Label"),
     ("supportgemfamily", "Name"), ("clientstrings", "Text"), ("words", "Text2"),
 )
