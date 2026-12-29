@@ -96,7 +96,7 @@ local SHOTS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "con
 	[270] = "compare_summary", [300] = "compare_skills", [330] = "compare_items",
 	[360] = "compare_calcs", [390] = "compare_config", [420] = "compare_tree", [426] = "anoint",
 	[434] = "search_caret", [438] = "search_sel", [442] = "search_midsel", [446] = "search_unfocused",
-	[456] = "itemdb_sort", [461] = "itemdb_sort2", [466] = "craft" }
+	[456] = "itemdb_sort", [461] = "itemdb_sort2", [462] = "itemdb_type", [466] = "craft" }
 -- The compare tab is not one of the build's tabs' views but a view mode of its own; its views are
 -- switched in the same rhythm, once the tree's screenshot has been taken. The anoint popup opens
 -- over the items tab once the compare tree's screenshot has been moved away. Then the tree search
@@ -940,6 +940,34 @@ local function frame(frames)
 	elseif frames == 459 then
 		local sort = main.modes.BUILD.itemsTab.controls.uniqueDB.controls.sort
 		sort.controls.scrollBar:SetOffset(45)
+	elseif frames == 462 then
+		-- The unique DB's type drop-down, whose values are the item types the DB's items carry
+		-- (PoB's own class strings, filled in at run time by LoadLeaguesAndTypes): open it for the
+		-- screenshot, and write the whole list out (value | drawn), so the English entries of this
+		-- and the other databases' lists can be keyed off it. The rare DB's row names (PoB's own
+		-- crafted-comparison labels, "+2 Critical Quiver" and the like) are written out the same
+		-- way, as the drawn rows they make.
+		local build = main.modes.BUILD
+		build.viewMode = "ITEMS"
+		local db = build.itemsTab.controls.uniqueDB
+		db.controls.sort.dropped = false
+		local type = db.controls.type
+		type.dropped = true
+		local out = assert(io.open(selftestDir .. "/uniques_types.txt", "w"))
+		for _, value in ipairs(type.list) do
+			out:write(value, " | ", main:WrapString(value, 16, 4000)[1], "\n")
+		end
+		out:close()
+		out = assert(io.open(selftestDir .. "/rares_rows.txt", "w"))
+		for _, item in pairs(main.rareDB.list) do
+			out:write(item.name, " | ", main:WrapString(colorCodes.RARE .. item.name, 16, 4000)[1], "\n")
+		end
+		out:close()
+		-- two of the drawn rows, a tagged weapon and a defence combination, now word themselves
+		M.dist = main:WrapString(colorCodes.RARE .. "+2 Critical Quiver, Visceral Quiver", 16, 4000)[1]
+		check("a crafted comparison's tagged name is Chinese", M.dist == "^xFFFF77暴击箭袋 +2，贯心箭袋", M.dist)
+		M.dist = main:WrapString(colorCodes.RARE .. "Armour/Evasion Helmet, Runeforged Gladiatorial Helm", 16, 4000)[1]
+		check("a crafted comparison's defence name is Chinese", M.dist == "^xFFFF77护甲/闪避头盔，符文角斗士头盔", M.dist)
 	elseif frames == 464 then
 		-- The craft popup, whose labels the user reported overflowing, and the base drop-down's
 		-- distinguishing implicits, which go through the game's mod lines.
