@@ -4704,4 +4704,14 @@ return {
 	["Minion Block Chance"] = "召唤生物格挡几率",
 	["Minion Spell Block Chance"] = "召唤生物法术格挡几率",
 	["Minion Spell Suppression Chance"] = "召唤生物法术压制几率",
+	-- The craft popup's preview of a base with an anoint implicit: the unnamed item's header, the
+	-- allowed-prefix/suffix implicits (worded with the game's 前缀/后缀), and the tip under the
+	-- granted skill ("s" and no "s", two draws of one line).
+	["New Item"] = "新物品",
+	["+1 Prefix Modifier allowed"] = "允许的前缀词缀 +1",
+	["-1 Prefix Modifier allowed"] = "允许的前缀词缀 -1",
+	["+1 Suffix Modifier allowed"] = "允许的后缀词缀 +1",
+	["-1 Suffix Modifier allowed"] = "允许的后缀词缀 -1",
+	["Tip: Hold Shift to display a tooltip for the granted skill."] = "提示：按住 Shift 可查看所获技能的说明。",
+	["Tip: Hold Shift to display a tooltip for the granted skills."] = "提示：按住 Shift 可查看所获技能的说明。",
 }

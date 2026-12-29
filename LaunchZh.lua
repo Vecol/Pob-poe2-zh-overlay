@@ -749,6 +749,13 @@ local function single(core)
 	if newVerb then
 		return newVerb .. (verb == "Allocates" and " " or "") .. newName
 	end
+	-- An item's granted skill with the level range its variants span ("Level (1-20) Cast on
+	-- Elemental Ailment"): the skill's name from the tables, the range in a bracket behind it.
+	local range, granted = core:match("^Level %((%d+%-%d+)%) (.+)$")
+	local grantedName = granted and lookup(granted)
+	if grantedName then
+		return grantedName .. "（" .. range .. " 级）"
+	end
 	return magic(core) or note(core)  -- the name of a magic item; the note of a modifier's tag ("per 10 Str", "25% of Life", "If Devotion >= 150")
 end
 
