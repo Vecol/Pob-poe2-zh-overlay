@@ -33,6 +33,7 @@ return {
 	-- Side bar of a build
 	["Import/Export Build"] = "导入/导出",
 	["Notes"] = "备注",
+	["Add a note for this item slot"] = "为该物品插槽添加备注",
 	["Configuration"] = "配置",
 	["Tree"] = "天赋树",
 	["Skills"] = "技能",
