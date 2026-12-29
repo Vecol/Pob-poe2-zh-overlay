@@ -69,8 +69,9 @@ return function(atlasDir)
 		font.atlasCount = #atlases
 	end
 
-	-- The atlas baked for the em of this height, and how far it has to be scaled; other heights
-	-- take the nearest one.
+	-- The atlas baked for the em of this height; other heights take the nearest one and draw it
+	-- at its own size, unscaled: the host resamples DrawImage bilinearly, and even a 2% scale
+	-- visibly softens the glyphs, while the size difference from the intended em stays under 3%.
 	local function pick(h)
 		local em = CJK_EM * h
 		local best, bestDiff
@@ -80,7 +81,7 @@ return function(atlasDir)
 				best, bestDiff = atlas, diff
 			end
 		end
-		return best, em / best.em
+		return best, 1
 	end
 
 	local function glyphWidth(atlas, scale, cp, h)
