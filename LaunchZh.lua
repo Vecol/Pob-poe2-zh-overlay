@@ -1297,6 +1297,54 @@ end
 
 -- The search box of the passive tree matches a node's English name and lines; a term is matched
 -- against their translations as well, so the tree can be searched in Chinese.
+moduleHooks["Classes/NotableDBControl"] = function(class)
+	if not class then
+		return
+	end
+	-- The anoint popup's list matches the English node names and lines only. The search term is
+	-- matched against the translated name and lines as well: the non-search filters run first
+	-- with the box blanked (a node they reject stays rejected), then the term is matched against
+	-- the raw text and the translation both.
+	local upstreamMatch = class.DoesNotableMatchFilters
+	function class:DoesNotableMatchFilters(node)
+		local search = self.controls.search
+		if not search.buf:match("%S") then
+			return upstreamMatch(self, node)
+		end
+		local term, mode = search.buf, self.controls.searchMode.selIndex
+		search.buf = ""
+		local pass, result = pcall(upstreamMatch, self, node)
+		search.buf = term
+		if not pass or not result then
+			return false
+		end
+		local searchStr = term:lower():gsub("[%-%.%+%[%]%$%^%%%?%*]", "%%%0")
+		if mode == 1 or mode == 2 then
+			local err, match = PCall(string.matchOrPattern, node.dn:lower(), searchStr)
+			if not err and match then
+				return true
+			end
+			err, match = PCall(string.matchOrPattern, translate(node.dn):lower(), searchStr)
+			if not err and match then
+				return true
+			end
+		end
+		if mode == 1 or mode == 3 then
+			for _, line in ipairs(node.sd or { }) do
+				local err, match = PCall(string.matchOrPattern, line:lower(), searchStr)
+				if not err and match then
+					return true
+				end
+				err, match = PCall(string.matchOrPattern, translate(line):lower(), searchStr)
+				if not err and match then
+					return true
+				end
+			end
+		end
+		return false
+	end
+end
+
 moduleHooks["Classes/ItemDBControl"] = function(class)
 	if not class then
 		return
@@ -1307,16 +1355,24 @@ moduleHooks["Classes/ItemDBControl"] = function(class)
 	-- translated name.
 	local upstreamMatch = class.DoesItemMatchFilters
 	function class:DoesItemMatchFilters(item)
-		if upstreamMatch(self, item) then
-			return true
+		local search = self.controls.search
+		if not search.buf:match("%S") then
+			return upstreamMatch(self, item)
 		end
-		local searchStr = self.controls.search.buf:lower():gsub("[%-%.%+%[%]%$%^%%%?%*]", "%%%0")
-		if not searchStr:match("%S") then
+		local term, mode = search.buf, self.controls.searchMode.selIndex
+		search.buf = ""
+		local pass, result = pcall(upstreamMatch, self, item)
+		search.buf = term
+		if not pass or not result then
 			return false
 		end
-		local mode = self.controls.searchMode.selIndex
+		local searchStr = term:lower():gsub("[%-%.%+%[%]%$%^%%%?%*]", "%%%0")
 		if mode == 1 or mode == 2 then
-			local err, match = PCall(string.matchOrPattern, translate(item.name):lower(), searchStr)
+			local err, match = PCall(string.matchOrPattern, item.name:lower(), searchStr)
+			if not err and match then
+				return true
+			end
+			err, match = PCall(string.matchOrPattern, translate(item.name):lower(), searchStr)
 			if not err and match then
 				return true
 			end
@@ -1324,7 +1380,11 @@ moduleHooks["Classes/ItemDBControl"] = function(class)
 		if mode == 1 or mode == 3 then
 			for _, list in ipairs({ item.enchantModLines, item.explicitModLines, item.implicitModLines, item.runeModLines }) do
 				for _, line in ipairs(list or { }) do
-					local err, match = PCall(string.matchOrPattern, translate(line.line):lower(), searchStr)
+					local err, match = PCall(string.matchOrPattern, line.line:lower(), searchStr)
+					if not err and match then
+						return true
+					end
+					err, match = PCall(string.matchOrPattern, translate(line.line):lower(), searchStr)
 					if not err and match then
 						return true
 					end

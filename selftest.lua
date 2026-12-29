@@ -902,6 +902,33 @@ local function frame(frames)
 		build.itemsTab:SetDisplayItem(amulet)
 		build.viewMode = "ITEMS"
 		build.itemsTab:AnointDisplayItem(1)
+		-- the popup's list matches the translated notable names now (the notable DB exists only
+		-- while the popup does)
+		local popup = main.popups[1]
+		local anointDb = popup and popup.controls and popup.controls.notableDB
+		local notableNode
+		for _, node in pairs(anointDb.db or { }) do
+			if type(node) == "table" and node.recipe and node.recipe[1] and node.dn and node.dn:match("%a") and node.sd then
+				notableNode = node
+				break
+			end
+		end
+		if notableNode then
+			-- an anointable node, so the upstream filters pass it; the Chinese term is its own
+			-- drawn name (a substring of itself)
+			local drawnName = main:WrapString(notableNode.dn, 16, 4000)[1]
+			anointDb.controls.search.buf = drawnName
+			anointDb.controls.searchMode.selIndex = 2
+			local chinese = anointDb:DoesNotableMatchFilters(notableNode)
+			anointDb.controls.search.buf = notableNode.dn
+			local english = anointDb:DoesNotableMatchFilters(notableNode)
+			anointDb.controls.search.buf = ""
+			check("the anoint list's search matches a Chinese term", chinese == true,
+				tostring(chinese) .. " drawn=" .. tostring(drawnName))
+			check("the anoint list's search still matches English", english == true, tostring(english))
+		else
+			check("the anoint list's search matches a Chinese term", false, "no anointable notable found")
+		end
 	elseif frames == 432 then
 		-- The tree search with the reported state: two characters typed, the pointer over the box.
 		-- The anoint popup goes away first; it holds the input. SelectControl select-alls (upstream
