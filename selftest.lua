@@ -537,7 +537,7 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("a header with the slot's name put into it", M.header == "^7从" .. zh["Weapon 1"] .. "卸下此物品将使你获得：", M.header)
 	-- The title bar names the open build, and the box at the bottom left shows a message line by line.
 	M.title = main:WrapString("Current build:  Unnamed build", 16, 4000)[1]
-	check("the title bar names the build in Chinese", M.title == "当前构筑：" .. zh["Unnamed build"], M.title)
+	check("the title bar names the build in Chinese", M.title == "当前构筑：      " .. zh["Unnamed build"], M.title)
 	M.warning = main:WrapString("^xFF7700Warning: ^7Developer Mode active!", 16, 4000)[1]
 	check("the warning of the developer mode keeps its two colours", M.warning == "^xFF7700警告：^7开发者模式已激活！", M.warning)
 	M.replacing = main:WrapString("(replacing ^xFF8888Temporalis^7)", 16, 4000)[1]

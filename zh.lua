@@ -4517,7 +4517,7 @@ return {
 	-- DrawString(): the name of the open build in the title bar; the messages in the box at the
 	-- bottom left, line by line, as LaunchZh.lua translates a text line by line; what a list shows
 	-- when nothing matches it; the compare tab; the label under a graph of the breakdown.
-	["Current build:  %s"] = "当前构筑：%s",
+	["Current build:  %s"] = "当前构筑：      %s",
 	["Warning: Developer Mode active!"] = "警告：开发者模式已激活！",
 	["Developer Mode active"] = "开发者模式已激活",
 	["The program is currently running in developer"] = "程序当前运行于开发者",
