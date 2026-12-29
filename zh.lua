@@ -5031,6 +5031,10 @@ return {
 	["Prefix tag searches with a colon and exclude tags with a dash. e.g. :fire:lightning:-cold:area"] = "搜索标签时以冒号开头，用减号排除标签。例如 :fire:lightning:-cold:area",
 	["Runemastered"] = "符文师匠",
 	["Runefather's"] = "符文之父",
+	-- The two lineage gems whose names PoB's export strips the accents from (the game's own
+	-- rows carry Mórrigan and Oisín); the values are the game rows'.
+	["Morrigan's Insight"] = "莫丽根的洞察",
+	["Oisin's Oath"] = "奥辛之誓",
 	-- The pale court's per-equipped label names its tag ("Per Equipped Item with a Speed
 	-- modifier (0):", the tag first-letter-capitalized); the six the tables lack, per the
 	-- game's vocabulary.

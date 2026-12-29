@@ -1121,6 +1121,11 @@ local function frame(frames)
 			gemBox:Insert("矢")
 			check("the gem name box accepts typed Chinese", gemBox.buf == before .. "矢", tostring(gemBox.buf))
 			gemBox:SetText("")
+			-- the two lineage gems whose names PoB strips the accents from
+			M.dist = main:WrapString("Morrigan's Insight", 16, 2000)[1]
+			check("an accent-stripped gem name", M.dist == "莫丽根的洞察", M.dist)
+			M.dist = main:WrapString("Oisin's Oath", 16, 2000)[1]
+			check("the other accent-stripped gem name", M.dist == "奥辛之誓", M.dist)
 		else
 			check("the gem search matches a Chinese term", false, "no gem name box")
 		end
