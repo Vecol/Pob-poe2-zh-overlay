@@ -202,7 +202,7 @@ def write_names(target):
     return len(names)
 
 
-PLACEHOLDER = re.compile(r"\{(\d+)(:[^{}]*)?\}")
+PLACEHOLDER = re.compile(r"\{(\d*)(:[^{}]*)?\}")
 NUMBER = re.compile(r"[+\-]?\d[\d,]*\.?\d*")
 RANGE = re.compile(r"\((\+?-?\d+\.?\d*)\s*-\+?-?\d+\.?\d*\)")
 
@@ -224,10 +224,13 @@ def write_hash_lines(target, forms_target):
     def tokens_of(text):
         """The placeholders and the plain numbers of a line, in the order they stand in it:
         (start, end, kind, index, format), a kind of "ph" for a "{0}" placeholder and "num" for a
-        number."""
+        number. A placeholder without an index ("{}") pairs with the one at the same position on
+        the other side, so it gets the negative of its ordinal for an index."""
         blank = PLACEHOLDER.sub(lambda m: "\x00" * len(m.group(0)), text)
-        found = [(m.start(), m.end(), "ph", int(m.group(1)), m.group(2) or "")
-                 for m in PLACEHOLDER.finditer(text)]
+        found = [ ]
+        for ordinal, m in enumerate(PLACEHOLDER.finditer(text), 1):
+            index = int(m.group(1)) if m.group(1) else -ordinal
+            found.append((m.start(), m.end(), "ph", index, m.group(2) or ""))
         found += [(m.start(), m.end(), "num", None, "") for m in NUMBER.finditer(blank)]
         found.sort(key=lambda t: t[0])
         return found

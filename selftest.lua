@@ -96,7 +96,7 @@ local SHOTS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "con
 	[270] = "compare_summary", [300] = "compare_skills", [330] = "compare_items",
 	[360] = "compare_calcs", [390] = "compare_config", [420] = "compare_tree", [426] = "anoint",
 	[434] = "search_caret", [438] = "search_sel", [442] = "search_midsel", [446] = "search_unfocused",
-	[456] = "itemdb_sort", [461] = "itemdb_sort2", [462] = "itemdb_type", [466] = "craft" }
+	[456] = "itemdb_sort", [461] = "itemdb_sort2", [468] = "itemdb_type", [466] = "craft" }
 -- The compare tab is not one of the build's tabs' views but a view mode of its own; its views are
 -- switched in the same rhythm, once the tree's screenshot has been taken. The anoint popup opens
 -- over the items tab once the compare tree's screenshot has been moved away. Then the tree search
@@ -941,18 +941,14 @@ local function frame(frames)
 		local sort = main.modes.BUILD.itemsTab.controls.uniqueDB.controls.sort
 		sort.controls.scrollBar:SetOffset(45)
 	elseif frames == 462 then
-		-- The unique DB's type drop-down, whose values are the item types the DB's items carry
-		-- (PoB's own class strings, filled in at run time by LoadLeaguesAndTypes): open it for the
-		-- screenshot, and write the whole list out (value | drawn), so the English entries of this
-		-- and the other databases' lists can be keyed off it. The rare DB's row names (PoB's own
-		-- crafted-comparison labels, "+2 Critical Quiver" and the like) are written out the same
-		-- way, as the drawn rows they make.
+		-- The unique DB's type values and the rare DB's row names (PoB's own class strings and
+		-- crafted-comparison labels, filled in at run time), written out (value | drawn), so the
+		-- English entries of the item DB's lists can be keyed off it.
 		local build = main.modes.BUILD
 		build.viewMode = "ITEMS"
 		local db = build.itemsTab.controls.uniqueDB
 		db.controls.sort.dropped = false
 		local type = db.controls.type
-		type.dropped = true
 		local out = assert(io.open(selftestDir .. "/uniques_types.txt", "w"))
 		for _, value in ipairs(type.list) do
 			out:write(value, " | ", main:WrapString(value, 16, 4000)[1], "\n")
@@ -968,6 +964,13 @@ local function frame(frames)
 		check("a crafted comparison's tagged name is Chinese", M.dist == "^xFFFF77暴击箭袋 +2，贯心箭袋", M.dist)
 		M.dist = main:WrapString(colorCodes.RARE .. "Armour/Evasion Helmet, Runeforged Gladiatorial Helm", 16, 4000)[1]
 		check("a crafted comparison's defence name is Chinese", M.dist == "^xFFFF77护甲/闪避头盔，符文角斗士头盔", M.dist)
+	elseif frames == 468 then
+		-- The unique DB's type drop-down for its screenshot, over the items tab (the craft popup
+		-- of the frame before is closed first; the shot is kept at 471).
+		local build = main.modes.BUILD
+		build.viewMode = "ITEMS"
+		main:ClosePopup()
+		build.itemsTab.controls.uniqueDB.controls.type.dropped = true
 	elseif frames == 464 then
 		-- The craft popup, whose labels the user reported overflowing, and the base drop-down's
 		-- distinguishing implicits, which go through the game's mod lines.
@@ -982,6 +985,12 @@ local function frame(frames)
 		check("the two-stone ring's label keeps its name and its implicit", M.dist ~= "Two-Stone Ring (+(12-16)% to Fire and Cold Resistances)", M.dist)
 		M.dist = main:WrapString("Runeforged Sacrificial Regalia (+1 to Level of all Corrupted Skill Gems)", 16, 2000)[1]
 		check("a corrupted-gem-level distinction is Chinese", M.dist ~= "Runeforged Sacrificial Regalia (+1 to Level of all Corrupted Skill Gems)", M.dist)
+		-- the affix drop-down's #-labels, of a stat whose row words "{}" without an index and one
+		-- whose label carries the "+" of the affix line
+		M.dist = main:WrapString("#% increased Damage with Bow Skills", 16, 2000)[1]
+		check("a #-label whose row words {} without an index", M.dist == "弓类技能伤害提高 #%", M.dist)
+		M.dist = main:WrapString("+# to Accuracy Rating", 16, 2000)[1]
+		check("a #-label carrying the affix's own sign", M.dist == "+# 命中值", M.dist)
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)

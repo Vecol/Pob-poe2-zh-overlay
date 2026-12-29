@@ -693,7 +693,21 @@ local function hashLine(core)
 		end
 	end
 	-- the markers "%1$d" and "%2$+d" of the wording, each the number of the line it names; a
-	-- number the wording has no place for, or a place with no number, leaves the line alone
+	-- number the wording has no place for, or a place with no number, leaves the line alone.
+	-- A line with no numbers at all is a label PoB words with its numbers already "#": each "#"
+	-- takes a marker's place, and the sign before it is still there to be taken ("+# to Accuracy
+	-- Rating" words the game's "{0:+d} 命中值" as "+# 命中值").
+	if not tokens[1] then
+		local pos = 1
+		while true do
+			local hs, he = scan:find("#", pos)
+			if not hs then
+				break
+			end
+			tokens[#tokens + 1] = { text = "#", start = hs }
+			pos = he + 1
+		end
+	end
 	local out, mpos = { }, 1
 	while true do
 		local ms, me, idx, plus = value:find("%%(%d+)$(%+?)d", mpos)
