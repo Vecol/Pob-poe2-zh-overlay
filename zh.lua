@@ -4739,6 +4739,11 @@ return {
 	-- names come from monstervarieties via zh_names; the composites are worded 掉落自.
 	["Drops from %s"] = "掉落自%s",
 	["Drops from %s in %s"] = "掉落自%1$s（%2$s）",
+	-- The drawn source line starts with "Source: " and carries the colour codes FormatItemSource
+	-- put on the boss and area names, so the same composites are keyed with the label prefixed;
+	-- recolour puts the codes back on the translated names.
+	["Source: Drops from %s"] = "来源：掉落自%s",
+	["Source: Drops from %s in %s"] = "来源：掉落自%1$s（%2$s）",
 	["The Burning Monolith"] = "燃石巨塔",
 	["Vaal Temple"] = "瓦尔密殿",
 	["Crux of Nothingness"] = "虚无之症",
