@@ -4725,4 +4725,13 @@ return {
 	["Timeless"] = "永恒",
 	["Transcendent Arm"] = "非凡之臂",
 	["Transcendent Leg"] = "非凡之腿",
+	-- The base drop-down's distinguishing implicits that no game mod row words (the resistance and
+	-- gem-level ones translate through modLine): the craftable Montante's tag, the grasping mail's
+	-- ring-crafting property, and the forgehammer's socket count.
+	["Bejewelled"] = "镶珠",
+	["Can roll Ring Modifiers"] = "可出现戒指词缀",
+	["Has 3 Sockets"] = "有 3 个插槽",
+	-- The Runemastered body armours' implicit (two bases share it, so it is no distinction label);
+	-- its game mod row is outside the extracted domains, so zh_mods has no wording for it.
+	["Temporary Minion Skills have +(1-2) to Limit of Minions summoned"] = "临时召唤生物技能的召唤生物上限 +(1-2)",
 }

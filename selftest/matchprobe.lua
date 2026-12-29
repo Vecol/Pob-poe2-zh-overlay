@@ -219,7 +219,9 @@ local ok, err = pcall(function()
 		"(Highest) Stat Value", "Stat Value / Price", "(Lowest) Price", "(Highest) Weighted Sum",  -- the trade query's item sort entries
 		"Sort by Minion Physical Max Hit", "Sort by Minion Taken Phys dmg", "Sort by Minion Crit Chance", "Sort by Minion Move speed",  -- the generated Minion sort entries
 		"Body Armour: Armour/Evasion", "Body Armour: Armour/Evasion/Energy Shield", "Boots: Evasion/Energy Shield", "Jewel: Radius", "Jewel: Timeless",  -- the craft popup type entries
+		"Shrouded Mail (+(20-25)% to Cold Resistance)", "Two-Stone Ring (+(12-16)% to Fire and Cold Resistances)", "Ornate Buckler (Grants Skill: Parry)", "Montante (Bejewelled)", "Runeforged Grasping Mail (Can roll Ring Modifiers)", "Runeforged Kalguuran Forgehammer (Has 3 Sockets)", "Montante ((15-20)% increased Area of Effect for Attacks)", "Runeforged Sacrificial Regalia (+1 to Level of all Corrupted Skill Gems)",  -- the base drop-down distinction labels
 		"New Item", "-1 Prefix Modifier allowed", "+1 Suffix Modifier allowed", "Grants Skill: Level (1-20) Cast on Elemental Ailment", "Tip: Hold Shift to display a tooltip for the granted skill.",  -- the craft popup preview
+		"Temporary Minion Skills have +(1-2) to Limit of Minions summoned",  -- the runemastered body armour implicit
 		-- a sentence that only begins with a verb of the anoint popup must stay English
 		"Remove a random Ailment when you start Sprinting",
 	}) do
