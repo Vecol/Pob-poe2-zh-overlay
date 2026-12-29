@@ -5062,6 +5062,14 @@ return {
 	["your total Dexterity support gems."] = "你的敏捷辅助宝石总和",
 	["your total Intelligence support gems."] = "你的智慧辅助宝石总和",
 	["Speed"] = "速度",
+	-- The tree heat map's config tooltip (TreeTab, three drawn lines; the colours are the
+	-- nodePowerTheme words, red/blue/green).
+	["When enabled, an estimate of the offensive and defensive strength of"] = "启用后，将计算并以颜色直观显示每个未分配天赋的",
+	["each unallocated passive is calculated and displayed visually."] = "攻击与防御强度预估。",
+	["Offensive power shows as %s, defensive power as %s."] = "攻击强度显示为%1$s色，防御强度显示为%2$s色。",
+	["red"] = "红",
+	["blue"] = "蓝",
+	["green"] = "绿",
 	["Level: 1 Cold, 2 Fire, 3 Lightning"] = "等级：1 冰霜，2 火焰，3 闪电",
 	["Level: 1 Cold, 2 Lightning, 3 Fire"] = "等级：1 冰霜，2 闪电，3 火焰",
 	["Level: 1 Fire, 2 Cold, 3 Lightning"] = "等级：1 火焰，2 冰霜，3 闪电",

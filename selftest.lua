@@ -1140,6 +1140,13 @@ local function frame(frames)
 		check("the party page's priority line", M.dist == "效果最高的光环优先生效，你的诅咒会优先于辅助者的诅咒", M.dist)
 		M.dist = main:WrapString("All of these effects can be found in the Calcs tab", 16, 2000)[1]
 		check("the party page's calcs line", M.dist == "所有这些效果都可在计算页查看", M.dist)
+		-- the tree heat map's config tooltip (three lines, the colours from the theme)
+		M.dist = main:WrapString("When enabled, an estimate of the offensive and defensive strength of", 16, 2000)[1]
+		check("the heat map tooltip's first line", M.dist == "启用后，将计算并以颜色直观显示每个未分配天赋的", M.dist)
+		M.dist = main:WrapString("each unallocated passive is calculated and displayed visually.", 16, 2000)[1]
+		check("the heat map tooltip's second line", M.dist == "攻击与防御强度预估。", M.dist)
+		M.dist = main:WrapString("Offensive power shows as red, defensive power as blue.", 16, 2000)[1]
+		check("the heat map tooltip's colour line", M.dist == "攻击强度显示为红色，防御强度显示为蓝色。", M.dist)
 		-- the side panel's requirement warnings (the gem's name fills from the name table)
 		M.dist = main:WrapString("You do not meet the Dexterity requirement of Falling Thunder", 16, 2000)[1]
 		check("a requirement warning", M.dist == "未满足敏捷需求：霹雳闪", M.dist)
