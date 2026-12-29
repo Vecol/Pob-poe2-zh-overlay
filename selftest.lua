@@ -936,11 +936,19 @@ local function frame(frames)
 		local sort = main.modes.BUILD.itemsTab.controls.uniqueDB.controls.sort
 		sort.controls.scrollBar:SetOffset(45)
 	elseif frames == 464 then
-		-- The craft popup, whose labels the user reported overflowing.
+		-- The craft popup, whose labels the user reported overflowing, and the base drop-down's
+		-- distinguishing implicits, which go through the game's mod lines.
 		local build = main.modes.BUILD
 		build.viewMode = "ITEMS"
 		main:ClosePopup()
 		build.itemsTab:CraftItem()
+		M.dist = main:WrapString("Shrouded Mail (+(20-25)% to Cold Resistance)", 16, 2000)[1]
+		check("a base label's distinguishing implicit is worded through the game's mods", M.dist ~= "Shrouded Mail (+(20-25)% to Cold Resistance)", M.dist)
+
+		M.dist = main:WrapString("Two-Stone Ring (+(12-16)% to Fire and Cold Resistances)", 16, 2000)[1]
+		check("the two-stone ring's label keeps its name and its implicit", M.dist ~= "Two-Stone Ring (+(12-16)% to Fire and Cold Resistances)", M.dist)
+		M.dist = main:WrapString("Runeforged Sacrificial Regalia (+1 to Level of all Corrupted Skill Gems)", 16, 2000)[1]
+		check("a corrupted-gem-level distinction is Chinese", M.dist ~= "Runeforged Sacrificial Regalia (+1 to Level of all Corrupted Skill Gems)", M.dist)
 	elseif frames >= 434 and frames <= 451 then
 		-- Watch the box: the last run had its text turn into "?火" during these frames — that one
 		-- was real keystrokes landing in the focused box while the run was going — and the report

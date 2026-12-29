@@ -683,11 +683,11 @@ local function single(core)
 	if inner then
 		local closed = inner:sub(-1) == ")"
 		inner = closed and inner:sub(1, -2) or inner
-		words = lookup(inner) or formed(inner)
+		words = lookup(inner) or formed(inner) or modLine(inner)
 		local opens, closes = select(2, inner:gsub("%(", "")), select(2, inner:gsub("%)", ""))
 		if not words and closed and opens > closes then
 			inner = inner .. ")"
-			words = lookup(inner) or formed(inner)
+			words = lookup(inner) or formed(inner) or modLine(inner)
 		end
 		if words then
 			return "（" .. words .. "）"
@@ -725,10 +725,12 @@ local function single(core)
 		end
 	end
 	-- A skill's name with what PoB puts behind it in brackets, the slot the skill comes from
-	-- ("Mace Strike (Weapon 1)"): the name from the tables, the bracketed part as a line of its own.
-	local skill, context = core:match("^(.-) %(([^()]+)%)$")
+	-- ("Mace Strike (Weapon 1)"), and a base's name with its distinguishing implicit behind it
+	-- ("Shrouded Mail (+(20-25)% to Cold Resistance)" — the context may itself hold parens): the
+	-- name from the tables, the bracketed part as a line of its own.
+	local skill, context = core:match("^(.-) %((.*)%)$")
 	local newSkill = skill and lookup(skill)
-	local newContext = context and (lookup(context) or formed(context))
+	local newContext = context and (lookup(context) or formed(context) or modLine(context) or single(context))
 	if newSkill and newContext then
 		return newSkill .. "（" .. newContext .. "）"
 	end
