@@ -1079,6 +1079,10 @@ local function frame(frames)
 			check("the item DB's search matches a Chinese term", chinese == true,
 				tostring(chinese) .. " drawn name=" .. tostring(zhName))
 			check("the item DB's search still matches English", english == true, tostring(english))
+		-- the catalyst quality line, whose label is the game's alternate-quality name and whose
+		-- tail is PoB's own augmented tag
+		M.dist = main:WrapString("^x7F7F7FQuality (Mana Modifiers): ^x7F7F7F+20%^x7F7F7F (augmented)", 16, 2000)[1]
+		check("a catalyst quality line", M.dist == "^x7F7F7F品质（魔力词缀）：^x7F7F7F+20%^x7F7F7F （已强化）", M.dist)
 		else
 			check("the item DB's search matches a Chinese term", false, "no Loreweave in the DB")
 		end

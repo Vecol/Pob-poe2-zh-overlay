@@ -76,7 +76,7 @@ NAME_COLUMNS = (
     ("baseitemtypes", "Name"), ("passiveskills", "Name"), ("alternatepassiveskills", "Name"), ("mods", "Name"),
     ("blightcraftingitems", "NameShort"), ("leaguenames", "Name1"), ("leaguenames", "Name2"),
     ("monstervarieties", "Name"), ("flavourtext", "Text"), ("affinities", "Name"),
-    ("grantedeffectlabels", "Label"),
+    ("grantedeffectlabels", "Label"), ("alternatequalitytypes", "Description"),
     ("supportgemfamily", "Name"), ("clientstrings", "Text"), ("words", "Text2"),
 )
 MARKUP = re.compile(r"\[([^\]|]*)\|?([^\]]*)\]")  # the game shows [tag|text] as text and [tag] as tag

@@ -240,6 +240,10 @@ return {
 	["Type:"] = "类型：",
 	["Base:"] = "底材：",
 	["Quality:"] = "品质：",
+	-- PoB words the physical catalyst quality without the game's "Modifiers"
+	-- (alternatequalitytypes words the rest), and the augmented tag is PoB's own.
+	["Quality (Physical)"] = "品质（物理词缀）",
+	["augmented"] = "已强化",
 	["Sockets:"] = "插槽：",
 	["Socket #"] = "插槽 #",
 	["Level:"] = "等级：",
