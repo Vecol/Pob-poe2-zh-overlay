@@ -1031,6 +1031,11 @@ local function frame(frames)
 		end
 		check("a flavour the game rewrote is the game's text", ashrend and ashrend.text[1] == "橡树虽已枯萎，依旧永世屹立。",
 			ashrend and type(ashrend.text) == "table" and tostring(ashrend.text[1]) or tostring(ashrend and ashrend.text))
+		-- the source line whose boss name the name columns lack (the game words it in the chest
+		-- and quest rows); the audit passes such a line, because a partly translated line no
+		-- longer equals its input
+		M.dist = main:WrapString("Drops from Atziri's Vault in Vaal Temple", 16, 2000)[1]
+		check("the vault boss's name in a source line", M.dist == "掉落自阿兹里的宝库（瓦尔密殿）", M.dist)
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)

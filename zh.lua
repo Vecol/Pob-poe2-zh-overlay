@@ -4755,6 +4755,9 @@ return {
 	-- is exact, so key the article-less forms too.
 	["Arbiter of Ash"] = "灰烬仲裁官",
 	["Trialmaster"] = "试炼使者",
+	-- The vault boss of Atziri's Contempt's source line; the game words it in the chest, the
+	-- minimap and the quest rows (阿兹里的宝库), which the name columns do not carry.
+	["Atziri's Vault"] = "阿兹里的宝库",
 	-- The power-charge limit mod: its game mod row never reached zh_mods (no template), and the
 	-- user's imported items word the range the game's way ((1-11)) while PoB's own data says
 	-- (-1-1); key both drawn forms. 暴击球 is the game's word for a power charge.
