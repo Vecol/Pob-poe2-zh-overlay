@@ -173,6 +173,7 @@ return function(atlasDir)
 					local cp
 					cp, i = utf8Next(text, i)
 					w = w + glyphWidth(atlas, scale, cp, h)
+					w = math.ceil(w)  -- the drawing rounds its position up after every glyph, and this is to say the same thing it will draw
 				end
 				from = e + 1
 			else
@@ -235,6 +236,7 @@ return function(atlasDir)
 						w, next = hostDrawStringWidth(h, f, text:sub(from, last)), last + 1
 					end
 					run = run + w
+					run = math.ceil(run)  -- the drawing rounds its position up after every glyph; the click is to land on what it drew
 					if x <= run then
 						break
 					end
@@ -321,7 +323,7 @@ return function(atlasDir)
 				if b >= 128 then
 					local cp
 					cp, next = utf8Next(text, i)
-					w, kind = glyphWidth(atlas, scale, cp, h), "wide"
+					w, kind = math.ceil(glyphWidth(atlas, scale, cp, h)), "wide"  -- the drawing rounds its position up after every glyph, and the breaks are to agree with what it will draw
 				elseif b == 32 or b == 9 then
 					next = i + 1
 					while next <= n and (text:byte(next) == 32 or text:byte(next) == 9) do
