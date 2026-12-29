@@ -103,7 +103,7 @@ local SHOTS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "con
 -- is shown with two characters in it in four states, and the item database's sort drop-down is
 -- opened over the items tab, to see what its entries still keep in English.
 local COMPARE_VIEWS = { [243] = "SUMMARY", [273] = "SKILLS", [303] = "ITEMS", [333] = "CALCS", [363] = "CONFIG", [393] = "TREE" }
-local EXIT_FRAME = 476
+local EXIT_FRAME = 490
 
 local report
 local selftestDir
@@ -949,6 +949,53 @@ local function frame(frames)
 		check("the two-stone ring's label keeps its name and its implicit", M.dist ~= "Two-Stone Ring (+(12-16)% to Fire and Cold Resistances)", M.dist)
 		M.dist = main:WrapString("Runeforged Sacrificial Regalia (+1 to Level of all Corrupted Skill Gems)", 16, 2000)[1]
 		check("a corrupted-gem-level distinction is Chinese", M.dist ~= "Runeforged Sacrificial Regalia (+1 to Level of all Corrupted Skill Gems)", M.dist)
+	elseif frames == 470 then
+		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
+		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)
+		M.dist = main:WrapString("Small Passive Skills in Radius also grant +(2-3)% to Chaos Resistance", 16, 2000)[1]
+		check("a time-lost jewel's radius line is composed in Chinese", M.dist == "范围内的小型天赋也会赋予混沌抗性 (2-3)%", M.dist)
+		-- The whole unique database, line by line: every text an item tooltip can draw (title,
+		-- base, mod lines, the source line) through translate(), and the lines that stay English
+		-- written to uniques_leftover.txt for the batch review.
+		local ok, err = pcall(function()
+			local out = assert(io.open(selftestDir .. "/uniques_leftover.txt", "w"))
+			local items, lines, left = 0, 0, 0
+			for _, item in pairs(main.uniqueDB.list) do
+				items = items + 1
+				local texts = { }
+				if item.title then
+					texts[#texts + 1] = item.title
+				end
+				if item.baseName then
+					texts[#texts + 1] = item.baseName
+				end
+				for _, list in ipairs({ item.explicitModLines, item.implicitModLines, item.runeModLines, item.enchantModLines }) do
+					for _, ml in ipairs(list or { }) do
+						texts[#texts + 1] = ml.line
+					end
+				end
+				if item.source then
+					texts[#texts + 1] = "Source: " .. item.source
+				end
+				local checked = { }
+				for _, text in ipairs(texts) do
+					if text and text:match("%a%a") and not checked[text] then
+						checked[text] = true
+						lines = lines + 1
+						local drawn = main:WrapString(text, 16, 4000)[1]
+						if drawn == text then
+							left = left + 1
+							out:write((item.name or "?"), " | ", text, "\n")
+						end
+					end
+				end
+			end
+			out:close()
+			check("the unique DB audit", true, string.format("%d items, %d lines, %d left English", items, lines, left))
+		end)
+		if not ok then
+			check("the unique DB audit ran without an error", false, err)
+		end
 	elseif frames >= 434 and frames <= 451 then
 		-- Watch the box: the last run had its text turn into "?火" during these frames — that one
 		-- was real keystrokes landing in the focused box while the run was going — and the report

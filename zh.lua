@@ -4765,4 +4765,14 @@ return {
 	-- The user's imported items word this wand base as the current game does; PoB's own data (and
 	-- the extracted tables) still say Siphoning Wand.
 	["Ezomyte Wand"] = "艾兹麦法杖",
+	-- The time-lost jewels' composed lines: the affinity names come from the game's affinities
+	-- table (via zh_names), the mod after "grant" through modLine; the ring sizes for the
+	-- "only affects" line (Small/Medium/Large already keyed).
+	["Grants %s"] = "获得%1$s",
+	["Small Passive Skills in Radius also grant %s"] = "范围内的小型天赋也会赋予%1$s",
+	["Notable Passive Skills in Radius also grant %s"] = "范围内的核心天赋也会赋予%1$s",
+	["Only affects Passives in %s Ring"] = "仅影响%1$s环内的天赋",
+	["Medium-Small"] = "中小型",
+	["Medium-Large"] = "中大型",
+	["Massive"] = "巨型",
 }

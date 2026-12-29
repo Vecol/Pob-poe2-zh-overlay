@@ -489,8 +489,8 @@ local function formed(text)
 				else
 					inTurn, n = inTurn + 1, inTurn + 1
 				end
-				local one = captured[n] or ""
-				return lookup(one:match("^%s*(.-)%s*$")) or part(one) or one
+			local one = captured[n] or ""
+			return lookup(one:match("^%s*(.-)%s*$")) or part(one) or modLine(one) or one
 			end))
 		end
 	end
