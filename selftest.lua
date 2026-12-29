@@ -629,6 +629,24 @@ local function frame(frames)
 		local search = main.modes.BUILD.treeTab.controls.treeSearch
 		search:PasteText("火焰伤害")
 		check("a pasted Chinese text keeps its characters", search.buf == "火焰伤害", search.buf)
+		-- Backspace and delete on a Chinese character: upstream cuts ONE byte out of it, leaving
+		-- invalid UTF-8 in the buffer that the next read dies on. The wrapper removes whole
+		-- characters, and snaps a selection a double-click has put inside a character to its
+		-- boundaries before PoB deletes it. ASCII keeps PoB's own paths.
+		search.buf, search.caret, search.sel = "火焰", 7, nil
+		search:OnKeyDown("BACK")
+		check("backspacing a Chinese character removes the whole character", search.buf == "火" and search.caret == 4, search.buf .. " @" .. search.caret)
+		search:OnKeyDown("BACK")
+		check("backspacing the last Chinese character empties the box", search.buf == "" and search.caret == 1, search.buf .. " @" .. search.caret)
+		search.buf, search.caret, search.sel = "火焰", 1, nil
+		search:OnKeyDown("DELETE")
+		check("deleting forward removes the whole character", search.buf == "焰" and search.caret == 1, search.buf .. " @" .. search.caret)
+		search.buf, search.caret, search.sel = "火焰", 7, 2
+		search:OnKeyDown("BACK")
+		check("a selection reaching into a character is snapped before it is deleted", search.buf == "" and search.caret == 1, search.buf .. " @" .. search.caret)
+		search.buf, search.caret, search.sel = "ab", 3, nil
+		search:OnKeyDown("BACK")
+		check("backspacing ASCII keeps PoB's own path", search.buf == "a" and search.caret == 2, search.buf .. " @" .. search.caret)
 		search.buf, search.caret, search.sel = "", 1, nil
 		-- The window shim, end to end: with the tree search focused, a real "?" is posted and then
 		-- a Chinese code point, like an input method's commit. The question mark must arrive as

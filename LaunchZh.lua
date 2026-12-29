@@ -1081,10 +1081,28 @@ moduleHooks["Classes/EditControl"] = function(class)
 	if not class then
 		return
 	end
-	-- PoB pastes with text:gsub("[\128-\255]", "?"), byte by byte: a Chinese text comes out as one
-	-- "?" per byte. A paste whose text holds such bytes is done here instead, without that
-	-- replacement; an ASCII paste keeps PoB's own path, its paste filter included.
+	-- Two fixes for text with characters the byte-wise code does not know. PoB pastes with
+	-- text:gsub("[\128-\255]", "?"), byte by byte: a Chinese text comes out as one "?" per byte.
+	-- Its backspace and delete cut ONE byte out of a Chinese character, which leaves invalid UTF-8
+	-- in the buffer — the next read of the text walks into the truncated sequence and dies on it.
+	-- Pastes with such bytes and deletions of such characters are done here instead, and a
+	-- selection a double-click has put inside a character is snapped to its boundaries before PoB
+	-- deletes it. ASCII keeps PoB's own path everywhere.
+	local utf8 = require("lua-utf8")
 	local upstreamOnKeyDown = class.OnKeyDown
+	local function snapToCharacter(s, pos)
+		if pos <= 1 then
+			return 1
+		elseif pos > #s then
+			return #s + 1
+		end
+		local byte = s:byte(pos)
+		while byte and byte >= 0x80 and byte < 0xC0 and pos > 1 do
+			pos = pos - 1
+			byte = s:byte(pos)
+		end
+		return pos
+	end
 	function class:PasteText(text)
 		if self.pasteFilter then
 			text = self.pasteFilter(text)
@@ -1096,13 +1114,48 @@ moduleHooks["Classes/EditControl"] = function(class)
 		end
 	end
 	class.OnKeyDown = function(self, key, doubleClick)
-		if self:IsShown() and self:IsEnabled()
-			and (key == "v" and IsKeyDown("CTRL")
-				or key == "RIGHTBUTTON" and self.Object:IsMouseOver() and not self.disableRightClickPaste) then
-			local text = Paste()
-			if text and text:find("[\128-\255]") then
-				self:PasteText(text)
-				return self
+		if self:IsShown() and self:IsEnabled() then
+			if key == "v" and IsKeyDown("CTRL")
+				or key == "RIGHTBUTTON" and self.Object:IsMouseOver() and not self.disableRightClickPaste then
+				local text = Paste()
+				if text and text:find("[\128-\255]") then
+					self:PasteText(text)
+					return self
+				end
+			elseif key == "BACK" or key == "DELETE" then
+				if self.sel and self.sel ~= self.caret then
+					self.sel = snapToCharacter(self.buf, self.sel)
+					self.caret = snapToCharacter(self.buf, self.caret)
+					if self.sel == self.caret then
+						self.sel = nil  -- both ends of the selection were inside one character
+					end
+				end
+				if not (self.sel and self.sel ~= self.caret) then
+					local at = key == "BACK" and self.caret - 1 or self.caret
+					local byte = self.buf:byte(at)
+					if byte and byte >= 0x80 then
+						local from, to
+						if key == "BACK" then
+							from = utf8.next(self.buf, self.caret, -1) or 0
+							to = self.caret
+						else
+							from = self.caret
+							to = utf8.next(self.buf, self.caret, 1) or #self.buf + 1
+						end
+						self.buf = self.buf:sub(1, from - 1) .. self.buf:sub(to)
+						self.caret = from
+						self.sel = nil
+						self.blinkStart = GetTime()
+						if key == "BACK" then
+							self:ScrollCaretIntoView()
+						end
+						if self.changeFunc then
+							self.changeFunc(self.buf)
+						end
+						self:AddUndoState()
+						return self
+					end
+				end
 			end
 		end
 		return upstreamOnKeyDown(self, key, doubleClick)
