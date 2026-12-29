@@ -244,6 +244,10 @@ return {
 	-- (alternatequalitytypes words the rest), and the augmented tag is PoB's own.
 	["Quality (Physical)"] = "品质（物理词缀）",
 	["augmented"] = "已强化",
+	["(augmented)"] = "（已强化）",
+	-- the whole tail of the catalyst line: the number+name rule would read the signed
+	-- "+20%" as a difference and word it backwards
+	["%d% (augmented)"] = "%1$d% （已强化）",
 	["Sockets:"] = "插槽：",
 	["Socket #"] = "插槽 #",
 	["Level:"] = "等级：",
