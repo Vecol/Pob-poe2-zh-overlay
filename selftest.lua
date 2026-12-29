@@ -1122,6 +1122,9 @@ local function frame(frames)
 			check("the item DB's search matches a Chinese term", chinese == true,
 				tostring(chinese) .. " drawn name=" .. tostring(zhName))
 			check("the item DB's search still matches English", english == true, tostring(english))
+		-- the amulet class words itself as the game does (the early 护身符 override is gone)
+		M.dist = main:WrapString("Amulet", 16, 2000)[1]
+		check("the amulet class follows the game's name", M.dist == "项链", M.dist)
 		-- the catalyst quality line: the real format has only two colour codes, so "+20%
 		-- (augmented)" is one piece and the bracketed tag needs its own key
 		M.dist = main:WrapString("^x7F7F7FQuality (Cold Modifiers): ^x7F7F7F+20% (augmented)", 16, 2000)[1]
