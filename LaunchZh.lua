@@ -1088,6 +1088,28 @@ moduleHooks["Classes/PassiveTreeView"] = function(class)
 	end
 end
 
+moduleHooks["Classes/SkillsTab"] = function(class)
+	if not class then
+		return
+	end
+	-- The weapon-set checkboxes of a socket group sit 50px apart, sized to the English "Set 1:"
+	-- (~30px); the right-aligned Chinese labels ("武器组 2：", ~66px) lie right over the previous
+	-- box. Space them for the wider labels: the first box moves right so its own label fits, and
+	-- the other two follow 74px apart (box 20 + gap 5 + label 66 + margin 3). The detail panel is
+	-- 380px wide and the three boxes with their labels end at 321px, so they all stay inside it.
+	local upstreamInit = class.SkillsTab
+	function class:SkillsTab(build)
+		local result = upstreamInit(self, build)
+		local controls = self.controls
+		if controls.set1Enabled and controls.set2Enabled and controls.set3Enabled then
+			controls.set1Enabled:SetAnchor("TOPLEFT", self.anchorGroupDetail, "TOPLEFT", 113, 30)
+			controls.set2Enabled:SetAnchor("LEFT", controls.set1Enabled, "RIGHT", 74, 0)
+			controls.set3Enabled:SetAnchor("LEFT", controls.set2Enabled, "RIGHT", 74, 0)
+		end
+		return result
+	end
+end
+
 moduleHooks["Classes/EditControl"] = function(class)
 	if not class then
 		return

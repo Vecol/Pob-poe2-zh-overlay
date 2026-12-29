@@ -749,7 +749,14 @@ local function frame(frames)
 		M.tipView = "ITEMS"
 	elseif frames == 126 then
 		-- The skills tab is shown since frame 123: the tooltips of the gem and of the meta gem, built
-		-- the way the box of a gem's name builds them, are drawn over it until the screenshot.
+		-- the way the box of a gem's name builds them, are drawn over it until the screenshot. The
+		-- weapon-set checkboxes were re-anchored for the wider Chinese labels: 94px apart (the
+		-- right-aligned label "武器组 2：" is ~66px and must clear the 20px box before it).
+		local skills = main.modes.BUILD.skillsTab
+		local x1, y1 = skills.controls.set1Enabled:GetPos()
+		local x2, y2 = skills.controls.set2Enabled:GetPos()
+		local x3, y3 = skills.controls.set3Enabled:GetPos()
+		check("the weapon-set checkboxes are spaced for the Chinese labels", x2 - x1 == 94 and x3 - x2 == 94 and y1 == y2 and y2 == y3, x1 .. " " .. x2 .. " " .. x3 .. " @" .. y1)
 		local gemTooltip = LoadModule("Classes/GemTooltip")
 		M.tip = new("Tooltip"):Tooltip()
 		gemTooltip.AddGemTooltip(M.tip, main.modes.BUILD, M.group.gemList[1], { includeQualityRange = true })
