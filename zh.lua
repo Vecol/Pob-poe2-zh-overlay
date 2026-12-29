@@ -4714,4 +4714,15 @@ return {
 	["-1 Suffix Modifier allowed"] = "允许的后缀词缀 -1",
 	["Tip: Hold Shift to display a tooltip for the granted skill."] = "提示：按住 Shift 可查看所获技能的说明。",
 	["Tip: Hold Shift to display a tooltip for the granted skills."] = "提示：按住 Shift 可查看所获技能的说明。",
+	-- The craft popup's type drop-down lists hybrid-armour bases as "Class: subType", where the
+	-- subType names the defence combination with slashes (Radius already has its key elsewhere);
+	-- the jewel subtypes are Radius, Timeless and the two Transcendent ones (非凡, per the game's
+	-- flask names).
+	["Armour/Evasion"] = "护甲/闪避",
+	["Armour/Energy Shield"] = "护甲/能量护盾",
+	["Armour/Evasion/Energy Shield"] = "护甲/闪避/能量护盾",
+	["Evasion/Energy Shield"] = "闪避/能量护盾",
+	["Timeless"] = "永恒",
+	["Transcendent Arm"] = "非凡之臂",
+	["Transcendent Leg"] = "非凡之腿",
 }

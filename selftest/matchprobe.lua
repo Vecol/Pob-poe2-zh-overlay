@@ -218,6 +218,7 @@ local ok, err = pcall(function()
 		"Standard", "Dawn of the Hunt", "Rise of the Abyssal", "Fate of the Vaal", "Runes of Aldur", "Conquerors of Wraeclast",  -- the league names of the item DB and the trade query
 		"(Highest) Stat Value", "Stat Value / Price", "(Lowest) Price", "(Highest) Weighted Sum",  -- the trade query's item sort entries
 		"Sort by Minion Physical Max Hit", "Sort by Minion Taken Phys dmg", "Sort by Minion Crit Chance", "Sort by Minion Move speed",  -- the generated Minion sort entries
+		"Body Armour: Armour/Evasion", "Body Armour: Armour/Evasion/Energy Shield", "Boots: Evasion/Energy Shield", "Jewel: Radius", "Jewel: Timeless",  -- the craft popup type entries
 		"New Item", "-1 Prefix Modifier allowed", "+1 Suffix Modifier allowed", "Grants Skill: Level (1-20) Cast on Elemental Ailment", "Tip: Hold Shift to display a tooltip for the granted skill.",  -- the craft popup preview
 		-- a sentence that only begins with a verb of the anoint popup must stay English
 		"Remove a random Ailment when you start Sprinting",
