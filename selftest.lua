@@ -1147,6 +1147,15 @@ local function frame(frames)
 		check("the heat map tooltip's second line", M.dist == "攻击与防御强度预估。", M.dist)
 		M.dist = main:WrapString("Offensive power shows as red, defensive power as blue.", 16, 2000)[1]
 		check("the heat map tooltip's colour line", M.dist == "攻击强度显示为红色，防御强度显示为蓝色。", M.dist)
+		-- the pale buckler's infusion variants, in the data's own permutations
+		M.dist = main:WrapString("Max Res: 1 Fire, 3 Cold, 2 Lightning", 16, 2000)[1]
+		check("a max-res infusion variant", M.dist == "抗性上限：1 火焰，3 冰霜，2 闪电", M.dist)
+		M.dist = main:WrapString("Level: 1 Fire, 1 Cold, 2 Lightning", 16, 2000)[1]
+		check("a level infusion variant with repeated numbers", M.dist == "等级：1 火焰，1 冰霜，2 闪电", M.dist)
+		M.dist = main:WrapString("Life (Pre 0.4.0)", 16, 2000)[1]
+		check("a versioned variant name", M.dist == "生命（0.4.0 之前）", M.dist)
+		M.dist = main:WrapString("Magnitude of Damaging Ailments", 16, 2000)[1]
+		check("the ailments magnitude variant", M.dist == "伤害性异常状态的强度", M.dist)
 		-- the side panel's requirement warnings (the gem's name fills from the name table)
 		M.dist = main:WrapString("You do not meet the Dexterity requirement of Falling Thunder", 16, 2000)[1]
 		check("a requirement warning", M.dist == "未满足敏捷需求：霹雳闪", M.dist)

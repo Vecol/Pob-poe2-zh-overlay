@@ -4249,7 +4249,6 @@ return {
 	["Expected format is 0x000000. The default value is %s."] = "格式为 0x000000。默认值为 %s。",
 	["Warning:"] = "警告：",
 	["\"%s\" not supported.  Select a specific stat from the dropdown."] = "不支持“%s”。请从下拉列表中选择一项具体的属性。",
-	["Level: %d to %d"] = "等级：%d - %d",
 	["Allocating %s changes nothing."] = "点取%s不会有任何变化。",
 	["Couldn't rename '%s' to '%s': %s"] = "无法将“%s”重命名为“%s”：%s",
 	["For reference, a level 70 monster has %d base life, and a level 80 monster has %d."] = "作为参考，70 级怪物的基础生命为 %d，80 级怪物为 %d。",
@@ -5069,13 +5068,30 @@ return {
 	["Offensive power shows as %s, defensive power as %s."] = "攻击强度显示为%1$s色，防御强度显示为%2$s色。",
 	["red"] = "红",
 	["blue"] = "蓝",
-	["green"] = "绿",
+	-- The pale buckler's infusion variants, exactly as the data words them (the numbers can
+	-- repeat).
+	["Max Res: 1 Fire, 2 Cold, 3 Lightning"] = "抗性上限：1 火焰，2 冰霜，3 闪电",
+	["Max Res: 1 Fire, 3 Cold, 2 Lightning"] = "抗性上限：1 火焰，3 冰霜，2 闪电",
+	["Max Res: 2 Fire, 1 Cold, 3 Lightning"] = "抗性上限：2 火焰，1 冰霜，3 闪电",
+	["Max Res: 2 Fire, 3 Cold, 1 Lightning"] = "抗性上限：2 火焰，3 冰霜，1 闪电",
+	["Max Res: 3 Fire, 1 Cold, 2 Lightning"] = "抗性上限：3 火焰，1 冰霜，2 闪电",
+	["Max Res: 3 Fire, 2 Cold, 1 Lightning"] = "抗性上限：3 火焰，2 冰霜，1 闪电",
+	["Level: 2 Cold, 1 Fire, 3 Lightning"] = "等级：2 冰霜，1 火焰，3 闪电",
+	["Level: 3 Cold, 1 Fire, 2 Lightning"] = "等级：3 冰霜，1 火焰，2 闪电",
 	["Level: 1 Cold, 2 Fire, 3 Lightning"] = "等级：1 冰霜，2 火焰，3 闪电",
-	["Level: 1 Cold, 2 Lightning, 3 Fire"] = "等级：1 冰霜，2 闪电，3 火焰",
-	["Level: 1 Fire, 2 Cold, 3 Lightning"] = "等级：1 火焰，2 冰霜，3 闪电",
-	["Level: 1 Fire, 2 Lightning, 3 Cold"] = "等级：1 火焰，2 闪电，3 冰霜",
-	["Level: 1 Lightning, 2 Cold, 3 Fire"] = "等级：1 闪电，2 冰霜，3 火焰",
-	["Level: 1 Lightning, 2 Fire, 3 Cold"] = "等级：1 闪电，2 火焰，3 冰霜",
+	["Level: 3 Cold, 2 Fire, 1 Lightning"] = "等级：3 冰霜，2 火焰，1 闪电",
+	["Level: 1 Cold, 3 Fire, 2 Lightning"] = "等级：1 冰霜，3 火焰，2 闪电",
+	["Level: 2 Cold, 3 Fire, 1 Lightning"] = "等级：2 冰霜，3 火焰，1 闪电",
+	["Level: 2 Fire, 1 Cold, 1 Lightning"] = "等级：2 火焰，1 冰霜，1 闪电",
+	["Level: 1 Fire, 2 Cold, 1 Lightning"] = "等级：1 火焰，2 冰霜，1 闪电",
+	["Level: 1 Fire, 1 Cold, 2 Lightning"] = "等级：1 火焰，1 冰霜，2 闪电",
+	-- The pale buckler's infusion variants, exactly as the data words them (the numbers can
+	-- repeat).
+	-- The pale buckler's infusion variants, exactly as the data words them (the numbers can
+	-- repeat).
+	-- The pale buckler's infusion variants, exactly as the data words them (the numbers can
+	-- repeat).
+	["green"] = "绿",
 	["Life (Pre 0.2.0)"] = "生命（0.2.0 之前）",
 	["Life (Pre 0.4.0)"] = "生命（0.4.0 之前）",
 	["Life Regeneration (Pre 0.2.0)"] = "生命再生（0.2.0 之前）",
@@ -5086,12 +5102,6 @@ return {
 	["Mana (Pre 0.2.0)"] = "魔力（0.2.0 之前）",
 	["Mana (Pre 0.4.0)"] = "魔力（0.4.0 之前）",
 	["Massive Ring"] = "巨型环",
-	["Max Res: 1 Cold, 2 Fire, 3 Lightning"] = "抗性上限：1 冰霜，2 火焰，3 闪电",
-	["Max Res: 1 Cold, 2 Lightning, 3 Fire"] = "抗性上限：1 冰霜，2 闪电，3 火焰",
-	["Max Res: 1 Fire, 2 Cold, 3 Lightning"] = "抗性上限：1 火焰，2 冰霜，3 闪电",
-	["Max Res: 1 Fire, 2 Lightning, 3 Cold"] = "抗性上限：1 火焰，2 闪电，3 冰霜",
-	["Max Res: 1 Lightning, 2 Cold, 3 Fire"] = "抗性上限：1 闪电，2 冰霜，3 火焰",
-	["Max Res: 1 Lightning, 2 Fire, 3 Cold"] = "抗性上限：1 闪电，2 火焰，3 冰霜",
 	["Maximum Elemental Infusions"] = "最大元素灌注",
 	["Maximum Puppet Master Stacks"] = "傀儡大师最大层数",
 	["Medium Ring"] = "中型环",
