@@ -732,6 +732,23 @@ local function single(core)
 	if newSkill and newContext then
 		return newSkill .. "（" .. newContext .. "）"
 	end
+	-- The anoint popup names the node it acts on ("Anoint <node>", "Remove <node>"), and the
+	-- enchantment an anointed amulet carries is "Allocates <node>", the game's 配置 <node>. The
+	-- name must be one the tables know, so sentences that merely begin with these words are left
+	-- alone ("Remove a random Ailment when you start Sprinting").
+	local verb, name
+	for _, word in ipairs({ "Anoint", "Remove", "Allocates" }) do
+		name = core:match("^" .. word .. " (.+)$")
+		verb = name and word
+		if verb then
+			break
+		end
+	end
+	local newName = verb and lookup(name)
+	local newVerb = newName and lookup(verb)
+	if newVerb then
+		return newVerb .. (verb == "Allocates" and " " or "") .. newName
+	end
 	return magic(core) or note(core)  -- the name of a magic item; the note of a modifier's tag ("per 10 Str", "25% of Life", "If Devotion >= 150")
 end
 

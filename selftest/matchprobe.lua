@@ -148,6 +148,17 @@ local ok, err = pcall(function()
 		"^8(empty)", "^xFF3030Corrupted", "^7Hypnotic Silk Robe", "^7Mace Strike (Weapon 1)", "Weapon 1 Swap:", "Calc Mode:", "Minion Skill Stat Set:",
 		-- the sidebar names the main skill's weapon set, and a flask's rows without their codes
 		"^7Main Skill: Set 1", "^7Main Skill: Sets 1, 2", "Life: 260 (5.0s)", "Mana: 700 (3.5s)", "Charges: 10/75", "Evasion: 1234", "Runic Ward: 88",
+		-- the anoint popup of the items tab: its button, the enchantment the amulet gets, the header
+		-- and the two "changes nothing" reasons of its tooltip, the power report's cell, and the
+		-- emotion filters and sort entries of its list of notables
+		"Anoint Maximum Block", "Remove Maximum Block", "No Anoint", "Anoint", "Allocates Maximum Block",
+		"^7Anointing Maximum Block will give you: ", "Anointing Maximum Block changes nothing.",
+		"^7Anointing Maximum Block changes nothing because this node is already allocated on the tree.",
+		"Anointing Maximum Block changes nothing because this node is already anointed.",
+		"Anointing nothing will give you: ", "Allocating Maximum Block will give you: ", "Allocating Maximum Block changes nothing.",
+		"Emotions: ", "Distilled Ire", "Distilled Contempt", "Distilled Ferocity", "Distilled Melancholy", "Sort by Name", "Sort by Full DPS", "Sort by Stat",
+		-- a sentence that only begins with a verb of the anoint popup must stay English
+		"Remove a random Ailment when you start Sprinting",
 	}) do
 		log("%q\n  -> %q", text, translate(text))
 	end

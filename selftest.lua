@@ -1,15 +1,16 @@
 -- Self-test companion for translate/LaunchZh.lua, loaded only with --selftest.
 --
 -- Starts the unmodified program once, checks that it resolves everything against src/, puts items
--- and gem groups into a build, asks for eleven screenshots (the items tab with the tooltips of an
+-- and gem groups into a build, asks for twelve screenshots (the items tab with the tooltips of an
 -- armour and a flask, the skills tab with the tooltips of a gem and of the meta gem that triggers
 -- the spell socketed with it, the calcs tab with the breakdown of that spell's trigger rate, the
 -- configuration tab, the passive tree with a node's tooltip and the popup of one of its keywords;
 -- then the compare tab, with this very build loaded as the one to compare against, the armour
--- taken off the build itself and a gem added to one of its groups: each of its six views) and
+-- taken off the build itself and a gem added to one of its groups: each of its six views; and the
+-- items tab's anoint popup over an amulet that carries an anoint) and
 -- closes. Results go to selftest\selftest.txt
--- next to this file, the screenshots as items.png, skills.png, calcs.png, config.png, tree.png and
--- compare_<view>.png beside it.
+-- next to this file, the screenshots as items.png, skills.png, calcs.png, config.png, tree.png,
+-- compare_<view>.png and anoint.png beside it.
 --
 -- Nothing in here may raise: the host shows a Lua error as a dialog and then waits for a click.
 -- Every check runs under pcall, a failure is a line in the report, and the program is closed at
@@ -23,11 +24,12 @@ local M = { }
 local VIEWS = { [93] = "items", [123] = "skills", [153] = "calcs", [183] = "config", [213] = "tree" }
 local SHOTS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "config", [240] = "tree",
 	[270] = "compare_summary", [300] = "compare_skills", [330] = "compare_items",
-	[360] = "compare_calcs", [390] = "compare_config", [420] = "compare_tree" }
+	[360] = "compare_calcs", [390] = "compare_config", [420] = "compare_tree", [426] = "anoint" }
 -- The compare tab is not one of the build's tabs' views but a view mode of its own; its views are
--- switched in the same rhythm, once the tree's screenshot has been taken.
+-- switched in the same rhythm, once the tree's screenshot has been taken. The anoint popup opens
+-- over the items tab once the compare tree's screenshot has been moved away.
 local COMPARE_VIEWS = { [243] = "SUMMARY", [273] = "SKILLS", [303] = "ITEMS", [333] = "CALCS", [363] = "CONFIG", [393] = "TREE" }
-local EXIT_FRAME = 428
+local EXIT_FRAME = 434
 
 local report
 local selftestDir
@@ -506,6 +508,33 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("a flask's charges are worded as the game words them", M.flask == "^x7F7F7F充能：^x8888FF10/75", M.flask)
 	M.armour = main:WrapString("^x7F7F7FArmour: ^x8888FF123", 16, 4000)[1]
 	check("a label the game words with a narrow colon reads with the wide one", M.armour == "^x7F7F7F护甲：^x8888FF123", M.armour)
+	-- The anoint popup of the items tab: its button and an amulet's enchantment put the game's verb
+	-- in front of a node's name (配置 <node> for the enchantment), its tooltip lines are keyed with
+	-- the node's name as the one placeholder, and its list filters by the distilled emotions. A
+	-- sentence that only begins with one of those verbs must stay English.
+	local nodeName = names["Maximum Block"] or "Maximum Block"
+	M.anoint = main:WrapString("Allocates Maximum Block", 16, 4000)[1]
+	check("an anointed amulet's enchantment is worded like the game's", M.anoint == "配置 " .. nodeName, M.anoint)
+	M.anoint = main:WrapString("Anoint Maximum Block", 16, 4000)[1]
+	check("the anoint button names the node in Chinese", M.anoint == "涂油" .. nodeName, M.anoint)
+	M.anoint = main:WrapString("Remove Maximum Block", 16, 4000)[1]
+	check("the button of an anoint that would be replaced says so", M.anoint == "移除" .. nodeName, M.anoint)
+	M.anoint = main:WrapString("No Anoint", 16, 4000)[1]
+	check("the anoint button without a node says no anoint", M.anoint == "不涂油", M.anoint)
+	M.anoint = main:WrapString("^7Anointing Maximum Block will give you: ", 16, 4000)[1]
+	check("the anoint tooltip's header names the node", M.anoint == "^7涂油" .. nodeName .. "将使你获得： ", M.anoint)
+	M.anoint = main:WrapString("^7Anointing Maximum Block changes nothing because this node is already allocated on the tree.", 16, 4000)[1]
+	check("an anoint of an allocated node says so", M.anoint == "^7涂油" .. nodeName .. "没有变化：此节点已在天赋树中点取。", M.anoint)
+	M.anoint = main:WrapString("Anointing Maximum Block changes nothing.", 16, 4000)[1]
+	check("an anoint that changes nothing says so", M.anoint == "涂油" .. nodeName .. "没有变化。", M.anoint)
+	M.anoint = main:WrapString("Distilled Contempt", 16, 4000)[1]
+	check("a distilled emotion of the anoint filter is worded like the game's liquid", M.anoint == "液化轻蔑", M.anoint)
+	M.anoint = main:WrapString("Emotions: ", 16, 4000)[1]
+	check("the label of the emotion filters reads with a wide colon", M.anoint == "情感： ", M.anoint)
+	M.anoint = main:WrapString("Sort by Full DPS", 16, 4000)[1]
+	check("the anoint list's sort entries name their stat", M.anoint == "按总 DPS排序", M.anoint)
+	M.anoint = main:WrapString("Remove a random Ailment when you start Sprinting", 16, 4000)[1]
+	check("a sentence that only begins with a verb of the anoint popup stays English", M.anoint == "Remove a random Ailment when you start Sprinting", M.anoint)
 	-- A line of the boss type tooltip, which PoB joins a number onto, and a word coloured inside one
 	M.boss = main:WrapString("\t64% of monster ^x33FF77Evasion", 16, 4000)[1]
 	check("a line of the boss type tooltip keeps its number and its colour", M.boss == "\t怪物^x33FF77闪避值的 64%", M.boss)
@@ -711,6 +740,16 @@ local function frame(frames)
 			compareTab.controls.itemsExpandedCheck.state = true
 		end
 		compareTab.compareViewMode = COMPARE_VIEWS[frames]
+	elseif frames == 423 then
+		-- The anoint popup, once the compare tree's screenshot has been moved away: an amulet whose
+		-- enchantment is an anoint, so the popup's button reads "Remove <node>" and the item's line
+		-- reads "Allocates <node>". Its list of notables is built by a coroutine over the next
+		-- frames, sorted by name, so no calculation runs per node.
+		local build = main.modes.BUILD
+		local amulet = new("Item"):Item("Item Class: Amulets\nRarity: Magic\nAzure Amulet\n--------\nItem Level: 12\n--------\n+10 to all Attributes\nAllocates Maximum Block (enchant)\n")
+		build.itemsTab:SetDisplayItem(amulet)
+		build.viewMode = "ITEMS"
+		build.itemsTab:AnointDisplayItem(1)
 	end
 	if frames >= 30 then
 		-- Bottom right, away from the lists on the left: the screenshots are to show PoB's own labels.
