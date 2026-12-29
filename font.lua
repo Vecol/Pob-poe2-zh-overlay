@@ -22,12 +22,26 @@ local CJK_EM = 0.86           -- em of the CJK glyphs, as a fraction of the heig
 
 local function utf8Next(text, i)
 	local b = text:byte(i)
-	if b < 0xE0 then
-		return (b - 0xC0) * 64 + (text:byte(i + 1) - 0x80), i + 2
+	if b < 0x80 then
+		return b, i + 1
+	elseif b < 0xE0 then
+		local b2 = text:byte(i + 1)
+		if not b2 or b2 < 0x80 or b2 >= 0xC0 then
+			return 0xFFFD, i + 1
+		end
+		return (b - 0xC0) * 64 + (b2 - 0x80), i + 2
 	elseif b < 0xF0 then
-		return (b - 0xE0) * 4096 + (text:byte(i + 1) - 0x80) * 64 + (text:byte(i + 2) - 0x80), i + 3
+		local b2, b3 = text:byte(i + 1), text:byte(i + 2)
+		if not b2 or not b3 or b2 < 0x80 or b2 >= 0xC0 or b3 < 0x80 or b3 >= 0xC0 then
+			return 0xFFFD, i + 1
+		end
+		return (b - 0xE0) * 4096 + (b2 - 0x80) * 64 + (b3 - 0x80), i + 3
 	end
-	return (b - 0xF0) * 262144 + (text:byte(i + 1) - 0x80) * 4096 + (text:byte(i + 2) - 0x80) * 64 + (text:byte(i + 3) - 0x80), i + 4
+	local b2, b3, b4 = text:byte(i + 1), text:byte(i + 2), text:byte(i + 3)
+	if not b2 or not b3 or not b4 or b2 < 0x80 or b2 >= 0xC0 or b3 < 0x80 or b3 >= 0xC0 or b4 < 0x80 or b4 >= 0xC0 then
+		return 0xFFFD, i + 1
+	end
+	return (b - 0xF0) * 262144 + (b2 - 0x80) * 4096 + (b3 - 0x80) * 64 + (b4 - 0x80), i + 4
 end
 
 -- "^N" or "^xRRGGBB" at position s; anything else behind a '^' is ordinary text.
@@ -235,8 +249,10 @@ return function(atlasDir)
 	end
 
 	-- The text from first to last, the escapes in it changing the colour as they come.
+	-- Draws text without colour escapes from x: CJK runs glyph by glyph, Latin runs through the
+	-- host. Returns the colour escape the text set last, if any.
 	local function drawText(atlas, scale, text, first, last, x, y, h, f)
-		local pos, segStart = first, first
+		local pos, segStart, set = first, first
 		while pos <= last do
 			local s = text:find("^", pos, true)
 			if not s or s > last then
@@ -250,19 +266,24 @@ return function(atlasDir)
 					x = drawSegments(atlas, scale, text:sub(segStart, s - 1), x, y, h, f)
 				end
 				SetDrawColor(esc)
+				set = esc
 				segStart = s + #esc
 				pos = segStart
 			end
 		end
 		drawSegments(atlas, scale, text:sub(segStart, last), x, y, h, f)
+		return set
 	end
 
 	function font.draw(text, x, y, align, h, f)
 		local atlas, scale = pick(h)
 		local r, g, b, a = GetDrawColor()
 		-- As the host does: a line per height, each aligned on its own; a colour an escape set
-		-- stays set for the lines after it.
-		local first, lineY = 1, y
+		-- stays set for the lines after it — and for the draws after this one. The host keeps the
+		-- colour between calls, and PoB's edit box relies on it: it draws the text behind the caret
+		-- without a colour of its own and lets it inherit the one the text in front carried, so a
+		-- Chinese character after the caret drew in whatever colour the last drawing had left.
+		local first, lineY, set = 1, y
 		while true do
 			local e = text:find("\n", first, true)
 			local last = e and e - 1 or #text
@@ -272,13 +293,16 @@ return function(atlasDir)
 			elseif align == "RIGHT" or align == "RIGHT_X" then
 				lineX = x - lineWidth(atlas, scale, text:sub(first, last), h, f)
 			end
-			drawText(atlas, scale, text, first, last, lineX, lineY, h, f)
+			local lineSet = drawText(atlas, scale, text, first, last, lineX, lineY, h, f)
+			set = lineSet or set
 			if not e then
 				break
 			end
 			first, lineY = e + 1, lineY + h
 		end
-		SetDrawColor(r, g, b, a)
+		if not set then
+			SetDrawColor(r, g, b, a)
+		end
 	end
 
 	function font.wrap(text, h, f, maxWidth)

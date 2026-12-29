@@ -49,18 +49,61 @@ local function postChar(codepoint)
 	return ok and hwnd ~= nil, hwnd
 end
 
+-- Moves the real pointer into the middle of the control (or, with no control, to the top-left of
+-- the window), so that a control's IsMouseOver() is what the screenshots need.
+local function setCursor(control)
+	return pcall(function()
+		local ffi = require("ffi")
+		ffi.cdef[[
+			void* FindWindowW(const uint16_t* cls, const uint16_t* title);
+			int GetWindowThreadProcessId(void* hwnd, uint32_t* pid);
+			uint32_t GetCurrentProcessId(void);
+			typedef struct { int x; int y; } point_t;
+			int ClientToScreen(void* hwnd, point_t* p);
+			int SetCursorPos(int x, int y);
+		]]
+		local cls = ffi.new("uint16_t[7]")
+		for i = 1, 6 do
+			cls[i - 1] = ("GLFW30"):byte(i)
+		end
+		local win = ffi.C.FindWindowW(cls, nil)
+		if not win then
+			error("the render window was not found")
+		end
+		local pid = ffi.new("uint32_t[1]")
+		ffi.C.GetWindowThreadProcessId(win, pid)
+		if pid[0] ~= ffi.C.GetCurrentProcessId() then
+			error("the window belongs to another process")
+		end
+		local pt = ffi.new("point_t")
+		if control then
+			local x, y = control:GetPos()
+			local width, height = control:GetSize()
+			pt.x, pt.y = math.floor(x + width / 2), math.floor(y + height / 2)
+		else
+			pt.x, pt.y = 3, 3
+		end
+		ffi.C.ClientToScreen(win, pt)
+		ffi.C.SetCursorPos(pt.x, pt.y)
+	end)
+end
+
 -- The frame each view is switched to, three frames after the screenshot before it was taken and
 -- moved away: a screenshot asked for at frame N runs at the start of N+1 and is taken at the end
 -- of it, so switching in between would capture the next view instead.
 local VIEWS = { [93] = "items", [123] = "skills", [153] = "calcs", [183] = "config", [213] = "tree" }
 local SHOTS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "config", [240] = "tree",
 	[270] = "compare_summary", [300] = "compare_skills", [330] = "compare_items",
-	[360] = "compare_calcs", [390] = "compare_config", [420] = "compare_tree", [426] = "anoint" }
+	[360] = "compare_calcs", [390] = "compare_config", [420] = "compare_tree", [426] = "anoint",
+	[434] = "search_caret", [438] = "search_sel", [442] = "search_midsel", [446] = "search_unfocused" }
 -- The compare tab is not one of the build's tabs' views but a view mode of its own; its views are
 -- switched in the same rhythm, once the tree's screenshot has been taken. The anoint popup opens
--- over the items tab once the compare tree's screenshot has been moved away.
+-- over the items tab once the compare tree's screenshot has been moved away. Then the tree search
+-- is shown with two characters in it in four states: the caret behind the first character, a
+-- selection over the second one, a selection whose end a double-click has put inside a character,
+-- and without the focus, to catch what the reported orange character and the vanishing one look like.
 local COMPARE_VIEWS = { [243] = "SUMMARY", [273] = "SKILLS", [303] = "ITEMS", [333] = "CALCS", [363] = "CONFIG", [393] = "TREE" }
-local EXIT_FRAME = 434
+local EXIT_FRAME = 456
 
 local report
 local selftestDir
@@ -840,6 +883,70 @@ local function frame(frames)
 		build.itemsTab:SetDisplayItem(amulet)
 		build.viewMode = "ITEMS"
 		build.itemsTab:AnointDisplayItem(1)
+	elseif frames == 432 then
+		-- The tree search with the reported state: two characters typed, the pointer over the box.
+		-- The anoint popup goes away first; it holds the input. SelectControl select-alls (upstream
+		-- does that on focus gain in a single-line box), so the caret states are set AFTER it, and
+		-- again on every frame a screenshot of a new state is due (the draw must not be left to
+		-- change them).
+		main:ClosePopup()
+		local build = main.modes.BUILD
+		build.viewMode = "TREE"
+		local search = build.treeTab.controls.treeSearch
+		search.buf = "火焰"
+		main:SelectControl(search)
+		local ok, err = setCursor(search)
+		check("the pointer was moved over the search box", ok == true, err)
+	elseif frames == 433 or frames == 437 or frames == 441 or frames == 445 then
+		local search = main.modes.BUILD.treeTab.controls.treeSearch
+		if frames == 433 then
+			search.caret, search.sel = 4, 4  -- the caret behind the first character
+		elseif frames == 437 then
+			search.caret, search.sel = 4, 7  -- the second character selected
+		elseif frames == 441 then
+			search.caret, search.sel = 4, 2  -- a selection reaching into the first character
+		else
+			main:SelectControl()  -- and without the focus
+			setCursor(nil)
+		end
+	elseif frames >= 434 and frames <= 451 then
+		-- Watch the box: the last run had its text turn into "?火" during these frames — that one
+		-- was real keystrokes landing in the focused box while the run was going — and the report
+		-- is to say exactly when the text changes.
+		local search = main.modes.BUILD.treeTab.controls.treeSearch
+		local bytes = { }
+		for i = 1, #search.buf do
+			bytes[i] = string.format("%02X", search.buf:byte(i))
+		end
+		M.bufLog = (M.bufLog or "") .. frames .. ":(" .. table.concat(bytes, " ") .. " c" .. tostring(search.caret) .. " s" .. tostring(search.sel) .. ") "
+	elseif frames == 453 then
+		local search = main.modes.BUILD.treeTab.controls.treeSearch
+		check("the search box's text through the states", true, M.bufLog or "none")
+	elseif frames == 450 then
+		local search = main.modes.BUILD.treeTab.controls.treeSearch
+		check("two characters scroll the box not at all", (search.controls.scrollBarH.offset or 0) == 0, search.controls.scrollBarH.offset)
+		check("the search box reports its place", true, string.format("caret=%s sel=%s", tostring(search.caret), tostring(search.sel)))
+	elseif frames == 452 then
+		-- The colour an escape sets stays set after the draw, as the host's does: the edit box
+		-- draws the text behind the caret without a colour of its own and lets it inherit the one
+		-- the text in front carried — which put a Chinese character after the caret in whatever
+		-- colour the last drawing had left.
+		SetDrawColor(255, 0, 0)
+		M.font.draw("^7字", 0, 0, "LEFT", 16, "VAR")
+		local r, g = GetDrawColor()
+		check("a colour an escape sets stays set after the draw", r == 1 and g == 1, r .. " " .. g)
+		SetDrawColor(255, 0, 0)
+		M.font.draw("字", 0, 0, "LEFT", 16, "VAR")
+		r, g = GetDrawColor()
+		check("a draw without an escape leaves the colour as it was", r == 255 and g == 0, r .. " " .. g)
+		-- A selection whose end a double-click has put inside a character is snapped onto the
+		-- character's boundaries when the next key is handled. A box of one's own keeps the real
+		-- keystrokes of whoever is at the machine out of the check.
+		local box = new("EditControl"):EditControl({ "TOPLEFT", nil, "TOPLEFT" }, { -1000, -1000, 200, 20 }, "", nil)
+		box.buf = "火焰"
+		box.sel, box.caret = 2, 7
+		box:OnKeyDown("ESCAPE")
+		check("a selection end inside a character is snapped", box.sel == 1 and box.caret == 7, tostring(box.sel) .. " " .. tostring(box.caret))
 	end
 	if frames >= 30 then
 		-- Bottom right, away from the lists on the left: the screenshots are to show PoB's own labels.
@@ -891,6 +998,7 @@ end
 function M.afterInit(dir, srcDir, font, zh, names, translateTree, templateTime, templateError)
 	MakeDir(dir)
 	selftestDir = dir
+	M.font = font
 	report = assert(io.open(dir .. "/selftest.txt", "w"))
 	local ok, err = pcall(init, srcDir, font, zh, names, translateTree, templateTime, templateError)
 	if not ok then

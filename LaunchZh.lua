@@ -1138,7 +1138,7 @@ moduleHooks["Classes/EditControl"] = function(class)
 					self.sel = snapToCharacter(self.buf, self.sel)
 					self.caret = snapToCharacter(self.buf, self.caret)
 					if self.sel == self.caret then
-						self.sel = nil  -- both ends of the selection were inside one character
+						self.sel = nil
 					end
 				end
 				if not (self.sel and self.sel ~= self.caret) then
@@ -1169,7 +1169,18 @@ moduleHooks["Classes/EditControl"] = function(class)
 				end
 			end
 		end
-		return upstreamOnKeyDown(self, key, doubleClick)
+		local result = upstreamOnKeyDown(self, key, doubleClick)
+		-- PoB selects words byte by byte (a double-click's walk, a shift+arrow's jump): an end can
+		-- land inside a Chinese character, which the draw then trips over and a deletion cuts in
+		-- half. Snap both ends of a selection onto character boundaries once a key was handled.
+		if self.sel and self.sel ~= self.caret then
+			self.sel = snapToCharacter(self.buf, self.sel)
+			self.caret = snapToCharacter(self.buf, self.caret)
+			if self.sel == self.caret then
+				self.sel = nil
+			end
+		end
+		return result
 	end
 end
 
