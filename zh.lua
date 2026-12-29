@@ -235,7 +235,7 @@ return {
 	["Passive tree:"] = "天赋树：",
 	["Weapon Set:"] = "武器组：",
 	["Import from:"] = "导入来源：",
-	["Rarity:"] = "稀有度：",
+	["Rarity:"] = "稀有度",
 	["Type:"] = "类型：",
 	["Base:"] = "底材：",
 	["Quality:"] = "品质：",

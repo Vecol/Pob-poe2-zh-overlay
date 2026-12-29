@@ -96,14 +96,14 @@ local SHOTS = { [120] = "items", [150] = "skills", [180] = "calcs", [210] = "con
 	[270] = "compare_summary", [300] = "compare_skills", [330] = "compare_items",
 	[360] = "compare_calcs", [390] = "compare_config", [420] = "compare_tree", [426] = "anoint",
 	[434] = "search_caret", [438] = "search_sel", [442] = "search_midsel", [446] = "search_unfocused",
-	[456] = "itemdb_sort", [461] = "itemdb_sort2" }
+	[456] = "itemdb_sort", [461] = "itemdb_sort2", [466] = "craft" }
 -- The compare tab is not one of the build's tabs' views but a view mode of its own; its views are
 -- switched in the same rhythm, once the tree's screenshot has been taken. The anoint popup opens
 -- over the items tab once the compare tree's screenshot has been moved away. Then the tree search
 -- is shown with two characters in it in four states, and the item database's sort drop-down is
 -- opened over the items tab, to see what its entries still keep in English.
 local COMPARE_VIEWS = { [243] = "SUMMARY", [273] = "SKILLS", [303] = "ITEMS", [333] = "CALCS", [363] = "CONFIG", [393] = "TREE" }
-local EXIT_FRAME = 470
+local EXIT_FRAME = 476
 
 local report
 local selftestDir
@@ -935,6 +935,12 @@ local function frame(frames)
 	elseif frames == 459 then
 		local sort = main.modes.BUILD.itemsTab.controls.uniqueDB.controls.sort
 		sort.controls.scrollBar:SetOffset(45)
+	elseif frames == 464 then
+		-- The craft popup, whose labels the user reported overflowing.
+		local build = main.modes.BUILD
+		build.viewMode = "ITEMS"
+		main:ClosePopup()
+		build.itemsTab:CraftItem()
 	elseif frames >= 434 and frames <= 451 then
 		-- Watch the box: the last run had its text turn into "?火" during these frames — that one
 		-- was real keystrokes landing in the focused box while the run was going — and the report
