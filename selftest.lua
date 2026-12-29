@@ -1126,6 +1126,13 @@ local function frame(frames)
 			check("an accent-stripped gem name", M.dist == "莫丽根的洞察", M.dist)
 			M.dist = main:WrapString("Oisin's Oath", 16, 2000)[1]
 			check("the other accent-stripped gem name", M.dist == "奥辛之誓", M.dist)
+		-- the notes page's help lines
+		M.dist = main:WrapString("You can use Ctrl +/- (or Ctrl+Scroll) to zoom in and out and Ctrl+0 to reset.", 16, 2000)[1]
+		check("the notes page's zoom line", M.dist == "可用 Ctrl +/-（或 Ctrl+滚轮）缩放，Ctrl+0 重置。", M.dist)
+		M.dist = main:WrapString("This field also supports different colors.  Using the caret symbol (^) followed by a Hex code or a number (0-9) will set the color.", 16, 2000)[1]
+		check("the notes page's colour line", M.dist == "此编辑框也支持不同颜色。输入插入符（^）加十六进制代码或数字（0-9）即可设定颜色。", M.dist)
+		M.dist = main:WrapString("Below are some common color codes PoB uses:", 16, 2000)[1]
+		check("the notes page's colour-codes line", M.dist == "下面是 PoB 常用的一些颜色代码：", M.dist)
 		else
 			check("the gem search matches a Chinese term", false, "no gem name box")
 		end

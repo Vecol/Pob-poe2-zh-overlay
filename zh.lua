@@ -5031,6 +5031,11 @@ return {
 	["Prefix tag searches with a colon and exclude tags with a dash. e.g. :fire:lightning:-cold:area"] = "搜索标签时以冒号开头，用减号排除标签。例如 :fire:lightning:-cold:area",
 	["Runemastered"] = "符文师匠",
 	["Runefather's"] = "符文之父",
+	-- The notes page's help lines (NotesTab's local long string, drawn line by line; the
+	-- double space of the second line is the source's own).
+	["You can use Ctrl +/- (or Ctrl+Scroll) to zoom in and out and Ctrl+0 to reset."] = "可用 Ctrl +/-（或 Ctrl+滚轮）缩放，Ctrl+0 重置。",
+	["This field also supports different colors.  Using the caret symbol (^) followed by a Hex code or a number (0-9) will set the color."] = "此编辑框也支持不同颜色。输入插入符（^）加十六进制代码或数字（0-9）即可设定颜色。",
+	["Below are some common color codes PoB uses:"] = "下面是 PoB 常用的一些颜色代码：",
 	-- The two lineage gems whose names PoB's export strips the accents from (the game's own
 	-- rows carry Mórrigan and Oisín); the values are the game rows'.
 	["Morrigan's Insight"] = "莫丽根的洞察",
