@@ -1170,6 +1170,8 @@ local function frame(frames)
 		check("a requirement warning", M.dist == "未满足敏捷需求：霹雳闪", M.dist)
 		M.dist = main:WrapString("You do not meet the Dexterity requirement of your total Dexterity support gems.", 16, 2000)[1]
 		check("the support-gems requirement warning", M.dist == "未满足敏捷需求：你的敏捷辅助宝石总和", M.dist)
+		M.dist = main:WrapString("Your unreserved Spirit is negative", 16, 2000)[1]
+		check("the spirit warning", M.dist == "未保留的精魂为负", M.dist)
 		else
 			check("the gem search matches a Chinese term", false, "no gem name box")
 		end

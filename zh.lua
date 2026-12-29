@@ -5063,6 +5063,8 @@ return {
 	["your total Strength support gems."] = "你的力量辅助宝石总和",
 	["your total Dexterity support gems."] = "你的敏捷辅助宝石总和",
 	["your total Intelligence support gems."] = "你的智慧辅助宝石总和",
+	-- The side panel's spirit warning.
+	["Your unreserved Spirit is negative"] = "未保留的精魂为负",
 	["Speed"] = "速度",
 	-- The tree heat map's config tooltip (TreeTab, three drawn lines; the colours are the
 	-- nodePowerTheme words, red/blue/green).
