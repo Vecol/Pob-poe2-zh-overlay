@@ -1156,6 +1156,11 @@ local function frame(frames)
 		check("a versioned variant name", M.dist == "生命（0.4.0 之前）", M.dist)
 		M.dist = main:WrapString("Magnitude of Damaging Ailments", 16, 2000)[1]
 		check("the ailments magnitude variant", M.dist == "伤害性异常状态的强度", M.dist)
+		-- the desecrated popup's numbered enchant labels
+		for i = (2), (4) do
+			M.dist = main:WrapString("Enchant #" .. i .. ":", 16, 2000)[1]
+			check("the enchant label #" .. i, M.dist == "附魔 #" .. i .. "：", M.dist)
+		end
 		-- the side panel's requirement warnings (the gem's name fills from the name table)
 		M.dist = main:WrapString("You do not meet the Dexterity requirement of Falling Thunder", 16, 2000)[1]
 		check("a requirement warning", M.dist == "未满足敏捷需求：霹雳闪", M.dist)
