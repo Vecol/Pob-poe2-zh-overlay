@@ -997,6 +997,16 @@ local function frame(frames)
 		check("a hybrid affix's label words both of its lines", M.dist == "物理伤害提高 #%/+# 命中值", M.dist)
 		M.dist = main:WrapString("Adding this mod will give: ", 16, 2000)[1]
 		check("the craft preview's compare header", M.dist == "添加此词缀将使你获得： ", M.dist)
+		-- the life-per-enemy-hit suffix's two #-labels, reported half-English in the suffix list
+		-- (the local "Grants" variant was stolen by the old "Grants %s" frame)
+		M.dist = main:WrapString("Gain # Life per Enemy Hit with Attacks", 16, 2000)[1]
+		check("the life-per-enemy-hit label", M.dist == "攻击每击中一名敌人获得#点生命", M.dist)
+		M.dist = main:WrapString("Gain # Life per Enemy Hit with Attacks if you have dealt a Critical Hit Recently", 16, 2000)[1]
+		check("the life-per-enemy-hit label with its condition", M.dist == "若你在近期造成过暴击，则每次攻击击中敌人时获得 # 点生命", M.dist)
+		M.dist = main:WrapString("Grants # Life per Enemy Hit", 16, 2000)[1]
+		check("the local life-per-enemy-hit label", M.dist == "每击中一名敌人获得 # 点生命", M.dist)
+		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
+		check("an affinity line still words itself through the verb", M.dist == "获得低阶冰川亲和", M.dist)
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)
