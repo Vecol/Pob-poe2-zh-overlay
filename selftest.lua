@@ -1101,6 +1101,9 @@ local function frame(frames)
 		check("the runeforging choice's prefix label", M.dist == "符文", M.dist)
 		M.dist = main:WrapString("Runemastered", 16, 2000)[1]
 		check("the runemastered choice's prefix label", M.dist == "符文师匠", M.dist)
+		-- the gem search box's tip
+		M.dist = main:WrapString("Prefix tag searches with a colon and exclude tags with a dash. e.g. :fire:lightning:-cold:area", 16, 2000)[1]
+		check("the gem search box's tip", M.dist == "搜索标签时以冒号开头，用减号排除标签。例如 :fire:lightning:-cold:area", M.dist)
 		-- the item DB's search box, which matched the English data only: a Chinese term must find
 		-- the item through the translated name
 		local db = build.itemsTab.controls.uniqueDB

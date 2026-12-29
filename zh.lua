@@ -5027,6 +5027,8 @@ return {
 	-- The runeforging choices label themselves by the base's prefix word only (ItemTools'
 	-- runeforgedPrefixes); 符文/符文师匠/符文之父 per the game's base names.
 	["Runeforged"] = "符文",
+	-- The gem search box's tip (GemSelectControl's local): the search syntax is kept as-is.
+	["Prefix tag searches with a colon and exclude tags with a dash. e.g. :fire:lightning:-cold:area"] = "搜索标签时以冒号开头，用减号排除标签。例如 :fire:lightning:-cold:area",
 	["Runemastered"] = "符文师匠",
 	["Runefather's"] = "符文之父",
 	-- The pale court's per-equipped label names its tag ("Per Equipped Item with a Speed
