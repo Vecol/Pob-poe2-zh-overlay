@@ -5065,6 +5065,10 @@ return {
 	["your total Intelligence support gems."] = "你的智慧辅助宝石总和",
 	-- The side panel's spirit warning.
 	["Your unreserved Spirit is negative"] = "未保留的精魂为负",
+	-- The mod list's condition column: the camel-split condition vars, and the game's own
+	-- generic word for the herald category is 捷技能.
+	["Weapon Set %d"] = "武器组 %d",
+	["Affected By Herald"] = "受到捷技能影响",
 	["Speed"] = "速度",
 	-- The tree heat map's config tooltip (TreeTab, three drawn lines; the colours are the
 	-- nodePowerTheme words, red/blue/green).

@@ -1172,6 +1172,11 @@ local function frame(frames)
 		check("the support-gems requirement warning", M.dist == "未满足敏捷需求：你的敏捷辅助宝石总和", M.dist)
 		M.dist = main:WrapString("Your unreserved Spirit is negative", 16, 2000)[1]
 		check("the spirit warning", M.dist == "未保留的精魂为负", M.dist)
+		-- the mod list's condition var names
+		M.dist = main:WrapString("Weapon Set 1", 16, 2000)[1]
+		check("the weapon-set condition var", M.dist == "武器组 1", M.dist)
+		M.dist = main:WrapString("Affected By Herald", 16, 2000)[1]
+		check("the herald condition var", M.dist == "受到捷技能影响", M.dist)
 		else
 			check("the gem search matches a Chinese term", false, "no gem name box")
 		end
