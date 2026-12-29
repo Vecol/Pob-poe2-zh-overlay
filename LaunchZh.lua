@@ -738,6 +738,23 @@ local function hashLine(core)
 	return table.concat(out)
 end
 
+-- The classes an item base can have, for the type line PoB composes from a flavour's origin and
+-- the item's class ("Kalguuran Crest Shield"); built once from the bases, like magic()'s table.
+local itemClasses
+local function classOf(text)
+	if not itemClasses then
+		itemClasses = { }
+		if data and data.itemBases then
+			for _, base in pairs(data.itemBases) do
+				if type(base) == "table" and type(base.type) == "string" then
+					itemClasses[base.type] = true
+				end
+			end
+		end
+	end
+	return itemClasses[text]
+end
+
 -- Text PoB puts together from parts it draws as one string, each looked up on its own:
 -- "Ground Slam 20/0" (a gem with its level and quality), "Main Skill: Both" (a label, which zh.lua
 -- holds ending in its colon, and what follows it, which the tables may know too) and "Average
@@ -897,6 +914,16 @@ local function single(core)
 		local newR = single(core:sub(slash + 1))
 		if newL and newR then
 			return newL .. "/" .. newR
+		end
+	end
+	-- The item type line PoB composes from a flavour's origin and the item's class ("Kalguuran
+	-- Crest Shield" = 卡古兰纹章盾): the class is one of the bases', the origin word is in the
+	-- tables, and both halves translating is what keeps sentences out.
+	local origin, class = core:match("^(%a+) (.+)$")
+	if origin and class and classOf(class) then
+		local newOrigin, newClass = lookup(origin), lookup(class)
+		if newOrigin and newClass then
+			return newOrigin .. newClass
 		end
 	end
 	return magic(core) or note(core)  -- the name of a magic item; the note of a modifier's tag ("per 10 Str", "25% of Life", "If Devotion >= 150")

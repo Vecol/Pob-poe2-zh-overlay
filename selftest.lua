@@ -1010,6 +1010,16 @@ local function frame(frames)
 		-- the craft browser's tag list, PoB's own lower-case tag ids
 		M.dist = main:WrapString("Tags: physical_damage, damage, physical, attack", 16, 2000)[1]
 		check("the craft tooltip's tag list", M.dist == "标签：物理伤害，伤害，物理，攻击", M.dist)
+		-- the item type line PoB composes from a flavour's origin and the item's class, whose
+		-- English the user reported under the Aegis Aurora's header
+		M.dist = main:WrapString("^x7F7F7FKalguuran Crest Shield", 16, 2000)[1]
+		check("a flavour-origin type line", M.dist == "^x7F7F7F卡古兰纹章盾", M.dist)
+		M.dist = main:WrapString("Ezomyte Bow", 16, 2000)[1]
+		check("an Ezomyte type line", M.dist == "艾兹麦弓类", M.dist)
+		M.dist = main:WrapString("Vaal Flask", 16, 2000)[1]
+		check("a Vaal type line", M.dist == "瓦尔药剂", M.dist)
+		M.dist = main:WrapString("Ring of Blows", 16, 2000)[1]
+		check("a sentence that merely starts with a keyable word stays English", M.dist == "Ring of Blows", M.dist)
 	elseif frames == 470 then
 		M.dist = main:WrapString("Grants Lesser Glacial Affinity", 16, 2000)[1]
 		check("an affinity line is worded from the game's affinities table", M.dist == "获得低阶冰川亲和", M.dist)

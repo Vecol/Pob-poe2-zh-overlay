@@ -4788,6 +4788,11 @@ return {
 	-- PoB's data words this mace without the umlaut the game's rows carry (Mjölner = 沉默之雷, per
 	-- the game's words table); its base name comes from the name columns.
 	["Mjolner"] = "沉默之雷",
+	-- The flavour origins of the legacy uniques (the type line is origin .. " " .. class, and
+	-- the class comes from the name columns; 艾兹麦/卡古兰 per the game's own rows, "Ezomyte
+	-- Standard" and "Kalguuran Knowledge").
+	["Ezomyte"] = "艾兹麦",
+	["Kalguuran"] = "卡古兰",
 	-- Mageblood's flask legacies ("Legacy of Basalt"), worded after the game's own "Legacy of
 	-- Mjölner" row (沉默之雷之遗产): the flask's whole name, then 之遗产.
 	["Legacy of Basalt"] = "石化药剂之遗产",
