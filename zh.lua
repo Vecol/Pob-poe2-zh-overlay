@@ -4639,4 +4639,11 @@ return {
 	["Distilled Contempt"] = "液化轻蔑",
 	["Distilled Ferocity"] = "液化凶残",
 	["Distilled Melancholy"] = "液化悲哀",
+	-- The bare emotion words are the names of a node's anoints, drawn beside the title of its
+	-- tooltip. Contempt and Melancholy are in no game table outside the liquid item names, and the
+	-- name table words Ferocity as 狂暴, which is a different thing: the game's anoint liquid is
+	-- 强效的液化凶残, so the emotion itself is 凶残.
+	["Contempt"] = "轻蔑",
+	["Ferocity"] = "凶残",
+	["Melancholy"] = "悲哀",
 }

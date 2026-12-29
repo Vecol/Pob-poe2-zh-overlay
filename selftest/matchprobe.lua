@@ -157,6 +157,7 @@ local ok, err = pcall(function()
 		"Anointing Maximum Block changes nothing because this node is already anointed.",
 		"Anointing nothing will give you: ", "Allocating Maximum Block will give you: ", "Allocating Maximum Block changes nothing.",
 		"Emotions: ", "Distilled Ire", "Distilled Contempt", "Distilled Ferocity", "Distilled Melancholy", "Sort by Name", "Sort by Full DPS", "Sort by Stat",
+		"Contempt", "Ferocity", "Melancholy",  -- the bare emotion names of a node's anoints
 		-- a sentence that only begins with a verb of the anoint popup must stay English
 		"Remove a random Ailment when you start Sprinting",
 	}) do

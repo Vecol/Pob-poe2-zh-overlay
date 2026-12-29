@@ -607,6 +607,13 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("the label of the emotion filters reads with a wide colon", M.anoint == "情感： ", M.anoint)
 	M.anoint = main:WrapString("Sort by Full DPS", 16, 4000)[1]
 	check("the anoint list's sort entries name their stat", M.anoint == "按总 DPS排序", M.anoint)
+	-- The bare emotion words are the names of a node's anoints, drawn beside the title of its
+	-- tooltip; Contempt and Melancholy are in no game table outside the liquid item names, and the
+	-- name table words Ferocity as 狂暴, which is a different thing.
+	M.anoint = main:WrapString("Contempt", 16, 4000)[1]
+	check("an emotion name the tables lack is worded like its liquid", M.anoint == "轻蔑", M.anoint)
+	M.anoint = main:WrapString("Ferocity", 16, 4000)[1]
+	check("an emotion name the tables word differently follows its liquid", M.anoint == "凶残", M.anoint)
 	M.anoint = main:WrapString("Remove a random Ailment when you start Sprinting", 16, 4000)[1]
 	check("a sentence that only begins with a verb of the anoint popup stays English", M.anoint == "Remove a random Ailment when you start Sprinting", M.anoint)
 	-- Where a click puts the caret: the host answers in code points where an edit box's caret is a
