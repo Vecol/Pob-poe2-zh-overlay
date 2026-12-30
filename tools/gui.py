@@ -80,9 +80,6 @@ class Window:
 
         self.font = self.row(grid, 4, "字体文件")
         self.font.browse.configure(command=self.browse_font)
-        # The atlases bake from the font this row holds, so their button sits beside it.
-        self.atlas = ttk.Button(grid, text="重建字库", command=self.rebuild_atlases)
-        self.atlas.grid(row=4, column=5, padx=(4, 0))
         try:
             font, note = env.pick_font(None)
             self.font.set(str(font))
@@ -104,6 +101,8 @@ class Window:
         self.extract.pack(side="left")
         self.full = ttk.Button(actions, text="完整重建", command=self.rebuild_all, width=12)
         self.full.pack(side="left", padx=(8, 0))
+        self.atlas = ttk.Button(actions, text="重建字库", command=self.rebuild_atlases, width=12)
+        self.atlas.pack(side="left", padx=(8, 0))
 
         self.log.pack(fill="both", expand=True, padx=10, pady=(4, 10))
 
