@@ -462,7 +462,7 @@ def main():
     names_path = env.ZH / "Data" / "zh_names.lua"
     if names_path.is_file():
         game_names = {unescape(key.group(1)): key.group(2) for key in re.finditer(r'^\t\["((?:[^"\\]|\\.)*)"\] = "((?:[^"\\]|\\.)*)"', names_path.read_text(encoding="utf-8"), re.M)}
-    texts, every = scan(env.ROOT / "src")
+    texts, every = scan(env.ROOT)  # the release lays the program's lua at the program root
     if args.non_keys:
         keys = set(dictionary)
         names = env.ZH / "Data" / "zh_names.lua"
@@ -618,7 +618,7 @@ def main():
 
     HUMP = re.compile(r"[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+")
     known |= {spaced(text) for text in every if HUMP.fullmatch(text)}
-    global_src = env.ROOT / "src" / "Data" / "Global.lua"
+    global_src = env.ROOT / "Data" / "Global.lua"
     if global_src.is_file():
         block = global_src.read_text(encoding="utf-8", errors="replace")
         block = block[block.index("SkillType = {"):]
@@ -626,7 +626,7 @@ def main():
     # The lines of a passive tree's nodes (src/TreeData/*/tree.lua) are worded from the game's own
     # descriptions at run time; zh.lua holds the few that data cannot word (the points a node grants,
     # a line the game breaks in two), so a key may be one of them.
-    for path in sorted((env.ROOT / "src" / "TreeData").glob("*/tree.lua")):
+    for path in sorted((env.ROOT / "TreeData").glob("*/tree.lua")):
         source = path.read_text(encoding="utf-8", errors="replace")
         for stats in re.finditer(r"\n\t{3}stats=\{\n", source):
             end = source.find("\n\t\t\t},", stats.end())  # the node's block ends three tabs further out

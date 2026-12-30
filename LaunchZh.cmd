@@ -1,12 +1,18 @@
 @echo off
-rem Starts Path of Building with the Simplified Chinese overlay (translate\LaunchZh.lua); nothing under
-rem src\ or runtime\ is modified. The script path is passed absolute on purpose: the stock launcher
-rem crashes on a relative one. Run translate\rebuild.cmd once before the first start.
+rem Starts Path of Building with the Simplified Chinese overlay (LaunchZh.lua); nothing under
+rem pob\ is modified. The script path is passed absolute on purpose: the stock launcher crashes
+rem on a relative one. Run rebuild.cmd once before the first start; run fetchpob.cmd first if
+rem pob\ is empty. POB_ZH_APP points at the release when it lives outside pob\.
 rem   LaunchZh.cmd                 start the program
 rem   LaunchZh.cmd --selftest      start, screenshot, check and close again; report in selftest\selftest.txt
 setlocal
-set "OVERLAY=%~dp0"
-set "EXE=%OVERLAY%..\runtime\Path{space}of{space}Building-PoE2.exe"
-if not exist "%EXE%" set "EXE=%OVERLAY%..\runtime\Path of Building-PoE2.exe"
-start "" "%EXE%" "%OVERLAY%LaunchZh.lua" %*
+set "POB=%~dp0pob"
+if defined POB_ZH_APP set "POB=%POB_ZH_APP%"
+set "EXE=%POB%\Path of Building-PoE2.exe"
+if not exist "%EXE%" (
+	echo No Path of Building in %POB%: run fetchpob.cmd first.
+	pause
+	exit /b 1
+)
+start "" "%EXE%" "%~dp0LaunchZh.lua" %*
 endlocal

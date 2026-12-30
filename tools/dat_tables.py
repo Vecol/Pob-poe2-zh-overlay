@@ -116,7 +116,7 @@ def main():
     ap.add_argument("command", choices=("check", "dump", "pairs"))
     ap.add_argument("gamedata", help="folder holding data/balance/, e.g. build/gamedata")
     ap.add_argument("target", nargs="?", help="dump: table name; pairs: .tsv file")
-    ap.add_argument("--spec", default="pob/src/Export/spec.lua", help="PoB's column specs")
+    ap.add_argument("--spec", default="tools/spec.lua", help="PoB's column specs (tools\\ holds a copy of the pinned release's)")
     ap.add_argument("--tables", help="pairs: only these tables, comma separated")
     ap.add_argument("--limit", type=int, default=12, help="dump: rows to print")
     args = ap.parse_args()

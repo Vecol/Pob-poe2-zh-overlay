@@ -36,7 +36,7 @@ DECODER = BUILD / "ooz" / "libooz.dll"
 
 FONT_FOLDER = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
 FONTS = ("SourceHanSansCN-Medium.otf", "msyh.ttc")  # Source Han Sans CN Medium, then Microsoft YaHei
-LAUNCHER = "Path{space}of{space}Building-PoE2.exe"
+LAUNCHER = "Path of Building-PoE2.exe"  # the release's own name; the program files sit beside it
 LAUNCH = "LaunchZh.cmd"  # passes the overlay's absolute path; the launcher crashes on a relative one
 
 

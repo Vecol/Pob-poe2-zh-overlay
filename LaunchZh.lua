@@ -1,8 +1,8 @@
 #@ SimpleGraphic
 -- Bootstrap for the Simplified Chinese overlay of Path of Building (PoE2).
 --
--- The upstream program in pob/src (the pinned release fetchpob.cmd puts there) is loaded
--- unmodified. This file only prepares the
+-- The upstream program in pob (the pinned release fetchpob.cmd puts there; the release lays
+-- src's files at the program root) is loaded unmodified. This file only prepares the
 -- environment so that it runs exactly as if src/Launch.lua had been started directly,
 -- and adds what the overlay needs:
 --   * Stat descriptions in Simplified Chinese (generated from the game's own files by
@@ -16,14 +16,15 @@
 --     The tree's search box matches a node's Chinese lines as well as its English ones.
 --
 -- The host treats the directory of the script it was given as the program directory, so
--- three things have to be redirected to src/:
+-- three things have to be redirected to the program directory, pob\ (LaunchZh.lua's own folder
+-- is the repository, and PoB builds its file names from what these answers say):
 --   * SetWorkDir(): the host resets the working directory to that directory before every
 --     Lua callback and resolves relative image paths against it; SetWorkDir() replaces it.
 --   * GetScriptPath(): PoB builds file names from it.
 --   * LoadModule()/PLoadModule(): the host resolves relative names against its own,
 --     fixed, script path.
 --
--- Launch:  LaunchZh.cmd, which passes the absolute path of this file to pob\<launcher>.exe
+-- Launch:  LaunchZh.cmd, which passes the absolute path of this file to pob\Path of Building-PoE2.exe
 -- (the stock launcher crashes on a relative script path). build/ is not part of the repository: run
 -- rebuild.cmd once, it fills build/ from a local game installation. With the argument
 -- --selftest the program is started once, screenshotted, checked and closed again; the report is
@@ -46,9 +47,10 @@ end
 
 local overlayDir = selfPath:match("^(.*)[/\\][^/\\]+$") or "."
 -- The Path of Building release lives in pob\ next to the overlay's files; POB_ZH_APP moves it,
--- the way the tools' POB_ZH_APP does.
+-- the way the tools' POB_ZH_APP does. The release flattens src\ onto the program root, so the
+-- program directory PoB builds its file names from is pob\ itself.
 local pobDir = os.getenv("POB_ZH_APP") or overlayDir .. "/pob"
-local srcDir = pobDir .. "/src"
+local srcDir = pobDir
 local selftestDir = overlayDir .. "/selftest"
 local zhDir = overlayDir .. "/build/zh"
 
@@ -1620,6 +1622,13 @@ end
 	end
 end
 
+-- Update checks run in a sub-script: a separate Lua state that still sees this overlay's
+-- directory as the program directory. The release's manifest names a branch and a platform, so
+-- the program does not run in dev mode and Launch.lua starts a background check of its own at
+-- the end of OnInit; setting the flag before it runs stops that first check, and every later
+-- one (nothing sets the flag false again, because no check is ever running). The manual check
+-- from the menus is blocked with them; updates happen by bumping the pin and fetching again.
+launch.updateCheckRunning = true
 dofile(srcDir .. "/Launch.lua")
 
 ---------------------------------------------------------------------------
@@ -1695,12 +1704,6 @@ function shim:OnInit()
 		ConPrintf("Chinese lines of the item modifiers: %s", err)
 	end
 	font.load()
-	-- Update checks run in a sub-script: a separate Lua state that still sees this
-	-- overlay's directory as the program directory. Keep them from starting; in a
-	-- repository checkout dev mode already disables them.
-	if not launch.devMode then
-		launch.updateCheckRunning = true
-	end
 	-- PoB wraps tooltip lines with main:WrapString, which only breaks at spaces; Chinese has none.
 	-- Whole texts are translated before they are broken into lines.
 	local upstreamWrapString = main.WrapString

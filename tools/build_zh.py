@@ -369,7 +369,7 @@ def write_variant_names(target):
     Mirrors Generated.lua's transformations exactly, including its Gained As swap and its Strenth
     typo fix. Returns the number of names."""
     heart, passage, radius = {}, {}, {}
-    text = (env.ROOT / "src" / "Data" / "ModVeiled.lua").read_text(encoding="utf-8")
+    text = (env.ROOT / "Data" / "ModVeiled.lua").read_text(encoding="utf-8")
     for mod_id, body in re.findall(r'\["(UniqueHeart[A-Za-z0-9]+)"\] = \{(.*?)\},\n', text):
         head = body.split("statOrder", 1)[0]
         lines = re.findall(r'"((?:[^"\\]|\\.)*)"', re.sub(r'\w+ = "(?:[^"\\]|\\.)*"', "", head))
@@ -379,7 +379,7 @@ def write_variant_names(target):
             # Lightning is drawn as Cold, and its Chaos as Lightning
             name = name.replace("Gained As Lightning", "__TEMP__").replace("Gained As Chaos", "Gained As Lightning").replace("__TEMP__", "Gained As Cold")
             heart.setdefault(name, "/".join(lines))
-    text = (env.ROOT / "src" / "Data" / "ModItemExclusive.lua").read_text(encoding="utf-8")
+    text = (env.ROOT / "Data" / "ModItemExclusive.lua").read_text(encoding="utf-8")
     for mod_id, body in re.findall(r'\["(PassageUnique[A-Za-z0-9]+)"\] = \{(.*?)\},\n', text):
         tail = mod_id[len("PassageUnique"):]
         if tail in ("AmanamuReducedMovementPenalty", "KurgalAbyssalWastingVolatility"):
@@ -423,7 +423,7 @@ def tree_options(root):
     options = { }
     node = re.compile(r'\n\t\t\[(\d+)\]=\{\n(.*?)\n\t\t\},', re.S)
     entry = re.compile(r'\n\t{4}(?:\[\d+\]|\["[^"\n]*"\])=\{\n(.*?)\n\t{4}\},?', re.S)
-    for path in sorted((root / "src" / "TreeData").glob("*/tree.lua")):
+    for path in sorted((root / "TreeData").glob("*/tree.lua")):
         for node_id, block in node.findall(path.read_text(encoding="utf-8")):
             if "\n\t\t\toptions={" not in block:
                 continue
@@ -585,7 +585,7 @@ def build_atlases(font, index):
 def check_lua():
     """Step 5: loadfile() every generated Lua file with PoB's own host, which only reports through files."""
     unchecked = "the generated Lua was not syntax-checked"
-    host = env.ROOT / "runtime" / "Update.exe"
+    host = env.ROOT / "Update.exe"
     if not host.is_file():
         return f"runtime/Update.exe not found, {unchecked}"
     files = sorted((env.ZH / "Data").rglob("*.lua")) + sorted((env.ZH / "font").glob("*.lua")) + [env.TRANSLATE / name for name in OVERLAY_LUA]
@@ -615,7 +615,7 @@ def main():
     ap.add_argument("--oodle", help="decoder DLL to use instead of build/ooz/libooz.dll")
     args = ap.parse_args()
 
-    if not (env.ROOT / "src" / "Launch.lua").is_file():
+    if not (env.ROOT / "Launch.lua").is_file():
         raise env.Missing(f"No Path of Building release in {env.ROOT}: run fetchpob.cmd")
     env.BUILD.mkdir(parents=True, exist_ok=True)
     log = open(env.BUILD / "rebuild.log", "w", encoding="utf-8")
@@ -647,7 +647,7 @@ def main():
     mark = step(2, "building stat descriptions")
     print()
     scopes = csd_export.load_scopes(env.GAMEDATA)
-    csd_export.write_lua_scopes(scopes, env.ZH / "Data" / "StatDescriptions", LANG, env.ROOT / "src" / "Data" / "StatDescriptions")
+    csd_export.write_lua_scopes(scopes, env.ZH / "Data" / "StatDescriptions", LANG, env.ROOT / "Data" / "StatDescriptions")
     csd_export.write_pairs(scopes, env.ZH / "csd_pairs.tsv", LANG)
     target = env.ZH / "Data" / "zh_keywords.lua"
     print(f"  {csd_export.write_keyword_words(scopes, target, LANG)} keyword words -> {target}")
@@ -656,7 +656,7 @@ def main():
     mark = step(3, "pairing the table strings")
     print()
     # PoB's specs are out of date for some tables; that is known, so only the summary is wanted.
-    spec = dat_tables.load_spec(env.ROOT / "src" / "Export" / "spec.lua")
+    spec = dat_tables.load_spec(TOOLS / "spec.lua")  # the release ships no Export folder; tools\ holds a copy of the pin's
     dat_tables.write_pairs(env.GAMEDATA, env.ZH / "dat_pairs.tsv", spec, report_skips=False)
     target = env.ZH / "Data" / "zh_names.lua"
     print(f"  {write_names(target)} names -> {target}")

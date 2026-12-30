@@ -28,8 +28,8 @@ RELEASE_SHA256 = "c16c5187a75c4ebab14875ec69bd3e67941423b14cc9077f838d424d90a71d
 
 
 def is_unpacked(root):
-    """True when root holds the program: the source tree with its Launch.lua."""
-    return (root / "src" / "Launch.lua").is_file()
+    """True when root holds the program: its Launch.lua at the program root."""
+    return (root / "Launch.lua").is_file()
 
 
 def verify(archive):
@@ -80,7 +80,7 @@ def describe(root):
     marks = [
         ("launcher", exes),
         ("Update.exe (the Lua host)", ["Update.exe"] if (root / "Update.exe").is_file() else []),
-        ("src/Launch.lua", ["src/Launch.lua"] if is_unpacked(root) else []),
+        ("Launch.lua", ["Launch.lua"] if is_unpacked(root) else []),
         ("manifest.xml", ["manifest.xml"] if (root / "manifest.xml").is_file() else []),
     ]
     return "; ".join(f"{what}: {', '.join(found)}" for what, found in marks if found)
@@ -113,7 +113,7 @@ def fetch(archive, root, force):
     (root / "SimpleGraphic" / "Screenshots").mkdir(parents=True, exist_ok=True)
     summary = describe(root)
     if not is_unpacked(root):
-        raise env.Missing(f"{archive} unpacked into {root}, but it holds no src/Launch.lua: not a Path of Building portable archive? ({summary})")
+        raise env.Missing(f"{archive} unpacked into {root}, but it holds no Launch.lua: not a Path of Building portable archive? ({summary})")
     if downloaded:
         archive.unlink()  # unpacked and checked; the archive itself is dead weight
     print(f"Path of Building {RELEASE_TAG} in {root}: {summary}.")

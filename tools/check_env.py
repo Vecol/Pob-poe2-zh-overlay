@@ -58,7 +58,7 @@ def main():
         report.item("Pillow", True, PIL.__version__)
     except ImportError:
         report.item("Pillow", False, "not installed", ["python -m pip install Pillow"])
-    report.item("PoB release", (env.ROOT / "src" / "Launch.lua").is_file() and (env.ROOT / env.LAUNCHER).is_file(), f"pob\\{env.LAUNCHER}", ["run fetchpob.cmd"])
+    report.item("PoB release", (env.ROOT / "Launch.lua").is_file() and (env.ROOT / env.LAUNCHER).is_file(), f"pob\\{env.LAUNCHER}", ["run fetchpob.cmd"])
     report.item("Lua host", (env.ROOT / "Update.exe").is_file(), "pob\\Update.exe", ["the rebuild works without it, only its final syntax check of the Lua is skipped"], warn=True)
 
     try:
