@@ -31,8 +31,8 @@ Steps, each of which the tools next to this file also does on its own:
                      show in Chinese without a line in zh.lua.
   5. check_lua.lua   syntax check of the generated Lua with PoB's Lua host, Update.exe in pob/
 
-The game folder comes from --game, else POB_ZH_GAME, else build/game.txt left by the last run,
-else the single WeGame library under <drive>:/WeGameApps/rail_apps. --no-extract keeps what is in
+The game folder comes from --game, else POB_ZH_GAME, else build/game.txt left by the last run;
+with none of those the rebuild stops and says so. --no-extract keeps what is in
 build/gamedata/ and only redoes steps 2 to 5. The Oodle decoder is --oodle, else POB_ZH_OODLE, else
 build/ooz/libooz.dll, which is downloaded from the zao/ooz release the first time it is needed. The
 font is --font, else Source Han Sans CN Medium, else Microsoft YaHei, both from the Windows font

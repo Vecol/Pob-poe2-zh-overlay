@@ -15,7 +15,6 @@ Whatever is not found raises Missing, whose message says what to do.
 
 import ctypes
 import ctypes.wintypes
-import glob
 import hashlib
 import http.client
 import io
@@ -121,15 +120,10 @@ def game_version(folder):
     return ".".join(str(n) for n in numbers[:3])
 
 
-def drives():
-    """Letters of the drives that exist; asking Windows, so empty removable drives are not touched."""
-    mask = ctypes.windll.kernel32.GetLogicalDrives()
-    return [chr(ord("A") + bit) for bit in range(26) if mask >> bit & 1]
-
-
 def find_game(explicit):
-    """The folder to read: --game, else POB_ZH_GAME, else the one the last run used, else the only
-    WeGame library on this machine. More than one candidate needs --game."""
+    """The folder to read: --game, else POB_ZH_GAME, else the one the window picked into
+    build/game.txt. Nothing is searched: with none of those, the Missing message says how
+    to name the folder."""
     chosen = explicit or os.environ.get("POB_ZH_GAME")
     if chosen:
         if holds_index(Path(chosen)):
@@ -140,15 +134,7 @@ def find_game(explicit):
         folder = Path(remembered.read_text(encoding="utf-8").strip())
         if holds_index(folder):
             return folder
-    libraries = set()
-    for drive in drives():
-        libraries.update(Path(found).parents[1] for found in glob.glob(f"{drive}:/WeGameApps/rail_apps/*/Bundles2/_.index.bin"))
-    libraries = sorted(libraries)
-    if len(libraries) == 1:
-        return libraries[0]
-    if libraries:
-        raise Missing("Several game libraries found; pass --game with the Path of Exile 2 one:\n  " + "\n  ".join(map(str, libraries)))
-    raise Missing("No game installation found. Pass --game <folder holding Bundles2>, or set POB_ZH_GAME.")
+    raise Missing("No game folder given: pass --game with it, set POB_ZH_GAME, or pick one in the window.")
 
 
 def get_decoder(explicit):
