@@ -46,10 +46,23 @@ for i = #arg, 1, -1 do
 end
 
 local overlayDir = selfPath:match("^(.*)[/\\][^/\\]+$") or "."
--- The Path of Building release lives in pob\ next to the overlay's files; POB_ZH_APP moves it,
--- the way the tools' POB_ZH_APP does. The release flattens src\ onto the program root, so the
--- program directory PoB builds its file names from is pob\ itself.
-local pobDir = os.getenv("POB_ZH_APP") or overlayDir .. "/pob"
+-- The Path of Building release lives in pob\ next to the overlay's files; POB_ZH_APP points
+-- elsewhere, or the window's pick is remembered in build/app.txt, which is read the same way.
+-- The release flattens src\ onto the program root, so the program directory PoB builds its
+-- file names from is pob\ itself.
+local pobDir = os.getenv("POB_ZH_APP")
+if not pobDir then
+    local remembered = io.open(overlayDir .. "/build/app.txt", "r")
+    if remembered then
+        pobDir = remembered:read("*l")
+        remembered:close()
+        pobDir = pobDir and pobDir:match("^%s*(.-)%s*$")
+        if pobDir == "" then
+            pobDir = nil
+        end
+    end
+end
+pobDir = pobDir or overlayDir .. "/pob"
 local srcDir = pobDir
 local selftestDir = overlayDir .. "/selftest"
 local zhDir = overlayDir .. "/build/zh"

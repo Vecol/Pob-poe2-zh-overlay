@@ -99,10 +99,10 @@ class Window:
 
         self.app = self.row(grid, 2, "PoB 目录")
         self.app.entry.insert(0, str(env.ROOT))
-        self.app.entry.configure(state="readonly")
-        self.app.browse.configure(state="disabled")
+        self.app.entry.bind("<FocusOut>", lambda _: self.check_app())
+        self.app.browse.configure(command=self.browse_app)
         if os.environ.get("POB_ZH_APP"):
-            self.app.status(text="POB_ZH_APP 指定", ok=True)
+            self.app.status(text="POB_ZH_APP 优先于这里的目录", ok=True)
 
         self.font = self.row(grid, 4, "字体文件")
         self.font.browse.configure(command=self.browse_font)
@@ -181,6 +181,36 @@ class Window:
             self.game.entry.delete(0, "end")
             self.game.entry.insert(0, folder)
             self.check_game()
+
+    def browse_app(self):
+        folder = filedialog.askdirectory(title="选择 Path of Building 的目录（空的也行，获取发行版会装到这里）", initialdir=str(env.ROOT))
+        if folder:
+            self.app.entry.delete(0, "end")
+            self.app.entry.insert(0, folder)
+            self.check_app()
+
+    def check_app(self):
+        """The picked folder becomes the release's home on the spot, and is remembered in
+        build/app.txt, which env.py, LaunchZh.lua and LaunchZh.cmd all read after POB_ZH_APP;
+        the tools the window starts run as subprocesses and re-read the file themselves. With
+        POB_ZH_APP set the variable wins, and the pick is neither applied nor remembered."""
+        folder = self.app.entry.get().strip()
+        if not folder:
+            self.app.status(text="")
+            return
+        if os.environ.get("POB_ZH_APP"):
+            self.app.status(text="POB_ZH_APP 优先于这里的目录", ok=True)
+            return
+        path = Path(folder)
+        if not path.is_dir():
+            self.app.status(text="目录不存在", ok=False)
+            return
+        env.ROOT = path
+        env.BUILD.mkdir(parents=True, exist_ok=True)
+        (env.BUILD / "app.txt").write_text(folder, encoding="utf-8", newline="\n")
+        installed = "发行版已装" if fetch_pob.is_unpacked(path) else "还没有发行版：点“获取发行版”装到这里"
+        self.app.status(text=f"OK，已记到 build\\app.txt（{installed}）", ok=True)
+        self.local.configure(text=self.local_version_text())
 
     def detect_game(self):
         try:

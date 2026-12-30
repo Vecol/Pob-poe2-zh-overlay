@@ -7,6 +7,7 @@ rem   LaunchZh.cmd                 start the program
 rem   LaunchZh.cmd --selftest      start, screenshot, check and close again; report in selftest\selftest.txt
 setlocal
 set "POB=%~dp0pob"
+if exist "%~dp0build\app.txt" set /p POB=<"%~dp0build\app.txt"
 if defined POB_ZH_APP set "POB=%POB_ZH_APP%"
 set "EXE=%POB%\Path of Building-PoE2.exe"
 if not exist "%EXE%" (

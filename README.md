@@ -31,7 +31,7 @@ LaunchZh.cmd    启动汉化版 PoB
 
 | 变量 | 默认 | 填什么 |
 | --- | --- | --- |
-| `POB_ZH_APP` | 仓库下的 `pob\` | PoB 发行版的目录（`fetchpob.cmd` 解包的位置，`src\` 直接在里面） |
+| `POB_ZH_APP` | 仓库下的 `pob\`，或窗口里选的目录（记在 `build\app.txt`） | PoB 发行版的目录（`fetchpob.cmd` 解包的位置，`Launch.lua` 直接在里面） |
 | `POB_ZH_GAME` | 自动用唯一的 WeGame 库 | 游戏安装目录或它的 `Bundles2\` 目录，里面要能找到 `_.index.bin`；本机有多个 WeGame 库时必须指定 |
 | `POB_ZH_OODLE` | `build\ooz\libooz.dll`，缺了自动从 zao/ooz 的 release 下载 | 已有的 libooz.dll 的路径，离线机器用 |
 

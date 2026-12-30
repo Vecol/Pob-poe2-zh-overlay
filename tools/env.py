@@ -2,7 +2,8 @@
 fetch_pob.py share this.
 
     ROOT            the Path of Building release the overlay runs against, in pob/ (POB_ZH_APP
-                    moves it); tools/fetch_pob.py fetches it
+                    or the folder the window picked in build/app.txt move it);
+                    tools/fetch_pob.py fetches it
     find_game()     the Path of Exile 2 installation
     get_decoder()   libooz.dll, the Oodle decoder, downloaded on first use
     pick_font()     the font the glyph atlases are baked from
@@ -23,8 +24,22 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
 TRANSLATE = TOOLS.parent  # the repository: LaunchZh.lua, zh.lua, tools\, build\, pob\
-ROOT = Path(os.environ.get("POB_ZH_APP") or TRANSLATE / "pob")
 BUILD = TRANSLATE / "build"
+
+
+def remembered_app():
+    """The PoB folder the window last picked, from build/app.txt; None when there is none."""
+    file = BUILD / "app.txt"
+    if file.is_file():
+        folder = file.read_text(encoding="utf-8").strip()
+        if folder:
+            return Path(folder)
+    return None
+
+
+# The release the overlay runs against: POB_ZH_APP points at it, else the folder the window
+# picked (remembered_app), else the pob\ folder fetch_pob.py fills.
+ROOT = Path(os.environ["POB_ZH_APP"]) if os.environ.get("POB_ZH_APP") else (remembered_app() or TRANSLATE / "pob")
 GAMEDATA = BUILD / "gamedata"
 ZH = BUILD / "zh"
 
