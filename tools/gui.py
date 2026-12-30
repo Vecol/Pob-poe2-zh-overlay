@@ -96,7 +96,7 @@ class Window:
         versions = ttk.Frame(grid)
         versions.grid(row=6, column=0, columnspan=5, sticky="we", pady=(8, 0))
         self.local = self.version_cell(versions, 0, "本地 pob", self.local_version_text())
-        self.release = self.version_cell(versions, 1, "游戏", "未检测")
+        self.release = self.version_cell(versions, 2, "游戏", "未检测")
 
         actions = ttk.Frame(grid)
         actions.grid(row=7, column=0, columnspan=5, sticky="we", pady=(8, 0))
@@ -132,9 +132,10 @@ class Window:
         return Row(entry, browse, verdict)
 
     def version_cell(self, frame, column, name, value):
-        ttk.Label(frame, text=name, foreground="#666666").grid(row=0, column=column, padx=(0, 12), sticky="w")
+        """One version on one line: the grey name, then the value right beside it."""
+        ttk.Label(frame, text=name, foreground="#666666").grid(row=0, column=column, padx=(0, 4), sticky="w")
         text = ttk.Label(frame, text=value)
-        text.grid(row=1, column=column, padx=(0, 12), sticky="w")
+        text.grid(row=0, column=column + 1, padx=(0, 16), sticky="w")
         return text
 
     # --- the folder rows ----------------------------------------------------
