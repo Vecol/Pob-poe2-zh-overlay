@@ -1,7 +1,10 @@
-# pob/ holds the pinned Path of Building release the overlay runs against; fetchpob.cmd puts it
-# there, and a newer release or POB_ZH_APP moves it. It is a dependency, not part of the
-# repository.
+# pob/ holds the copy of the official Path of Building portable build the overlay runs against;
+# POB_ZH_APP or the window's folder pick moves it. It is a dependency, not part of the repository.
 /pob/
+
+# ooz/ holds the Oodle decoder DLL, downloaded on first use. It is GPL-3.0-or-later, and a
+# dependency like pob/, not a product of the rebuild like build/.
+/ooz/
 
 # Everything under build/ is generated from the local game installation by the tools in
 # tools/: the raw export, the Chinese stat descriptions, the glyph atlases and the review

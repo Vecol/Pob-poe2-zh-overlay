@@ -47,10 +47,11 @@ GAMEDATA = BUILD / "gamedata"
 ZH = BUILD / "zh"
 
 # The decoder is libooz.dll from the zao/ooz release, the binary CONTRIBUTING.md points PoB's own
-# exporter at. It is GPL-3.0-or-later, so it only ever lands in the ignored build/ folder.
+# exporter at. It is GPL-3.0-or-later, so it only ever lands in the ignored ooz/ folder — a
+# dependency of the project like pob/, not a product of the rebuild like build/.
 OOZ_RELEASE = "https://github.com/zao/ooz/releases/download/v0.2.4/bun-0.2.4-x64-Release.zip"
 OOZ_RELEASE_SHA256 = "e6d7e728a8b02d2203a80f41bdf8f13c524afda2d393773930b8dfc0afd94af4"
-DECODER = BUILD / "ooz" / "libooz.dll"
+DECODER = TRANSLATE / "ooz" / "libooz.dll"
 
 FONT_FOLDER = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
 FONTS = ("SourceHanSansCN-Medium.otf", "msyh.ttc")  # Source Han Sans CN Medium, then Microsoft YaHei
@@ -152,7 +153,7 @@ def find_game(explicit):
 
 def get_decoder(explicit):
     """The DLL the bundles are decoded with and a line saying which: --oodle, else POB_ZH_OODLE, else
-    build/ooz/libooz.dll, downloaded from the ooz release when it is not there yet."""
+    ooz/libooz.dll, downloaded from the ooz release when it is not there yet."""
     chosen = explicit or os.environ.get("POB_ZH_OODLE")
     if chosen:
         return Path(chosen), chosen

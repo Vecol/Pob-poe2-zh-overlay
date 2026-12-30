@@ -6,7 +6,7 @@
 checkenv.cmd is the same for double-clicking. The Path of Building in pob/ is a copy of the
 official portable build; the program keeps itself up to date, and the check warns when it has
 moved on from the release the overlay was last verified against. The Oodle decoder,
-build/ooz/libooz.dll, is downloaded from the ooz release when it is not there yet. The exit
+ooz/libooz.dll, is downloaded from the ooz release when it is not there yet. The exit
 code is 0 when the rebuild can run.
 """
 

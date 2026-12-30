@@ -34,7 +34,7 @@ LaunchZh.cmd    启动汉化版 PoB
 | --- | --- | --- |
 | `POB_ZH_APP` | 仓库下的 `pob\`，或窗口里选的目录（记在 `build\app.txt`） | PoB 便携版解压的目录（`Launch.lua` 直接在里面） |
 | `POB_ZH_GAME` | 自动用唯一的 WeGame 库 | 游戏安装目录或它的 `Bundles2\` 目录，里面要能找到 `_.index.bin`；本机有多个 WeGame 库时必须指定 |
-| `POB_ZH_OODLE` | `build\ooz\libooz.dll`，缺了自动从 zao/ooz 的 release 下载 | 已有的 libooz.dll 的路径，离线机器用 |
+| `POB_ZH_OODLE` | `ooz\libooz.dll`，缺了自动从 zao/ooz 的 release 下载 | 已有的 libooz.dll 的路径，离线机器用 |
 
 设置方法（以游戏目录为例，换变量名即可）：
 
@@ -62,6 +62,7 @@ zh.lua          界面文字的手工词条（生成文件的词条在 build\zh\
 font.lua        宽字符的字形图集绘制
 build\          生成产物（不入库），rebuild.cmd 重建
 pob\            PoB 便携版（不入库），自己解压进去，程序自己保持更新
+ooz\            Oodle 解码 DLL（不入库），首次使用时自动下载
 tools\          从游戏数据生成汉化数据的工具；各 .cmd 的本体
 selftest\       自检的探针与运行产物；spike\ 是跳过 font.lua、直接画图集的最底层字体探针，升级 PoB 后中文渲染出问题时用它分辨是宿主变了还是覆盖层变了
 CHANGELOG.md    更新清单：每个版本针对哪个 PoB 发行版，以及版本级的大事
