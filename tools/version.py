@@ -9,7 +9,7 @@
 """
 
 VERSION = "0.1.0"
-VERIFIED_POB = "0.28.1"
+VERIFIED_POB = "v0.28.0"
 
 
 def name():

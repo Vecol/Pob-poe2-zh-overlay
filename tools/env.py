@@ -19,8 +19,8 @@ import hashlib
 import http.client
 import io
 import os
-import re
 import urllib.request
+import xml.etree.ElementTree
 import zipfile
 from pathlib import Path
 
@@ -73,14 +73,18 @@ def is_unpacked(root):
 
 
 def pob_version(root):
-    """The program's own word of its version: the VERSION[x.y.z] line changelog.txt opens with.
-    None when it is not there, which a directory without the program's is."""
+    """The program's own word of its version: the number in the PoBVersion element of
+    manifest.xml, which Launch.lua reads into its title and the updater rewrites on every
+    self-update. The changelog's VERSION line is no guide — it lists the dev cycle ahead of
+    the release. None when manifest.xml is missing or names no version."""
     try:
-        first = (Path(root) / "changelog.txt").read_text(encoding="utf-8", errors="replace").splitlines()[0]
-    except (OSError, IndexError):
+        node = xml.etree.ElementTree.parse(Path(root) / "manifest.xml").getroot().find(".//Version")
+    except (OSError, xml.etree.ElementTree.ParseError):
         return None
-    found = re.search(r"VERSION\[([^\]]+)\]", first)
-    return found.group(1) if found else None
+    if node is None:
+        return None
+    number = node.attrib.get("number")
+    return number or None
 
 
 def game_root(folder):
