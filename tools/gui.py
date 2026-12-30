@@ -127,10 +127,8 @@ class Window:
 
         actions = ttk.Frame(grid)
         actions.grid(row=7, column=0, columnspan=5, sticky="we", pady=(8, 0))
-        self.start = ttk.Button(actions, text="启动", command=self.launch_game, width=10)
-        self.start.pack(side="left")
         self.fetch = ttk.Button(actions, text="获取发行版", command=self.fetch_release, width=14)
-        self.fetch.pack(side="left", padx=(8, 0))
+        self.fetch.pack(side="left")
         self.extract = ttk.Button(actions, text="提取游戏数据", command=self.extract_game_data, width=14)
         self.extract.pack(side="left", padx=(8, 0))
         self.full = ttk.Button(actions, text="完整重建", command=self.rebuild_all, width=12)
@@ -139,6 +137,12 @@ class Window:
         self.atlas.pack(side="left", padx=(8, 0))
 
         self.log.pack(fill="both", expand=True, padx=10, pady=(4, 10))
+
+        # The launch stands alone at the bottom: the daily action, under everything, wide.
+        bottom = ttk.Frame(root)
+        bottom.pack(fill="x", padx=10, pady=(0, 10))
+        self.start = ttk.Button(bottom, text="启动", command=self.launch_game)
+        self.start.pack(fill="x", ipady=3)
 
         self.buttons = [self.game.browse, self.detect, self.font.browse, self.check, self.start, self.fetch, self.extract, self.full, self.atlas]
         self.check_game()
