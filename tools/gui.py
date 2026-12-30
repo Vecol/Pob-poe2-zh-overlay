@@ -235,7 +235,11 @@ class Window:
             env.BUILD.mkdir(parents=True, exist_ok=True)
             (env.BUILD / "game.txt").write_text(folder, encoding="utf-8", newline="\n")
             self.game.status(text="OK，已记到 build\\game.txt", ok=True)
-            self.release.configure(text=env.game_version(Path(folder)) or "版本未知")
+            patch = env.game_version(Path(folder))
+            build = env.game_build(Path(folder))
+            self.release.configure(text=patch or build or "版本未知")
+            if patch and build and patch != build:
+                self.log_line(f"游戏 {patch}（WeGame 构建号 {build}，同一份安装的另一种写法）。")
             self.warn_stale_data(Path(folder))
         else:
             self.game.status(text="这里没有 _.index.bin（游戏目录或它的 Bundles2）", ok=False)

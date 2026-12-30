@@ -12,6 +12,7 @@ Whatever is not found raises Missing, whose message says what to do.
 """
 
 import ctypes
+import ctypes.wintypes
 import glob
 import hashlib
 import http.client
@@ -71,10 +72,40 @@ def game_root(folder):
     return folder
 
 
+def file_version(path):
+    """The four numbers of a Windows file-version resource, or None. Works without a string
+    table, which the Tencent client exe has none of."""
+    size = ctypes.windll.version.GetFileVersionInfoSizeW(str(path), None)
+    if not size:
+        return None
+    info = ctypes.create_string_buffer(size)
+    if not ctypes.windll.version.GetFileVersionInfoW(str(path), 0, size, info):
+        return None
+    value = ctypes.c_void_p()
+    length = ctypes.wintypes.UINT()
+    if not ctypes.windll.version.VerQueryValueW(info, "\\", ctypes.byref(value), ctypes.byref(length)) or length.value < 52:
+        return None
+    fields = ctypes.cast(value, ctypes.POINTER(ctypes.c_uint32 * 13)).contents
+    return (fields[2] >> 16, fields[2] & 0xFFFF, fields[3] >> 16, fields[3] & 0xFFFF)
+
+
 def game_version(folder):
-    """The game's own patch number, from the build info the WeGame launcher writes beside it
-    (rail_files/rail_game_build_info.dat, JSON with a version_name). None when it is not there,
-    which a foreign installation's is."""
+    """The game's patch number, worded the way the login screen words it: the client exe's file
+    version carries it in the first three numbers (1.0.1.149 -> 1.0.1). None when there is no
+    exe to read, which is where a foreign installation leaves it."""
+    exe = game_root(Path(folder)) / "PathOfExile_x64.exe"
+    if not exe.is_file():
+        return None
+    numbers = file_version(exe)
+    if not numbers:
+        return None
+    return ".".join(str(n) for n in numbers[:3])
+
+
+def game_build(folder):
+    """The same install as the WeGame launcher numbers it (rail_files/rail_game_build_info.dat's
+    version_name, e.g. 1.0001.3.0); the patch and the build are different wordings of one state.
+    None when the launcher wrote nothing there."""
     info = game_root(Path(folder)) / "rail_files" / "rail_game_build_info.dat"
     try:
         fields = json.loads(info.read_text(encoding="utf-8"))
