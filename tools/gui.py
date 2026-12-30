@@ -116,7 +116,8 @@ class Window:
             font, note = env.pick_font(None)
             self.font.entry.insert(0, str(font))
             self.font.status(text="OK", ok=True)
-            self.log_line(note)
+            if "(" in note:  # pick_font explains itself only when the first choice was missing
+                self.log_line(note)
         except env.Missing as err:
             self.font.status(text="未找到", ok=False)
             self.log_line(str(err))
