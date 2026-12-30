@@ -12,9 +12,9 @@
 
 ## 快速开始（Windows）
 
-前置：Python 3.10 或更高、Pillow（`python -m pip install Pillow`），以及本机的 PoE2（WeGame 版）安装——只有重建汉化数据时需要，跑一次就够。
+**用发行包的玩家**：解压 zip，双击 `安装.cmd`（联网下载最新的 PoB 便携版到 `pob\`，之后 PoB 自己保持更新），再双击 `LaunchZh.cmd` 开始游戏。不需要 Python，不需要安装 PoE2。
 
-先一次性把 [PoB Community 的便携版](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases)（Portable zip）解压到仓库的 `pob\`：之后 PoB 会自己保持更新，汉化不用管。
+**从本仓库直接跑（维护/开发）**：先一次性把 [PoB Community 的便携版](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases)（Portable zip）解压到仓库的 `pob\`，然后：
 
 ```
 checkenv.cmd    检查环境是否就绪（Python、Pillow、pob\、游戏、解码器、字体），缺什么告诉你怎么补
@@ -22,9 +22,9 @@ rebuild.cmd     从本机游戏安装生成 build\（汉化数据、字形图集
 LaunchZh.cmd    启动汉化版 PoB
 ```
 
-头一次跑完，以后每次启动只需 `LaunchZh.cmd`。游戏更新后重跑 `rebuild.cmd --no-extract` 可以省去重新导出游戏数据。
+`rebuild.cmd` 这一步才需要 Python 3.10+、Pillow（`python -m pip install Pillow`）和本机的 PoE2（WeGame 版）安装。头一次跑完，以后每次启动只需 `LaunchZh.cmd`；游戏更新后重跑 `rebuild.cmd --no-extract` 可以省去重新导出游戏数据。
 
-不想敲命令的话，双击 `gui.pyw` 打开一个小窗口（pythonw 启动，没有黑色控制台框）：浏览选定游戏目录和字库文件（游戏目录照旧记到 `build\game.txt`），一键启动汉化版，或点按钮完成提取游戏数据、完整重建、只重建字库——和上面几步是同一套工具，只是不用记参数。
+不想敲命令的话，双击 `gui.pyw` 打开一个小窗口（pythonw 启动，没有黑色控制台框）：浏览选定游戏目录和字库文件（游戏目录照旧记到 `build\game.txt`），一键启动汉化版，或点按钮完成提取游戏数据、完整重建、只重建字库——和上面几步是同一套工具，只是不用记参数。（维护用；发行包里没有这个文件。）
 
 ## 目录结构
 
@@ -42,7 +42,7 @@ selftest\       自检的探针与运行产物；spike\ 是跳过 font.lua、直
 CHANGELOG.md    更新清单：每个版本针对哪个 PoB 发行版，以及版本级的大事
 ```
 
-各个文件开头都有详细的英文注释，讲它具体怎么做、为什么这么做。
+各个文件开头都有详细的英文注释，讲它具体怎么做、为什么这么做。发行包只含玩家所需的部分：启动器、`build\zh` 汉化数据和 `安装.cmd`；上面其余目录是维护用的。
 
 ## 自检
 
