@@ -79,3 +79,7 @@ LaunchZh.cmd --selftest
 ## 升级 PoB 版本
 
 依赖的发行版钉在 `tools\fetch_pob.py` 顶部：tag、压缩包大小、SHA-256 三个常量。上游发新版后改这三处再跑 `fetchpob.cmd`；覆盖层的钩子对 PoB 的代码敏感，升级后请跑一遍自检。
+
+## 版本管理
+
+版本号 `v<PoB 版本>-zh<N>`（如 `v0.28.0-zh1`）：`0.28.0` 是它验证过的 PoB 发行版，`zh1` 是针对这一版的第几批改动。版本号由 `tools\version.py` 依据 pin 组装，是唯一的组装处；每条版本的针对对象、大事记和发行包的字节指纹都在 `CHANGELOG.md`。日常开发不分叉，全部落在 main 上，发布时打 tag。

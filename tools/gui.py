@@ -34,6 +34,7 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))  # -I leaves the folder of the script out of sys.path
 import env  # noqa: E402
 import fetch_pob  # noqa: E402
+import version  # noqa: E402
 
 LATEST_URL = "https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest"
 
@@ -80,7 +81,7 @@ class Window:
 
     def __init__(self, root):
         self.root = root
-        root.title("PoB 汉化工具")
+        root.title("PoB 汉化工具 " + version.name())
         self.tasks = queue.Queue()  # (kind, text) from the task threads; drained in pump()
         self.busy = False
         # The log exists before anything that wants to write into it (the font row's preface
