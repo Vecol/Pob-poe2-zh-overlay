@@ -20,6 +20,9 @@ ROOT = TOOLS.parent
 BUILD = ROOT / "build"
 
 # The overlay's own files a player runs; everything else of the repository builds or probes.
+# selftest.lua rides along because it is the player-side diagnostic: only loaded with the
+# --selftest argument (nothing at normal startup), and the report it writes is what a player
+# can send over when their self-updated PoB drifts from what the overlay was verified on.
 OVERLAY_FILES = [
     "version.txt",
     "README.md",
