@@ -21,7 +21,6 @@ import sys
 import threading
 import urllib.request
 from pathlib import Path
-from types import SimpleNamespace
 
 try:
     import tkinter as tk
@@ -62,6 +61,19 @@ def pob_version(root):
     return found.group(1) if found else None
 
 
+class Row:
+    """One folder row's widgets, and the verdict line under them: status() writes it, green when
+    the folder or the font is good, red when it is not."""
+
+    def __init__(self, entry, browse, verdict):
+        self.entry = entry
+        self.browse = browse
+        self.verdict = verdict
+
+    def status(self, text, ok=True):
+        self.verdict.configure(text=text, foreground="#1a7f37" if ok else "#c62828")
+
+
 class Window:
     """The window itself: three folder rows, the version cells, the action buttons, the log."""
 
@@ -70,6 +82,9 @@ class Window:
         root.title("PoB 汉化工具")
         self.tasks = queue.Queue()  # (kind, text) from the task threads; drained in pump()
         self.busy = False
+        # The log exists before anything that wants to write into it (the font row's preface
+        # does already); it is packed after the grid, so it stays below the rows.
+        self.log = scrolledtext.ScrolledText(root, height=14, state="disabled", font=("Consolas", 9))
 
         grid = ttk.Frame(root, padding=10)
         grid.pack(fill="x")
@@ -121,7 +136,6 @@ class Window:
         self.atlas = ttk.Button(actions, text="重建字库", command=self.rebuild_atlases, width=12)
         self.atlas.pack(side="left", padx=(8, 0))
 
-        self.log = scrolledtext.ScrolledText(root, height=14, state="disabled", font=("Consolas", 9))
         self.log.pack(fill="both", expand=True, padx=10, pady=(4, 10))
 
         self.buttons = [self.game.browse, self.detect, self.font.browse, self.check, self.fetch, self.extract, self.full, self.atlas]
@@ -136,9 +150,9 @@ class Window:
         entry.grid(row=row, column=1, columnspan=3, sticky="we", pady=2)
         browse = ttk.Button(grid, text="浏览…", width=8)
         browse.grid(row=row, column=4, padx=(4, 0))
-        status = ttk.Label(grid, text="")
-        status.grid(row=row + 1, column=1, columnspan=4, sticky="w")
-        return SimpleNamespace(entry=entry, browse=browse, status=status)
+        verdict = ttk.Label(grid, text="")
+        verdict.grid(row=row + 1, column=1, columnspan=4, sticky="w")
+        return Row(entry, browse, verdict)
 
     def version_cell(self, frame, column, name, value):
         ttk.Label(frame, text=name, foreground="#666666").grid(row=0, column=column, padx=(0, 12), sticky="w")
