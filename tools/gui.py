@@ -1,0 +1,324 @@
+"""A small window for the overlay's everyday chores: where the game and the font live, what
+version is pinned versus what upstream has, and the glyph atlases' rebuild.
+
+    gui.py
+    gui.cmd is the same thing for double-clicking.
+
+The window only orchestrates what the command-line tools already do: the game folder lands in
+build/game.txt, where env.find_game looks anyway; the fetch runs tools/fetch_pob.py; the atlas
+rebuild runs build_zh's step 4 with the chosen font. The PoB folder itself is not chosen here:
+fetch_pob.py puts the release in pob/ and POB_ZH_APP moves it (see the README), so the window
+just shows where it resolved to. Every task runs on a thread of its own, one at a time, and
+talks to the widgets through a queue the window drains; the log pane collects what happened.
+"""
+
+import json
+import os
+import queue
+import re
+import subprocess
+import sys
+import threading
+import urllib.request
+from pathlib import Path
+from types import SimpleNamespace
+
+try:
+    import tkinter as tk
+    from tkinter import filedialog, scrolledtext, ttk
+except ImportError:
+    print("The window needs tkinter, which the python.org Windows installer has on by default.")
+    raise SystemExit(1)
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))  # -I leaves the folder of the script out of sys.path
+import env  # noqa: E402
+import fetch_pob  # noqa: E402
+
+LATEST_URL = "https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest"
+
+
+def tag_numbers(tag):
+    """A release tag as the list of numbers in it: v0.28.1 -> [0, 28, 1]."""
+    return [int(n) for n in re.findall(r"\d+", tag or "")] or [0]
+
+
+def tag_newer(a, b):
+    """True when release tag a names a higher version than tag b."""
+    left, right = tag_numbers(a), tag_numbers(b)
+    width = max(len(left), len(right))
+    left += [0] * (width - len(left))
+    right += [0] * (width - len(right))
+    return left > right
+
+
+def pob_version(root):
+    """The release's own word of its version: the VERSION[x.y.z] line changelog.txt opens with."""
+    try:
+        first = (root / "changelog.txt").read_text(encoding="utf-8", errors="replace").splitlines()[0]
+    except (OSError, IndexError):
+        return None
+    found = re.search(r"VERSION\[([^\]]+)\]", first)
+    return found.group(1) if found else None
+
+
+class Window:
+    """The window itself: three folder rows, the version cells, the action buttons, the log."""
+
+    def __init__(self, root):
+        self.root = root
+        root.title("PoB 汉化工具")
+        self.tasks = queue.Queue()  # (kind, text) from the task threads; drained in pump()
+        self.busy = False
+
+        grid = ttk.Frame(root, padding=10)
+        grid.pack(fill="x")
+        grid.columnconfigure(1, weight=1)
+
+        self.game = self.row(grid, 0, "游戏目录")
+        self.game.entry.insert(0, self.remembered_game())
+        self.game.entry.bind("<FocusOut>", lambda _: self.check_game())
+        self.game.browse.configure(command=self.browse_game)
+        self.detect = ttk.Button(grid, text="自动检测", command=self.detect_game, width=8)
+        self.detect.grid(row=0, column=4, padx=(4, 0))
+
+        self.app = self.row(grid, 2, "PoB 目录")
+        self.app.entry.insert(0, str(env.ROOT))
+        self.app.entry.configure(state="readonly")
+        self.app.browse.configure(state="disabled")
+        if os.environ.get("POB_ZH_APP"):
+            self.app.status(text="POB_ZH_APP 指定", ok=True)
+
+        self.font = self.row(grid, 4, "字体文件")
+        self.font.browse.configure(command=self.browse_font)
+        self.font.entry.bind("<FocusOut>", lambda _: self.check_font())
+        try:
+            font, note = env.pick_font(None)
+            self.font.entry.insert(0, str(font))
+            self.font.status(text="OK", ok=True)
+            self.log_line(note)
+        except env.Missing as err:
+            self.font.status(text="未找到", ok=False)
+            self.log_line(str(err))
+
+        versions = ttk.Frame(grid)
+        versions.grid(row=6, column=0, columnspan=5, sticky="we", pady=(8, 0))
+        self.pinned = self.version_cell(versions, 0, "钉住的版本", fetch_pob.RELEASE_TAG)
+        self.local = self.version_cell(versions, 1, "本地 pob", self.local_version_text())
+        self.latest = self.version_cell(versions, 2, "上游最新", "尚未检查")
+        self.check = ttk.Button(versions, text="检查更新", command=self.check_versions, width=10)
+        self.check.grid(row=1, column=3, padx=(8, 0), sticky="e")
+
+        actions = ttk.Frame(grid)
+        actions.grid(row=7, column=0, columnspan=5, sticky="we", pady=(8, 0))
+        self.fetch = ttk.Button(actions, text="获取发行版", command=self.fetch_release, width=14)
+        self.fetch.pack(side="left")
+        self.atlas = ttk.Button(actions, text="重建字库", command=self.rebuild_atlases, width=14)
+        self.atlas.pack(side="left", padx=(8, 0))
+
+        self.log = scrolledtext.ScrolledText(root, height=14, state="disabled", font=("Consolas", 9))
+        self.log.pack(fill="both", expand=True, padx=10, pady=(4, 10))
+
+        self.buttons = [self.game.browse, self.detect, self.font.browse, self.check, self.fetch, self.atlas]
+        self.check_game()
+        self.check_font()
+        self.root.after(100, self.pump)
+
+    def row(self, grid, row, name):
+        """One folder row: its name, an entry, a browse button, and the verdict under them."""
+        ttk.Label(grid, text=name).grid(row=row, column=0, sticky="w", pady=2)
+        entry = ttk.Entry(grid, width=64)
+        entry.grid(row=row, column=1, columnspan=3, sticky="we", pady=2)
+        browse = ttk.Button(grid, text="浏览…", width=8)
+        browse.grid(row=row, column=4, padx=(4, 0))
+        status = ttk.Label(grid, text="")
+        status.grid(row=row + 1, column=1, columnspan=4, sticky="w")
+        return SimpleNamespace(entry=entry, browse=browse, status=status)
+
+    def version_cell(self, frame, column, name, value):
+        ttk.Label(frame, text=name, foreground="#666666").grid(row=0, column=column, padx=(0, 12), sticky="w")
+        text = ttk.Label(frame, text=value)
+        text.grid(row=1, column=column, padx=(0, 12), sticky="w")
+        return text
+
+    # --- the folder rows ----------------------------------------------------
+    def remembered_game(self):
+        """The folder the last run used, if it still holds the game's bundle index."""
+        if (env.BUILD / "game.txt").is_file():
+            folder = Path((env.BUILD / "game.txt").read_text(encoding="utf-8").strip())
+            if env.holds_index(folder):
+                return str(folder)
+        return ""
+
+    def browse_game(self):
+        folder = filedialog.askdirectory(title="选择游戏安装目录或它的 Bundles2 目录")
+        if folder:
+            self.game.entry.delete(0, "end")
+            self.game.entry.insert(0, folder)
+            self.check_game()
+
+    def detect_game(self):
+        try:
+            folder = env.find_game(self.game.entry.get().strip() or None)
+        except env.Missing as err:
+            self.log_line(str(err))
+            self.game.status(text="未找到", ok=False)
+            return
+        self.game.entry.delete(0, "end")
+        self.game.entry.insert(0, str(folder))
+        self.check_game()
+
+    def check_game(self):
+        """A picked folder counts when the game's bundle index is in it; a good one is remembered
+        the way the command-line tools remember theirs."""
+        folder = self.game.entry.get().strip()
+        if not folder:
+            self.game.status(text="")
+            return
+        if env.holds_index(Path(folder)):
+            env.BUILD.mkdir(parents=True, exist_ok=True)
+            (env.BUILD / "game.txt").write_text(folder, encoding="utf-8", newline="\n")
+            self.game.status(text="OK，已记到 build\\game.txt", ok=True)
+        else:
+            self.game.status(text="这里没有 _.index.bin（游戏目录或它的 Bundles2）", ok=False)
+
+    def browse_font(self):
+        font = filedialog.askopenfilename(
+            title="选择字库文件",
+            filetypes=(("字体", "*.otf *.ttf *.ttc"), ("所有文件", "*.*")),
+        )
+        if font:
+            self.font.entry.delete(0, "end")
+            self.font.entry.insert(0, font)
+            self.check_font()
+
+    def check_font(self):
+        font = self.font.entry.get().strip()
+        if not font:
+            self.font.status(text="")
+            return
+        self.font.status(text="OK" if Path(font).is_file() else "文件不存在", ok=Path(font).is_file())
+
+    def local_version_text(self):
+        if not fetch_pob.is_unpacked(env.ROOT):
+            return "未安装"
+        return pob_version(env.ROOT) or "已安装，版本未知"
+
+    # --- the tasks ----------------------------------------------------------
+    def check_versions(self):
+        """What upstream has published, next to the pinned and the installed versions."""
+
+        def task():
+            request = urllib.request.Request(LATEST_URL, headers={"User-Agent": "pob-zh-overlay"})
+            with urllib.request.urlopen(request, timeout=30) as response:
+                tag = json.load(response).get("tag_name", "")
+            self.tasks.put(("latest", tag))
+
+        self.run(task)
+
+    def fetch_release(self):
+        self.run_subprocess([sys.executable, "-I", str(TOOLS / "fetch_pob.py")])
+
+    def rebuild_atlases(self):
+        """Step 4 of the rebuild alone: the atlases from the character set build/zh already holds."""
+        font = self.font.entry.get().strip()
+        if not (env.ZH / "Data").is_dir():
+            self.log_line("build/zh 还没有生成：先跑一遍 rebuild.cmd，字库才有所要的字符集。")
+            return
+        if not font or not Path(font).is_file():
+            self.log_line("先选一个字库文件。")
+            return
+        self.run_subprocess([
+            sys.executable, "-I", "-c",
+            "import sys; sys.path.insert(0, 'tools'); import build_zh; "
+            "build_zh.build_atlases(sys.argv[1], 0)",
+            font,
+        ])
+
+    def run_subprocess(self, command):
+        """A command-line tool runs as it does by hand, its output line by line into the log."""
+
+        def task():
+            self.tasks.put(("log", ">>> " + " ".join(str(part) for part in command)))
+            child = subprocess.Popen(
+                command,
+                cwd=str(TOOLS.parent),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                bufsize=1,
+                env={**os.environ, "PYTHONUTF8": "1"},
+            )
+            for line in child.stdout:
+                self.tasks.put(("log", line.rstrip("\n")))
+            code = child.wait()
+            self.tasks.put(("log", f"（退出码 {code}）"))
+            self.tasks.put(("refresh", ""))
+
+        self.run(task)
+
+    def run(self, task):
+        """One task at a time, on a thread; the buttons wait for it to come back."""
+        if self.busy:
+            return
+        self.busy = True
+        for button in self.buttons:
+            button.configure(state="disabled")
+        threading.Thread(target=self.guard(task), daemon=True).start()
+
+    def guard(self, task):
+        def run():
+            try:
+                task()
+            except Exception as err:  # anything the task raises is a log line, not a crash
+                self.tasks.put(("log", f"出错：{err}"))
+            finally:
+                self.tasks.put(("done", ""))
+
+        return run
+
+    # --- the plumbing between the threads and the widgets --------------------
+    def log_line(self, text):
+        self.log.configure(state="normal")
+        self.log.insert("end", text + "\n")
+        self.log.see("end")
+        self.log.configure(state="disabled")
+
+    def pump(self):
+        """Everything the threads saw, on the window's own thread."""
+        while True:
+            try:
+                kind, value = self.tasks.get_nowait()
+            except queue.Empty:
+                break
+            if kind == "log":
+                self.log_line(value)
+            elif kind == "latest":
+                self.latest.configure(text=value)
+                if tag_newer(value, fetch_pob.RELEASE_TAG):
+                    self.log_line(f"上游有新版 {value}：改 tools/fetch_pob.py 顶部的三个常量，再点获取发行版。")
+                elif value == fetch_pob.RELEASE_TAG:
+                    self.log_line("上游最新就是钉住的版本。")
+                else:
+                    self.log_line(f"上游最新 {value}，比钉住的 {fetch_pob.RELEASE_TAG} 还旧？")
+            elif kind == "refresh":
+                self.app.entry.configure(state="normal")
+                self.app.entry.delete(0, "end")
+                self.app.entry.insert(0, str(env.ROOT))
+                self.app.entry.configure(state="readonly")
+                self.local.configure(text=self.local_version_text())
+            elif kind == "done":
+                self.busy = False
+                for button in self.buttons:
+                    button.configure(state="normal")
+                self.check_game()
+                self.check_font()
+        self.root.after(100, self.pump)
+
+
+if __name__ == "__main__":
+    window = tk.Tk()
+    Window(window)
+    window.mainloop()
