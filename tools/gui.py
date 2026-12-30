@@ -95,7 +95,7 @@ class Window:
         self.game.entry.bind("<FocusOut>", lambda _: self.check_game())
         self.game.browse.configure(command=self.browse_game)
         self.detect = ttk.Button(grid, text="自动检测", command=self.detect_game, width=8)
-        self.detect.grid(row=0, column=4, padx=(4, 0))
+        self.detect.grid(row=0, column=5, padx=(4, 0))
 
         self.app = self.row(grid, 2, "PoB 目录")
         self.app.entry.insert(0, str(env.ROOT))
@@ -123,7 +123,7 @@ class Window:
         self.latest = self.version_cell(versions, 2, "上游最新", "尚未检查")
         self.release = self.version_cell(versions, 3, "游戏", "未检测")
         self.check = ttk.Button(versions, text="检查更新", command=self.check_versions, width=10)
-        self.check.grid(row=1, column=3, padx=(8, 0), sticky="e")
+        self.check.grid(row=0, column=4, rowspan=2, padx=(8, 0), sticky="ew")
 
         actions = ttk.Frame(grid)
         actions.grid(row=7, column=0, columnspan=5, sticky="we", pady=(8, 0))
