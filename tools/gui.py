@@ -2,7 +2,8 @@
 version is pinned versus what upstream has, and the glyph atlases' rebuild.
 
     gui.py
-    gui.cmd is the same thing for double-clicking.
+    gui.pyw at the repository root is the same thing for double-clicking: Windows opens .pyw
+    with pythonw, so there is no console behind the window.
 
 The window only orchestrates what the command-line tools already do: the game folder lands in
 build/game.txt, where env.find_game looks anyway; the fetch runs tools/fetch_pob.py; the atlas
@@ -423,7 +424,11 @@ class Window:
         self.root.after(100, self.pump)
 
 
-if __name__ == "__main__":
+def main():
     window = tk.Tk()
     Window(window)
     window.mainloop()
+
+
+if __name__ == "__main__":
+    main()
