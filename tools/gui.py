@@ -95,7 +95,7 @@ class Window:
         self.game.entry.insert(0, self.remembered_game())
         self.game.entry.bind("<FocusOut>", lambda _: self.check_game())
         self.game.browse.configure(command=self.browse_game)
-        self.detect = ttk.Button(grid, text="自动检测", command=self.detect_game, width=8)
+        self.detect = ttk.Button(grid, text="自动检测", command=self.detect_game)
         self.detect.grid(row=0, column=5, padx=(4, 0))
 
         self.app = self.row(grid, 2, "PoB 目录")
@@ -110,7 +110,7 @@ class Window:
         self.font.entry.bind("<FocusOut>", lambda _: self.check_font())
         # The atlases bake from the font this row holds, so their button sits beside it, the way
         # the game row carries its own 自动检测.
-        self.atlas = ttk.Button(grid, text="重建字库", command=self.rebuild_atlases, width=10)
+        self.atlas = ttk.Button(grid, text="重建字库", command=self.rebuild_atlases)
         self.atlas.grid(row=4, column=5, padx=(4, 0))
         try:
             font, note = env.pick_font(None)
