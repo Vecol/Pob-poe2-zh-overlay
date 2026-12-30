@@ -17,7 +17,6 @@ import glob
 import hashlib
 import http.client
 import io
-import json
 import os
 import urllib.request
 import zipfile
@@ -100,19 +99,6 @@ def game_version(folder):
     if not numbers:
         return None
     return ".".join(str(n) for n in numbers[:3])
-
-
-def game_build(folder):
-    """The same install as the WeGame launcher numbers it (rail_files/rail_game_build_info.dat's
-    version_name, e.g. 1.0001.3.0); the patch and the build are different wordings of one state.
-    None when the launcher wrote nothing there."""
-    info = game_root(Path(folder)) / "rail_files" / "rail_game_build_info.dat"
-    try:
-        fields = json.loads(info.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    version = fields.get("version_name")
-    return str(version) if version else None
 
 
 def drives():
