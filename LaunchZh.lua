@@ -1622,14 +1622,17 @@ end
 	end
 end
 
+dofile(srcDir .. "/Launch.lua")
+
 -- Update checks run in a sub-script: a separate Lua state that still sees this overlay's
 -- directory as the program directory. The release's manifest names a branch and a platform, so
 -- the program does not run in dev mode and Launch.lua starts a background check of its own at
--- the end of OnInit; setting the flag before it runs stops that first check, and every later
--- one (nothing sets the flag false again, because no check is ever running). The manual check
--- from the menus is blocked with them; updates happen by bumping the pin and fetching again.
+-- the end of OnInit. The global exists from here on (Launch.lua has run), and the host calls
+-- OnInit only after this script returns, so the flag stands before that first check is asked
+-- for, and CheckForUpdate returns at its door. It never comes down again (nothing sets it
+-- false, because no check is ever running), which blocks the periodic ones and the menu's
+-- manual check with them; updates happen by bumping the pin and fetching again.
 launch.updateCheckRunning = true
-dofile(srcDir .. "/Launch.lua")
 
 ---------------------------------------------------------------------------
 -- Main object: every callback goes to the real launcher object unchanged.
