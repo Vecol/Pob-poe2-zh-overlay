@@ -62,7 +62,7 @@ font.lua        宽字符的字形图集绘制
 build\          生成产物（不入库），rebuild.cmd 重建
 pob\            PoB 发行版（不入库），fetchpob.cmd 下载
 tools\          从游戏数据生成汉化数据的工具；各 .cmd 的本体
-selftest\       自检的探针与运行产物；spike\ 是字体方案的早期验证
+selftest\       自检的探针与运行产物；spike\ 是跳过 font.lua、直接画图集的最底层字体探针，升级 PoB 后中文渲染出问题时用它分辨是宿主变了还是覆盖层变了
 ```
 
 各个文件开头都有详细的英文注释，讲它具体怎么做、为什么这么做。
