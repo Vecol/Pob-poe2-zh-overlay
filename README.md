@@ -85,3 +85,5 @@ PoB 自己会更新：启动时的后台检查、菜单里的手动检查都是�
 ## 版本管理
 
 版本号写死在根目录 **`version.txt`**（一行，如 `v0.1.0`）：发布时递增，把 `CHANGELOG.md` 的"未发布"写成该版本与日期，打 tag。每条目记下验证时针对的 PoB 版本（`tools\env.py` 的 `VERIFIED_POB`）。日常开发不分叉，全部落在 main 上。
+
+给玩家的发行包：`pack.cmd`（或 `python -I tools\make_release.py`）在 `build\release\` 产出开箱即用的 zip——覆盖层 + `build\zh` 数据 + `安装.cmd`（玩家双击它即可下载 PoB，无需 Python 和游戏安装）。先跑 `rebuild.cmd` 再打包，包里带的是当时的汉化数据。
