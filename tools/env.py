@@ -57,6 +57,11 @@ FONTS = ("SourceHanSansCN-Medium.otf", "msyh.ttc")  # Source Han Sans CN Medium,
 LAUNCHER = "Path of Building-PoE2.exe"  # the release's own name; the program files sit beside it
 LAUNCH = "LaunchZh.cmd"  # passes the overlay's absolute path; the launcher crashes on a relative one
 
+# The PoB state the overlay's hooks were last verified against (selftest with 0 FAIL, a clean
+# rebuild). PoB keeps itself up to date afterwards, so this is what the hooks were written for,
+# not a promise; check_env warns when pob has moved on from it.
+VERIFIED_POB = "v0.28.0"
+
 
 class Missing(LookupError):
     """Something the rebuild needs is not there; the message says what to do."""

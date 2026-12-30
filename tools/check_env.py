@@ -18,7 +18,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves the folder of the script out of sys.path
 import env  # noqa: E402
 import poe_bundles  # noqa: E402
-import version  # noqa: E402
 
 
 class Report:
@@ -65,7 +64,7 @@ def main():
     report.item("Lua host", (env.ROOT / "Update.exe").is_file(), "pob\\Update.exe", ["the rebuild works without it, only its final syntax check of the Lua is skipped"], warn=True)
     if env.is_unpacked(env.ROOT):
         pob = env.pob_version(env.ROOT)
-        verified = version.VERIFIED_POB.lstrip("v")
+        verified = env.VERIFIED_POB.lstrip("v")
         moved = pob is not None and pob != verified
         report.item("Overlay fit", not moved, f"PoB {pob or '?'}, the overlay was verified on {verified}",
                     ["the hooks may lag behind the program's own update; run the self-test after rebuilds, and report what came out untranslated"],

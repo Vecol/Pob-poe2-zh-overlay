@@ -80,8 +80,8 @@ LaunchZh.cmd --selftest
 
 ## PoB 的更新与汉化
 
-PoB 自己会更新：启动时的后台检查、菜单里的手动检查都是程序自带的功能，汉化不拦它们，更新落在 `pob\` 里，覆盖层在仓库里，互不相碰。汉化的钩子按当时验证的 PoB 版本编写，`tools\version.py` 记着这个版本；`checkenv.cmd` 在 pob\ 走得比它远时提醒。每次 PoB 更新后建议跑一遍自检；若界面出现没翻译或异常的行，回报即可。`tools\spec.lua` 是验证时那份 dat 表列说明的副本（发行版不带 Export\），重建读它——PoB 大版本更新后重建出错，先换它。
+PoB 自己会更新：启动时的后台检查、菜单里的手动检查都是程序自带的功能，汉化不拦它们，更新落在 `pob\` 里，覆盖层在仓库里，互不相碰。汉化的钩子按当时验证的 PoB 版本编写，`tools\env.py` 的 `VERIFIED_POB` 记着这个版本；`checkenv.cmd` 在 pob\ 走得比它远时提醒。每次 PoB 更新后建议跑一遍自检；若界面出现没翻译或异常的行，回报即可。`tools\spec.lua` 是验证时那份 dat 表列说明的副本（发行版不带 Export\），重建读它——PoB 大版本更新后重建出错，先换它。
 
 ## 版本管理
 
-版本号是汉化自己的语义化版本（`v0.1.0`），唯一来源 `tools\version.py`：发布时递增，把 `CHANGELOG.md` 的"未发布"写成该版本与日期，打 tag。每条目记下验证时针对的 PoB 版本（`VERIFIED_POB`）。日常开发不分叉，全部落在 main 上。
+版本号写死在根目录 **`version.txt`**（一行，如 `v0.1.0`）：发布时递增，把 `CHANGELOG.md` 的"未发布"写成该版本与日期，打 tag。每条目记下验证时针对的 PoB 版本（`tools\env.py` 的 `VERIFIED_POB`）。日常开发不分叉，全部落在 main 上。

@@ -29,7 +29,17 @@ except ImportError:
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))  # -I leaves the folder of the script out of sys.path
 import env  # noqa: E402
-import version  # noqa: E402
+
+
+def overlay_version():
+    """The overlay's own version, the version.txt line at the repository root; written by hand
+    at release time, and what the tag carries."""
+    file = TOOLS.parent / "version.txt"
+    try:
+        text = file.read_text(encoding="utf-8").strip()
+    except OSError:
+        return "?"
+    return text or "?"
 
 
 class Row:
@@ -57,7 +67,7 @@ class Window:
 
     def __init__(self, root):
         self.root = root
-        root.title(f"PoB 汉化工具 {version.name()}")
+        root.title("PoB 汉化工具 " + overlay_version())
         self.tasks = queue.Queue()  # (kind, text) from the task threads; drained in pump()
         self.busy = False
         # The log exists before anything that wants to write into it (the font row's preface
@@ -90,11 +100,6 @@ class Window:
             self.font.status(text="未找到", ok=False)
             self.log_line(str(err))
 
-        versions = ttk.Frame(grid)
-        versions.grid(row=6, column=0, columnspan=5, sticky="we", pady=(8, 0))
-        self.local = self.version_cell(versions, 0, "本地 pob", self.local_version_text())
-        self.release = self.version_cell(versions, 2, "游戏", "未检测")
-
         actions = ttk.Frame(grid)
         actions.grid(row=7, column=0, columnspan=5, sticky="we", pady=(8, 0))
         self.extract = ttk.Button(actions, text="提取游戏数据", command=self.extract_game_data, width=14)
@@ -115,6 +120,7 @@ class Window:
         self.buttons = [self.game.browse, self.font.browse, self.start, self.extract, self.full, self.atlas]
         self.check_game()
         self.check_font()
+        self.log_line(self.startup_line())
         self.root.after(100, self.pump)
 
     def row(self, grid, row, name):
@@ -129,13 +135,6 @@ class Window:
         verdict = ttk.Label(grid, text="")
         verdict.grid(row=row + 1, column=1, columnspan=4, sticky="w")
         return Row(entry, browse, verdict)
-
-    def version_cell(self, frame, column, name, value):
-        """One version on one line: the grey name, then the value right beside it."""
-        ttk.Label(frame, text=name, foreground="#666666").grid(row=0, column=column, padx=(0, 4), sticky="w")
-        text = ttk.Label(frame, text=value)
-        text.grid(row=0, column=column + 1, padx=(0, 16), sticky="w")
-        return text
 
     # --- the folder rows ----------------------------------------------------
     def remembered_game(self):
@@ -179,25 +178,21 @@ class Window:
         (env.BUILD / "app.txt").write_text(folder, encoding="utf-8", newline="\n")
         installed = "PoB 已就位" if env.is_unpacked(path) else "还没有 PoB：把官方便携版解压到这里"
         self.app.status(text=f"OK，已记到 build\\app.txt（{installed}）", ok=True)
-        self.local.configure(text=self.local_version_text())
 
     def check_game(self):
         """A picked folder counts when the game's bundle index is in it; a good one is remembered
-        the way the command-line tools remember theirs, and its patch number is read beside it."""
+        the way the command-line tools remember theirs."""
         folder = self.game.entry.get().strip()
         if not folder:
             self.game.status(text="")
-            self.release.configure(text="未检测")
             return
         if env.holds_index(Path(folder)):
             env.BUILD.mkdir(parents=True, exist_ok=True)
             (env.BUILD / "game.txt").write_text(folder, encoding="utf-8", newline="\n")
             self.game.status(text="OK，已记到 build\\game.txt", ok=True)
-            self.release.configure(text=env.game_version(Path(folder)) or "版本未知")
             self.warn_stale_data(Path(folder))
         else:
             self.game.status(text="这里没有 _.index.bin（游戏目录或它的 Bundles2）", ok=False)
-            self.release.configure(text="未检测")
 
     def warn_stale_data(self, folder):
         """A note in the log when the extracted data is older than the game's bundles, or missing."""
@@ -226,10 +221,17 @@ class Window:
             return
         self.font.status(text="OK" if Path(font).is_file() else "文件不存在", ok=Path(font).is_file())
 
-    def local_version_text(self):
-        if not env.is_unpacked(env.ROOT):
-            return "未安装"
-        return env.pob_version(env.ROOT) or "已安装，版本未知"
+    def startup_line(self):
+        """The three versions in one log line, written once when the window opens: the overlay's
+        own, the PoB it runs against, and the game's patch — each with a graceful stand-in when
+        it is not there yet."""
+        if env.is_unpacked(env.ROOT):
+            pob = env.pob_version(env.ROOT) or "版本未知"
+        else:
+            pob = "未安装"
+        folder = self.game.entry.get().strip()
+        game = env.game_version(Path(folder)) if folder and env.holds_index(Path(folder)) else None
+        return f"汉化 {overlay_version()}；PoB {pob}；游戏 {game or '未指定'}"
 
     # --- the tasks ----------------------------------------------------------
     def launch_game(self):
@@ -343,7 +345,6 @@ class Window:
                 self.log_line(value)
             elif kind == "refresh":
                 self.app.set(str(env.ROOT))
-                self.local.configure(text=self.local_version_text())
             elif kind == "done":
                 self.busy = False
                 for button in self.buttons:
