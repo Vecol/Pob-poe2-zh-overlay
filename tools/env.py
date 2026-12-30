@@ -15,6 +15,7 @@ import glob
 import hashlib
 import http.client
 import io
+import json
 import os
 import urllib.request
 import zipfile
@@ -46,6 +47,26 @@ class Missing(LookupError):
 def holds_index(folder):
     """True for a game folder, or for its Bundles2 folder, that has the bundle index."""
     return (folder / "_.index.bin").is_file() or (folder / "Bundles2" / "_.index.bin").is_file()
+
+
+def game_root(folder):
+    """The game folder itself, whatever half of it was picked: the one the Bundles2 folder sits in."""
+    if (folder / "_.index.bin").is_file() and not (folder / "Bundles2" / "_.index.bin").is_file():
+        return folder.parent
+    return folder
+
+
+def game_version(folder):
+    """The game's own patch number, from the build info the WeGame launcher writes beside it
+    (rail_files/rail_game_build_info.dat, JSON with a version_name). None when it is not there,
+    which a foreign installation's is."""
+    info = game_root(Path(folder)) / "rail_files" / "rail_game_build_info.dat"
+    try:
+        fields = json.loads(info.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    version = fields.get("version_name")
+    return str(version) if version else None
 
 
 def drives():

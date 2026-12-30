@@ -106,6 +106,7 @@ class Window:
         self.pinned = self.version_cell(versions, 0, "钉住的版本", fetch_pob.RELEASE_TAG)
         self.local = self.version_cell(versions, 1, "本地 pob", self.local_version_text())
         self.latest = self.version_cell(versions, 2, "上游最新", "尚未检查")
+        self.release = self.version_cell(versions, 3, "游戏", "未检测")
         self.check = ttk.Button(versions, text="检查更新", command=self.check_versions, width=10)
         self.check.grid(row=1, column=3, padx=(8, 0), sticky="e")
 
@@ -113,13 +114,17 @@ class Window:
         actions.grid(row=7, column=0, columnspan=5, sticky="we", pady=(8, 0))
         self.fetch = ttk.Button(actions, text="获取发行版", command=self.fetch_release, width=14)
         self.fetch.pack(side="left")
-        self.atlas = ttk.Button(actions, text="重建字库", command=self.rebuild_atlases, width=14)
+        self.extract = ttk.Button(actions, text="提取游戏数据", command=self.extract_game_data, width=14)
+        self.extract.pack(side="left", padx=(8, 0))
+        self.full = ttk.Button(actions, text="完整重建", command=self.rebuild_all, width=12)
+        self.full.pack(side="left", padx=(8, 0))
+        self.atlas = ttk.Button(actions, text="重建字库", command=self.rebuild_atlases, width=12)
         self.atlas.pack(side="left", padx=(8, 0))
 
         self.log = scrolledtext.ScrolledText(root, height=14, state="disabled", font=("Consolas", 9))
         self.log.pack(fill="both", expand=True, padx=10, pady=(4, 10))
 
-        self.buttons = [self.game.browse, self.detect, self.font.browse, self.check, self.fetch, self.atlas]
+        self.buttons = [self.game.browse, self.detect, self.font.browse, self.check, self.fetch, self.extract, self.full, self.atlas]
         self.check_game()
         self.check_font()
         self.root.after(100, self.pump)
@@ -170,17 +175,32 @@ class Window:
 
     def check_game(self):
         """A picked folder counts when the game's bundle index is in it; a good one is remembered
-        the way the command-line tools remember theirs."""
+        the way the command-line tools remember theirs, and its patch number is read beside it."""
         folder = self.game.entry.get().strip()
         if not folder:
             self.game.status(text="")
+            self.release.configure(text="未检测")
             return
         if env.holds_index(Path(folder)):
             env.BUILD.mkdir(parents=True, exist_ok=True)
             (env.BUILD / "game.txt").write_text(folder, encoding="utf-8", newline="\n")
             self.game.status(text="OK，已记到 build\\game.txt", ok=True)
+            self.release.configure(text=env.game_version(Path(folder)) or "版本未知")
+            self.warn_stale_data(Path(folder))
         else:
             self.game.status(text="这里没有 _.index.bin（游戏目录或它的 Bundles2）", ok=False)
+            self.release.configure(text="未检测")
+
+    def warn_stale_data(self, folder):
+        """A note in the log when the extracted data is older than the game's bundles, or missing."""
+        root = env.game_root(folder)
+        index = root / "Bundles2" / "_.index.bin"
+        if not index.is_file():
+            index = folder / "_.index.bin"
+        if not env.GAMEDATA.is_dir():
+            self.log_line("build/gamedata 还没有：游戏数据未提取过。")
+        elif env.GAMEDATA.stat().st_mtime < index.stat().st_mtime:
+            self.log_line("游戏比 build/gamedata 新：点“提取游戏数据”或“完整重建”重新提取。")
 
     def browse_font(self):
         font = filedialog.askopenfilename(
@@ -218,6 +238,29 @@ class Window:
 
     def fetch_release(self):
         self.run_subprocess([sys.executable, "-I", str(TOOLS / "fetch_pob.py")])
+
+    def extract_game_data(self):
+        """Step 1 of the rebuild alone: the game's own data, out of its bundles into build/gamedata."""
+        if not self.game.entry.get().strip():
+            self.log_line("先选定游戏目录。")
+            return
+        self.run_subprocess([
+            sys.executable, "-I", "-c",
+            "import sys; sys.path.insert(0, 'tools'); import build_zh, env; "
+            "print(build_zh.export_game_data(env.find_game(None), None))",
+        ])
+
+    def rebuild_all(self):
+        """The whole rebuild, rebuild.cmd's work without the double-click dressing: with the
+        folders this window has picked."""
+        command = [sys.executable, "-I", str(TOOLS / "build_zh.py")]
+        game = self.game.entry.get().strip()
+        if game and env.holds_index(Path(game)):
+            command += ["--game", game]
+        font = self.font.entry.get().strip()
+        if font and Path(font).is_file():
+            command += ["--font", font]
+        self.run_subprocess(command)
 
     def rebuild_atlases(self):
         """Step 4 of the rebuild alone: the atlases from the character set build/zh already holds."""
