@@ -1,4 +1,4 @@
--- Self-test companion for translate/LaunchZh.lua, loaded only with --selftest.
+-- Self-test companion for LaunchZh.lua, loaded only with --selftest.
 --
 -- Starts the unmodified program once, checks that it resolves everything against src/, puts items
 -- and gem groups into a build, asks for twelve screenshots (the items tab with the tooltips of an

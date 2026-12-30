@@ -2,12 +2,12 @@
 -- Font "plan B" spike for the Simplified Chinese localization of Path of Building (PoE2).
 --
 -- Shows that the STOCK runtime can display Chinese: CJK glyphs come from atlases baked by
--- translate/tools/gen_atlas.py and are drawn one textured quad each through the 9-argument
+-- tools/gen_atlas.py and are drawn one textured quad each through the 9-argument
 -- DrawImage(). Latin text keeps going through the host's DrawString.
 --
 -- Run from the repository root (or use run.cmd):
---   runtime\Path of Building-PoE2.exe translate\spike\FontSpike.lua
--- Leaves out\result.txt next to this file and a PNG under runtime\SimpleGraphic\Screenshots.
+--   pob\Path of Building-PoE2.exe spike\FontSpike.lua
+-- Leaves out\result.txt next to this file and a PNG under pob\SimpleGraphic\Screenshots.
 
 local scriptPath = ...
 local scriptDir = scriptPath:match("^(.*)[/\\][^/\\]+$") or "."

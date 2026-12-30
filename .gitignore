@@ -1,3 +1,8 @@
+# pob/ holds the pinned Path of Building release the overlay runs against; fetchpob.cmd puts it
+# there, and a newer release or POB_ZH_APP moves it. It is a dependency, not part of the
+# repository.
+/pob/
+
 # Everything under build/ is generated from the local game installation by the tools in
 # tools/: the raw export, the Chinese stat descriptions, the glyph atlases and the review
 # lists. Rebuild it instead of committing it.

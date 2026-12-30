@@ -1,7 +1,7 @@
 #@ SimpleGraphic
--- Standalone check of translate/font.lua with the stock launcher (no PoB):
---   runtime\<launcher>.exe <the absolute path of this file>   (a relative path crashes the launcher)
--- Writes fontprobe.txt next to this file and a screenshot under runtime\SimpleGraphic\Screenshots.
+-- Standalone check of font.lua with the stock launcher (no PoB):
+--   pob\<launcher>.exe <the absolute path of this file>   (a relative path crashes the launcher)
+-- Writes fontprobe.txt next to this file and a screenshot under pob\SimpleGraphic\Screenshots.
 local selfPath = ...
 local dir = selfPath:match("^(.*)[/\\][^/\\]+$") or "."
 local overlayDir = dir:match("^(.*)[/\\][^/\\]+$") or "."

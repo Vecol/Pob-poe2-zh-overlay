@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Check everything translate/rebuild.cmd needs and say how to fix what is missing.
+"""Check everything rebuild.cmd needs and say how to fix what is missing.
 
     python check_env.py [--game FOLDER] [--font FILE] [--oodle DLL]
 
-checkenv.cmd is the same for double-clicking. The Oodle decoder, build/ooz/libooz.dll, is downloaded
-from the ooz release when it is not there yet. The exit code is 0 when the rebuild can run.
+checkenv.cmd is the same for double-clicking. The Path of Building release, pob/, is fetched with
+fetchpob.cmd. The Oodle decoder, build/ooz/libooz.dll, is downloaded from the ooz release when it
+is not there yet. The exit code is 0 when the rebuild can run.
 """
 
 import argparse
@@ -37,7 +38,7 @@ class Report:
         if self.failed:
             print(f"Not ready: fix the {self.failed} item(s) marked FAIL.")
             return 1
-        print("Ready: run translate\\rebuild.cmd")
+        print("Ready: run rebuild.cmd")
         return 0
 
 
@@ -57,8 +58,8 @@ def main():
         report.item("Pillow", True, PIL.__version__)
     except ImportError:
         report.item("Pillow", False, "not installed", ["python -m pip install Pillow"])
-    report.item("PoB runtime", (env.ROOT / "runtime" / env.LAUNCHER).is_file() and (env.ROOT / "src" / "Launch.lua").is_file(), f"runtime\\{env.LAUNCHER}", ["the repository is incomplete: check it out again"])
-    report.item("Lua host", (env.ROOT / "runtime" / "Update.exe").is_file(), "runtime\\Update.exe", ["the rebuild works without it, only its final syntax check of the Lua is skipped"], warn=True)
+    report.item("PoB release", (env.ROOT / "src" / "Launch.lua").is_file() and (env.ROOT / env.LAUNCHER).is_file(), f"pob\\{env.LAUNCHER}", ["run fetchpob.cmd"])
+    report.item("Lua host", (env.ROOT / "Update.exe").is_file(), "pob\\Update.exe", ["the rebuild works without it, only its final syntax check of the Lua is skipped"], warn=True)
 
     try:
         game = env.find_game(args.game)

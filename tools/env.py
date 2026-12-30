@@ -1,8 +1,11 @@
-"""Where the rebuild finds what it needs; build_zh.py, check_env.py and poe_bundles.py share this.
+"""Where the rebuild finds what it needs; build_zh.py, check_env.py, poe_bundles.py and
+fetch_pob.py share this.
 
-    find_game()      the Path of Exile 2 installation
-    get_decoder()    libooz.dll, the Oodle decoder, downloaded on first use
-    pick_font()      the font the glyph atlases are baked from
+    ROOT            the Path of Building release the overlay runs against, in pob/ (POB_ZH_APP
+                    moves it); tools/fetch_pob.py fetches it
+    find_game()     the Path of Exile 2 installation
+    get_decoder()   libooz.dll, the Oodle decoder, downloaded on first use
+    pick_font()     the font the glyph atlases are baked from
 
 Whatever is not found raises Missing, whose message says what to do.
 """
@@ -18,8 +21,8 @@ import zipfile
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
-TRANSLATE = TOOLS.parent
-ROOT = TRANSLATE.parent
+TRANSLATE = TOOLS.parent  # the repository: LaunchZh.lua, zh.lua, tools\, build\, pob\
+ROOT = Path(os.environ.get("POB_ZH_APP") or TRANSLATE / "pob")
 BUILD = TRANSLATE / "build"
 GAMEDATA = BUILD / "gamedata"
 ZH = BUILD / "zh"
@@ -33,7 +36,7 @@ DECODER = BUILD / "ooz" / "libooz.dll"
 FONT_FOLDER = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
 FONTS = ("SourceHanSansCN-Medium.otf", "msyh.ttc")  # Source Han Sans CN Medium, then Microsoft YaHei
 LAUNCHER = "Path{space}of{space}Building-PoE2.exe"
-LAUNCH = "translate\\LaunchZh.cmd"  # passes the overlay's absolute path; the launcher crashes on a relative one
+LAUNCH = "LaunchZh.cmd"  # passes the overlay's absolute path; the launcher crashes on a relative one
 
 
 class Missing(LookupError):

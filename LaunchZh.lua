@@ -1,7 +1,8 @@
 #@ SimpleGraphic
 -- Bootstrap for the Simplified Chinese overlay of Path of Building (PoE2).
 --
--- The upstream program in ../src is loaded unmodified. This file only prepares the
+-- The upstream program in pob/src (the pinned release fetchpob.cmd puts there) is loaded
+-- unmodified. This file only prepares the
 -- environment so that it runs exactly as if src/Launch.lua had been started directly,
 -- and adds what the overlay needs:
 --   * Stat descriptions in Simplified Chinese (generated from the game's own files by
@@ -22,9 +23,9 @@
 --   * LoadModule()/PLoadModule(): the host resolves relative names against its own,
 --     fixed, script path.
 --
--- Launch:  translate\LaunchZh.cmd, which passes the absolute path of this file to runtime\<launcher>.exe
+-- Launch:  LaunchZh.cmd, which passes the absolute path of this file to pob\<launcher>.exe
 -- (the stock launcher crashes on a relative script path). build/ is not part of the repository: run
--- translate\rebuild.cmd once, it fills build/ from a local game installation. With the argument
+-- rebuild.cmd once, it fills build/ from a local game installation. With the argument
 -- --selftest the program is started once, screenshotted, checked and closed again; the report is
 -- written next to this file in selftest\.
 
@@ -44,8 +45,10 @@ for i = #arg, 1, -1 do
 end
 
 local overlayDir = selfPath:match("^(.*)[/\\][^/\\]+$") or "."
-local rootDir = overlayDir:match("^(.*)[/\\][^/\\]+$") or "."
-local srcDir = rootDir .. "/src"
+-- The Path of Building release lives in pob\ next to the overlay's files; POB_ZH_APP moves it,
+-- the way the tools' POB_ZH_APP does.
+local pobDir = os.getenv("POB_ZH_APP") or overlayDir .. "/pob"
+local srcDir = pobDir .. "/src"
 local selftestDir = overlayDir .. "/selftest"
 local zhDir = overlayDir .. "/build/zh"
 

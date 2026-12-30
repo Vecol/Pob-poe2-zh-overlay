@@ -114,9 +114,9 @@ def table_names(gamedata):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=("check", "dump", "pairs"))
-    ap.add_argument("gamedata", help="folder holding data/balance/, e.g. translate/build/gamedata")
+    ap.add_argument("gamedata", help="folder holding data/balance/, e.g. build/gamedata")
     ap.add_argument("target", nargs="?", help="dump: table name; pairs: .tsv file")
-    ap.add_argument("--spec", default="src/Export/spec.lua", help="PoB's column specs")
+    ap.add_argument("--spec", default="pob/src/Export/spec.lua", help="PoB's column specs")
     ap.add_argument("--tables", help="pairs: only these tables, comma separated")
     ap.add_argument("--limit", type=int, default=12, help="dump: rows to print")
     args = ap.parse_args()

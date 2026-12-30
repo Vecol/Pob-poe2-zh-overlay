@@ -1,11 +1,11 @@
--- Syntax-check Lua files with PoB's own Lua 5.1 host (runtime\Update.exe), which only reports
+-- Syntax-check Lua files with PoB's own Lua 5.1 host (pob\Update.exe), which only reports
 -- through files.  arg[0] is this script; the arguments are:
 --   1: a text file holding one path per line   2: the report file to write
 -- The report lists failures and ends with a summary line; the exit code is 0 when all files parse.
 --
 -- Example (Git Bash, from the repository root):
---   find translate/build/zh -name "*.lua" | while read f; do cygpath -m "$f"; done > /tmp/files.txt
---   ./runtime/Update.exe "$(cygpath -m translate/tools/check_lua.lua)" "$(cygpath -m /tmp/files.txt)" "$(cygpath -m /tmp/report.txt)"
+--   find build/zh -name "*.lua" | while read f; do cygpath -m "$f"; done > /tmp/files.txt
+--   ./pob/Update.exe "$(cygpath -m tools/check_lua.lua)" "$(cygpath -m /tmp/files.txt)" "$(cygpath -m /tmp/report.txt)"
 
 local list, report = arg[1], arg[2]
 local out = assert(io.open(report, "w"))

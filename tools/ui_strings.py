@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List the English text Path of Building's own interface is made of, and check translate/zh.lua
+"""List the English text Path of Building's own interface is made of, and check zh.lua
 against it. This does for PoB what xgettext would do if PoB marked its strings, which it does not.
 
     python ui_strings.py           summary on screen, review list in build/zh/ui_strings.tsv

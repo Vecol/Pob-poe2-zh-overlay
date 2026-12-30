@@ -1,7 +1,7 @@
 -- Simplified Chinese text for the stock SimpleGraphic runtime of Path of Building (PoE2).
 --
 -- The runtime's bitmap fonts hold 128 glyphs per height, so every other codepoint draws as
--- "[U+4E2D]". This module draws such codepoints from glyph atlases baked by translate/tools/
+-- "[U+4E2D]". This module draws such codepoints from glyph atlases baked by tools/
 -- gen_atlas.py (sh<em>.png and sh<em>.lua per em size: white glyphs, alpha = coverage) and leaves
 -- ASCII to the host. LaunchZh.lua installs it over the host's DrawString and DrawStringWidth.
 --

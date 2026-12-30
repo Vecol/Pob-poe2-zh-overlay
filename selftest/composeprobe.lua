@@ -1,10 +1,10 @@
 #@ SimpleGraphic
--- Standalone check of what translate() of translate/LaunchZh.lua makes of the texts PoB puts together
+-- Standalone check of what translate() of LaunchZh.lua makes of the texts PoB puts together
 -- from parts: numbers, names and colour codes. Run tools/ui_strings.py --non-keys first: it lists
 -- every text of src/Modules and src/Classes that is not a key of zh.lua or zh_names.lua in
 -- build/zh/nonkeys.txt. This runs translate() over them (lua-utf8 is in effect, as in PoB) and
 -- writes the ones it changes to composeprobe.txt next to this file, to be looked over.
---   runtime\<launcher>.exe <the absolute path of this file>   (a relative path crashes the launcher)
+--   pob\<launcher>.exe <the absolute path of this file>   (a relative path crashes the launcher)
 local dir = ... and (...):match("^(.*)[/\\][^/\\]+$") or "."
 local overlayDir = dir:match("^(.*)[/\\][^/\\]+$") or "."
 local out = assert(io.open(dir .. "/composeprobe.txt", "w"))

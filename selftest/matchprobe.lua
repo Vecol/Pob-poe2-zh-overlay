@@ -1,7 +1,7 @@
 #@ SimpleGraphic
--- Standalone check of translate() as it is in translate/LaunchZh.lua, run by the stock launcher so
+-- Standalone check of translate() as it is in LaunchZh.lua, run by the stock launcher so
 -- that lua-utf8 is in effect: PoB loads it, and it replaces string.match, string.find and the rest.
---   runtime\<launcher>.exe <the absolute path of this file>   (a relative path crashes the launcher)
+--   pob\<launcher>.exe <the absolute path of this file>   (a relative path crashes the launcher)
 -- Writes matchprobe.txt next to this file and exits. Every line of the report is one input and what
 -- translate() made of it, so a change to the lookup shows its effect at a glance.
 local dir = ... and (...):match("^(.*)[/\\][^/\\]+$") or "."

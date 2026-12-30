@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild translate/build/ from a local Path of Exile 2 installation in one go.
+"""Rebuild build/ from a local Path of Exile 2 installation in one go.
 
     python build_zh.py [--game FOLDER] [--no-extract] [--font FILE] [--index N] [--oodle DLL]
 
@@ -29,7 +29,7 @@ Steps, each of which the tools next to this file also does on its own:
                      and in zh.lua. LaunchZh.lua looks drawn text up in zh.lua first and then in
                      zh_names.lua, so item, skill and passive names and many labels of the game
                      show in Chinese without a line in zh.lua.
-  5. check_lua.lua   syntax check of the generated Lua with the Lua host in runtime/
+  5. check_lua.lua   syntax check of the generated Lua with PoB's Lua host, Update.exe in pob/
 
 The game folder comes from --game, else POB_ZH_GAME, else build/game.txt left by the last run,
 else the single WeGame library under <drive>:/WeGameApps/rail_apps. --no-extract keeps what is in
@@ -615,6 +615,8 @@ def main():
     ap.add_argument("--oodle", help="decoder DLL to use instead of build/ooz/libooz.dll")
     args = ap.parse_args()
 
+    if not (env.ROOT / "src" / "Launch.lua").is_file():
+        raise env.Missing(f"No Path of Building release in {env.ROOT}: run fetchpob.cmd")
     env.BUILD.mkdir(parents=True, exist_ok=True)
     log = open(env.BUILD / "rebuild.log", "w", encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")  # a pipe gets the locale's code page otherwise
@@ -694,10 +696,10 @@ def main():
         print("warning: " + result)
     elif not result.endswith("0 with syntax errors"):
         raise SystemExit("The generated Lua has syntax errors, see above and build/check/report.txt")
-    log.write(f"\nRebuilt translate/build in {time.time() - started:.0f} s.\n")
+    log.write(f"\nRebuilt build in {time.time() - started:.0f} s.\n")
     log.close()
     sys.stdout = sys.stdout.console
-    print(f"Rebuilt translate/build in {time.time() - started:.0f} s. Log: {env.BUILD / 'rebuild.log'}")
+    print(f"Rebuilt build in {time.time() - started:.0f} s. Log: {env.BUILD / 'rebuild.log'}")
     print("Launch:  " + env.LAUNCH + "   (add --selftest to run the checks once)")
 
 
