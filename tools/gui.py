@@ -65,8 +65,6 @@ class Window:
         self.game.entry.insert(0, self.remembered_game())
         self.game.entry.bind("<FocusOut>", lambda _: self.check_game())
         self.game.browse.configure(command=self.browse_game)
-        self.detect = ttk.Button(grid, text="自动检测", command=self.detect_game)
-        self.detect.grid(row=0, column=5, padx=(4, 0))
 
         self.app = self.row(grid, 2, "PoB 目录")
         self.app.entry.insert(0, str(env.ROOT))
@@ -78,8 +76,7 @@ class Window:
         self.font = self.row(grid, 4, "字体文件")
         self.font.browse.configure(command=self.browse_font)
         self.font.entry.bind("<FocusOut>", lambda _: self.check_font())
-        # The atlases bake from the font this row holds, so their button sits beside it, the way
-        # the game row carries its own 自动检测.
+        # The atlases bake from the font this row holds, so their button sits beside it.
         self.atlas = ttk.Button(grid, text="重建字库", command=self.rebuild_atlases)
         self.atlas.grid(row=4, column=5, padx=(4, 0))
         try:
@@ -112,7 +109,7 @@ class Window:
         self.start = ttk.Button(bottom, text="启动", command=self.launch_game)
         self.start.pack(fill="x", ipady=3)
 
-        self.buttons = [self.game.browse, self.detect, self.font.browse, self.start, self.extract, self.full, self.atlas]
+        self.buttons = [self.game.browse, self.font.browse, self.start, self.extract, self.full, self.atlas]
         self.check_game()
         self.check_font()
         self.root.after(100, self.pump)
@@ -179,17 +176,6 @@ class Window:
         installed = "PoB 已就位" if env.is_unpacked(path) else "还没有 PoB：把官方便携版解压到这里"
         self.app.status(text=f"OK，已记到 build\\app.txt（{installed}）", ok=True)
         self.local.configure(text=self.local_version_text())
-
-    def detect_game(self):
-        try:
-            folder = env.find_game(self.game.entry.get().strip() or None)
-        except env.Missing as err:
-            self.log_line(str(err))
-            self.game.status(text="未找到", ok=False)
-            return
-        self.game.entry.delete(0, "end")
-        self.game.entry.insert(0, str(folder))
-        self.check_game()
 
     def check_game(self):
         """A picked folder counts when the game's bundle index is in it; a good one is remembered
