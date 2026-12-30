@@ -34,7 +34,8 @@ import version  # noqa: E402
 
 class Row:
     """One folder row's widgets, and the verdict line under them: status() writes it, green when
-    the folder or the font is good, red when it is not."""
+    the folder or the font is good, red when it is not. set() is the only way the entry's text
+    changes: the entry is read-only against typing, and this unlocks it for the one call."""
 
     def __init__(self, entry, browse, verdict):
         self.entry = entry
@@ -43,6 +44,12 @@ class Row:
 
     def status(self, text, ok=True):
         self.verdict.configure(text=text, foreground="#1a7f37" if ok else "#c62828")
+
+    def set(self, text):
+        self.entry.configure(state="normal")
+        self.entry.delete(0, "end")
+        self.entry.insert(0, text)
+        self.entry.configure(state="readonly")
 
 
 class Window:
@@ -62,26 +69,23 @@ class Window:
         grid.columnconfigure(1, weight=1)
 
         self.game = self.row(grid, 0, "游戏目录")
-        self.game.entry.insert(0, self.remembered_game())
-        self.game.entry.bind("<FocusOut>", lambda _: self.check_game())
+        self.game.set(self.remembered_game())
         self.game.browse.configure(command=self.browse_game)
 
         self.app = self.row(grid, 2, "PoB 目录")
-        self.app.entry.insert(0, str(env.ROOT))
-        self.app.entry.bind("<FocusOut>", lambda _: self.check_app())
+        self.app.set(str(env.ROOT))
         self.app.browse.configure(command=self.browse_app)
         if os.environ.get("POB_ZH_APP"):
             self.app.status(text="POB_ZH_APP 优先于这里的目录", ok=True)
 
         self.font = self.row(grid, 4, "字体文件")
         self.font.browse.configure(command=self.browse_font)
-        self.font.entry.bind("<FocusOut>", lambda _: self.check_font())
         # The atlases bake from the font this row holds, so their button sits beside it.
         self.atlas = ttk.Button(grid, text="重建字库", command=self.rebuild_atlases)
         self.atlas.grid(row=4, column=5, padx=(4, 0))
         try:
             font, note = env.pick_font(None)
-            self.font.entry.insert(0, str(font))
+            self.font.set(str(font))
             self.font.status(text="OK", ok=True)
             if "(" in note:  # pick_font explains itself only when the first choice was missing
                 self.log_line(note)
@@ -115,9 +119,11 @@ class Window:
         self.root.after(100, self.pump)
 
     def row(self, grid, row, name):
-        """One folder row: its name, an entry, a browse button, and the verdict under them."""
+        """One folder row: its name, an entry, a browse button, and the verdict under them. The
+        entry is read-only — paths are picked, not typed — and the program writes into it the
+        same as ever (readonly keeps out the keyboard, not the code)."""
         ttk.Label(grid, text=name).grid(row=row, column=0, sticky="w", pady=2)
-        entry = ttk.Entry(grid, width=64)
+        entry = ttk.Entry(grid, width=64, state="readonly")
         entry.grid(row=row, column=1, columnspan=3, sticky="we", pady=2)
         browse = ttk.Button(grid, text="浏览…", width=8)
         browse.grid(row=row, column=4, padx=(4, 0))
@@ -143,15 +149,13 @@ class Window:
     def browse_game(self):
         folder = filedialog.askdirectory(title="选择游戏安装目录或它的 Bundles2 目录")
         if folder:
-            self.game.entry.delete(0, "end")
-            self.game.entry.insert(0, folder)
+            self.game.set(folder)
             self.check_game()
 
     def browse_app(self):
         folder = filedialog.askdirectory(title="选择 Path of Building 的目录（把官方便携版解压到这里）", initialdir=str(env.ROOT))
         if folder:
-            self.app.entry.delete(0, "end")
-            self.app.entry.insert(0, folder)
+            self.app.set(folder)
             self.check_app()
 
     def check_app(self):
@@ -212,8 +216,7 @@ class Window:
             filetypes=(("字体", "*.otf *.ttf *.ttc"), ("所有文件", "*.*")),
         )
         if font:
-            self.font.entry.delete(0, "end")
-            self.font.entry.insert(0, font)
+            self.font.set(font)
             self.check_font()
 
     def check_font(self):
@@ -339,10 +342,7 @@ class Window:
             if kind == "log":
                 self.log_line(value)
             elif kind == "refresh":
-                self.app.entry.configure(state="normal")
-                self.app.entry.delete(0, "end")
-                self.app.entry.insert(0, str(env.ROOT))
-                self.app.entry.configure(state="readonly")
+                self.app.set(str(env.ROOT))
                 self.local.configure(text=self.local_version_text())
             elif kind == "done":
                 self.busy = False
