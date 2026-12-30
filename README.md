@@ -24,33 +24,7 @@ LaunchZh.cmd    启动汉化版 PoB
 
 头一次跑完，以后每次启动只需 `LaunchZh.cmd`。游戏更新后重跑 `rebuild.cmd --no-extract` 可以省去重新导出游戏数据。
 
-不想敲命令的话，双击 `gui.pyw` 打开一个小窗口（pythonw 启动，没有黑色控制台框）：浏览选定游戏目录和字库文件（游戏目录照旧记到 `build\game.txt`），看到本地 pob 和游戏的补丁号（读客户端 exe 的文件版本；游戏更新过会提醒重新提取），一键启动汉化版，或点按钮完成提取游戏数据、完整重建、只重建字库——和上面几步是同一套工具，只是不用记参数。
-
-## 环境变量
-
-三个工具共用的查找路径，不想用默认位置时手动指定：
-
-| 变量 | 默认 | 填什么 |
-| --- | --- | --- |
-| `POB_ZH_APP` | 仓库下的 `pob\`，或窗口里选的目录（记在 `build\app.txt`） | PoB 便携版解压的目录（`Launch.lua` 直接在里面） |
-| `POB_ZH_GAME` | 上一次指定的（记在 `build\game.txt`） | 游戏安装目录或它的 `Bundles2\` 目录，里面要能找到 `_.index.bin`；没有指定过就报错 |
-| `POB_ZH_OODLE` | `ooz\libooz.dll`，缺了自动从 zao/ooz 的 release 下载 | 已有的 libooz.dll 的路径，离线机器用 |
-
-设置方法（以游戏目录为例，换变量名即可）：
-
-```bat
-rem 永久，对新开的窗口生效：
-setx POB_ZH_GAME "D:\WeGameApps\rail_apps\<游戏目录>"
-rem 只对当前 cmd 窗口（set 不带引号，引号会进到值里）：
-set POB_ZH_GAME=D:\WeGameApps\rail_apps\<游戏目录>
-```
-
-```powershell
-# PowerShell，当前窗口：
-$env:POB_ZH_GAME = "D:\WeGameApps\rail_apps\<游戏目录>"
-```
-
-只重建一次的话也可以不设变量：`rebuild.cmd --game "D:\WeGameApps\rail_apps\<游戏目录>"`。`checkenv.cmd` 认同样的 `--game`。
+不想敲命令的话，双击 `gui.pyw` 打开一个小窗口（pythonw 启动，没有黑色控制台框）：浏览选定游戏目录和字库文件（游戏目录照旧记到 `build\game.txt`），一键启动汉化版，或点按钮完成提取游戏数据、完整重建、只重建字库——和上面几步是同一套工具，只是不用记参数。
 
 ## 目录结构
 
