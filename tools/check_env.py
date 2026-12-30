@@ -3,9 +3,11 @@
 
     python check_env.py [--game FOLDER] [--font FILE] [--oodle DLL]
 
-checkenv.cmd is the same for double-clicking. The Path of Building release, pob/, is fetched with
-fetchpob.cmd. The Oodle decoder, build/ooz/libooz.dll, is downloaded from the ooz release when it
-is not there yet. The exit code is 0 when the rebuild can run.
+checkenv.cmd is the same for double-clicking. The Path of Building in pob/ is a copy of the
+official portable build; the program keeps itself up to date, and the check warns when it has
+moved on from the release the overlay was last verified against. The Oodle decoder,
+build/ooz/libooz.dll, is downloaded from the ooz release when it is not there yet. The exit
+code is 0 when the rebuild can run.
 """
 
 import argparse
@@ -16,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves the folder of the script out of sys.path
 import env  # noqa: E402
 import poe_bundles  # noqa: E402
+import version  # noqa: E402
 
 
 class Report:
@@ -51,15 +54,22 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")  # a pipe gets the locale's code page otherwise
     report = Report()
 
-    version = sys.version_info
-    report.item("Python", version >= (3, 10), f"{version.major}.{version.minor}.{version.micro}", ["the tools need 3.10 or later: https://www.python.org/downloads"])
+    pyver = sys.version_info
+    report.item("Python", pyver >= (3, 10), f"{pyver.major}.{pyver.minor}.{pyver.micro}", ["the tools need 3.10 or later: https://www.python.org/downloads"])
     try:
         import PIL
         report.item("Pillow", True, PIL.__version__)
     except ImportError:
         report.item("Pillow", False, "not installed", ["python -m pip install Pillow"])
-    report.item("PoB release", (env.ROOT / "Launch.lua").is_file() and (env.ROOT / env.LAUNCHER).is_file(), f"pob\\{env.LAUNCHER}", ["run fetchpob.cmd"])
+    report.item("PoB release", (env.ROOT / "Launch.lua").is_file() and (env.ROOT / env.LAUNCHER).is_file(), f"pob\\{env.LAUNCHER}", ["unpack the official portable build into pob\\"])
     report.item("Lua host", (env.ROOT / "Update.exe").is_file(), "pob\\Update.exe", ["the rebuild works without it, only its final syntax check of the Lua is skipped"], warn=True)
+    if env.is_unpacked(env.ROOT):
+        pob = env.pob_version(env.ROOT)
+        verified = version.VERIFIED_POB.lstrip("v")
+        moved = pob is not None and pob != verified
+        report.item("Overlay fit", not moved, f"PoB {pob or '?'}, the overlay was verified on {verified}",
+                    ["the hooks may lag behind the program's own update; run the self-test after rebuilds, and report what came out untranslated"],
+                    warn=True)
 
     try:
         game = env.find_game(args.game)

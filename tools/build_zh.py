@@ -616,7 +616,7 @@ def main():
     args = ap.parse_args()
 
     if not (env.ROOT / "Launch.lua").is_file():
-        raise env.Missing(f"No Path of Building release in {env.ROOT}: run fetchpob.cmd")
+        raise env.Missing(f"No Path of Building in {env.ROOT}: unpack the official portable build there")
     env.BUILD.mkdir(parents=True, exist_ok=True)
     log = open(env.BUILD / "rebuild.log", "w", encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")  # a pipe gets the locale's code page otherwise

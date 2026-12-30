@@ -1,9 +1,11 @@
 """Where the rebuild finds what it needs; build_zh.py, check_env.py, poe_bundles.py and
-fetch_pob.py share this.
+gui.py share this.
 
-    ROOT            the Path of Building release the overlay runs against, in pob/ (POB_ZH_APP
-                    or the folder the window picked in build/app.txt move it);
-                    tools/fetch_pob.py fetches it
+    ROOT            the Path of Building the overlay runs against, in pob/ (POB_ZH_APP or the
+                    folder the window picked in build/app.txt move it); it is a copy of the
+                    official portable build, and the program keeps itself up to date
+    is_unpacked()   whether ROOT holds the program
+    pob_version()   the version the program words for itself (changelog.txt's VERSION line)
     find_game()     the Path of Exile 2 installation
     get_decoder()   libooz.dll, the Oodle decoder, downloaded on first use
     pick_font()     the font the glyph atlases are baked from
@@ -18,6 +20,7 @@ import hashlib
 import http.client
 import io
 import os
+import re
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -37,8 +40,8 @@ def remembered_app():
     return None
 
 
-# The release the overlay runs against: POB_ZH_APP points at it, else the folder the window
-# picked (remembered_app), else the pob\ folder fetch_pob.py fills.
+# The Path of Building the overlay runs against: POB_ZH_APP points at it, else the folder the
+# window picked (remembered_app), else the pob\ folder the user puts the portable build in.
 ROOT = Path(os.environ["POB_ZH_APP"]) if os.environ.get("POB_ZH_APP") else (remembered_app() or TRANSLATE / "pob")
 GAMEDATA = BUILD / "gamedata"
 ZH = BUILD / "zh"
@@ -62,6 +65,22 @@ class Missing(LookupError):
 def holds_index(folder):
     """True for a game folder, or for its Bundles2 folder, that has the bundle index."""
     return (folder / "_.index.bin").is_file() or (folder / "Bundles2" / "_.index.bin").is_file()
+
+
+def is_unpacked(root):
+    """True when root holds the program: its Launch.lua at the program root."""
+    return (root / "Launch.lua").is_file()
+
+
+def pob_version(root):
+    """The program's own word of its version: the VERSION[x.y.z] line changelog.txt opens with.
+    None when it is not there, which a directory without the program's is."""
+    try:
+        first = (Path(root) / "changelog.txt").read_text(encoding="utf-8", errors="replace").splitlines()[0]
+    except (OSError, IndexError):
+        return None
+    found = re.search(r"VERSION\[([^\]]+)\]", first)
+    return found.group(1) if found else None
 
 
 def game_root(folder):

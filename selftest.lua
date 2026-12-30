@@ -206,15 +206,8 @@ local function init(srcDir, font, zh, names, translateTree, templateTime, templa
 	check("launcher.main was created", launch.main ~= nil)
 	check("main.userPath is set", type(main and main.userPath) == "string", main and main.userPath)
 	-- The release's manifest names a branch and a platform, so the program runs installed: dev
-	-- mode is off, and Launch.lua would have started its background update check, which the
-	-- overlay's flag must have stopped at the door: the flag stands and no update sub-script runs.
-	local updateScripts = 0
-	for _, script in pairs(launch.subScripts or { }) do
-		updateScripts = updateScripts + (script.type == "UPDATE" and 1 or 0)
-	end
+	-- mode is off, and its own update mechanism is free to keep it current.
 	check("release mode (installed manifest)", launch.devMode == false, tostring(launch.devMode))
-	check("the update check was stopped", launch.updateCheckRunning == true and updateScripts == 0,
-		tostring(launch.updateCheckRunning) .. ", " .. updateScripts .. " update sub-scripts")
 	check("no error prompt after Init", errorPrompt() == nil, errorPrompt())
 	check("glyph atlases for CJK text are loaded", font.atlasCount > 0, font.atlasCount)
 	-- The atlases are baked from the characters of zh.lua. A character that a new key brings draws

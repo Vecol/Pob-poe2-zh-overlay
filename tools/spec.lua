@@ -1,6 +1,6 @@
 -- PoB's own column specs for the game's dat tables, copied verbatim from src/Export/spec.lua
--- of the release tag tools/fetch_pob.py pins. The release ships no Export folder, so the
--- rebuild reads this copy instead; update it together with the release pin.
+-- of v0.28.0, the release tools/version.py names as VERIFIED_POB. The release ships no Export
+-- folder, so the rebuild reads this copy instead; update it when a PoB update breaks the rebuild.
 return {
 	abyssbenchtickettypes={
 		[1]={

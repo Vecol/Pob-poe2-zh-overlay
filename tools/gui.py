@@ -1,26 +1,22 @@
-"""A small window for the overlay's everyday chores: where the game and the font live, what
-version is pinned versus what upstream has, and the glyph atlases' rebuild.
+"""A small window for the overlay's everyday chores: where the game, the PoB folder and the
+font live, which versions they are at, and the glyph atlases' rebuild.
 
     gui.py
     gui.pyw at the repository root is the same thing for double-clicking: Windows opens .pyw
     with pythonw, so there is no console behind the window.
 
 The window only orchestrates what the command-line tools already do: the game folder lands in
-build/game.txt, where env.find_game looks anyway; the fetch runs tools/fetch_pob.py; the atlas
-rebuild runs build_zh's step 4 with the chosen font. The PoB folder itself is not chosen here:
-fetch_pob.py puts the release in pob/ and POB_ZH_APP moves it (see the README), so the window
-just shows where it resolved to. Every task runs on a thread of its own, one at a time, and
-talks to the widgets through a queue the window drains; the log pane collects what happened.
+build/game.txt, where env.find_game looks anyway; the PoB folder is remembered in
+build/app.txt; the atlas rebuild runs build_zh's step 4 with the chosen font. Every task runs
+on a thread of its own, one at a time, and talks to the widgets through a queue the window
+drains; the log pane collects what happened.
 """
 
-import json
 import os
 import queue
-import re
 import subprocess
 import sys
 import threading
-import urllib.request
 from pathlib import Path
 
 try:
@@ -33,34 +29,7 @@ except ImportError:
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))  # -I leaves the folder of the script out of sys.path
 import env  # noqa: E402
-import fetch_pob  # noqa: E402
 import version  # noqa: E402
-
-LATEST_URL = "https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest"
-
-
-def tag_numbers(tag):
-    """A release tag as the list of numbers in it: v0.28.1 -> [0, 28, 1]."""
-    return [int(n) for n in re.findall(r"\d+", tag or "")] or [0]
-
-
-def tag_newer(a, b):
-    """True when release tag a names a higher version than tag b."""
-    left, right = tag_numbers(a), tag_numbers(b)
-    width = max(len(left), len(right))
-    left += [0] * (width - len(left))
-    right += [0] * (width - len(right))
-    return left > right
-
-
-def pob_version(root):
-    """The release's own word of its version: the VERSION[x.y.z] line changelog.txt opens with."""
-    try:
-        first = (root / "changelog.txt").read_text(encoding="utf-8", errors="replace").splitlines()[0]
-    except (OSError, IndexError):
-        return None
-    found = re.search(r"VERSION\[([^\]]+)\]", first)
-    return found.group(1) if found else None
 
 
 class Row:
@@ -81,7 +50,7 @@ class Window:
 
     def __init__(self, root):
         self.root = root
-        root.title("PoB 汉化工具 " + version.name())
+        root.title(f"PoB 汉化工具 {version.name()}")
         self.tasks = queue.Queue()  # (kind, text) from the task threads; drained in pump()
         self.busy = False
         # The log exists before anything that wants to write into it (the font row's preface
@@ -125,19 +94,13 @@ class Window:
 
         versions = ttk.Frame(grid)
         versions.grid(row=6, column=0, columnspan=5, sticky="we", pady=(8, 0))
-        self.pinned = self.version_cell(versions, 0, "钉住的版本", fetch_pob.RELEASE_TAG)
-        self.local = self.version_cell(versions, 1, "本地 pob", self.local_version_text())
-        self.latest = self.version_cell(versions, 2, "上游最新", "尚未检查")
-        self.release = self.version_cell(versions, 3, "游戏", "未检测")
-        self.check = ttk.Button(versions, text="检查更新", command=self.check_versions, width=10)
-        self.check.grid(row=0, column=4, rowspan=2, padx=(8, 0), sticky="ew")
+        self.local = self.version_cell(versions, 0, "本地 pob", self.local_version_text())
+        self.release = self.version_cell(versions, 1, "游戏", "未检测")
 
         actions = ttk.Frame(grid)
         actions.grid(row=7, column=0, columnspan=5, sticky="we", pady=(8, 0))
-        self.fetch = ttk.Button(actions, text="获取发行版", command=self.fetch_release, width=14)
-        self.fetch.pack(side="left")
         self.extract = ttk.Button(actions, text="提取游戏数据", command=self.extract_game_data, width=14)
-        self.extract.pack(side="left", padx=(8, 0))
+        self.extract.pack(side="left")
         self.full = ttk.Button(actions, text="完整重建", command=self.rebuild_all, width=12)
         self.full.pack(side="left", padx=(8, 0))
 
@@ -149,7 +112,7 @@ class Window:
         self.start = ttk.Button(bottom, text="启动", command=self.launch_game)
         self.start.pack(fill="x", ipady=3)
 
-        self.buttons = [self.game.browse, self.detect, self.font.browse, self.check, self.start, self.fetch, self.extract, self.full, self.atlas]
+        self.buttons = [self.game.browse, self.detect, self.font.browse, self.start, self.extract, self.full, self.atlas]
         self.check_game()
         self.check_font()
         self.root.after(100, self.pump)
@@ -188,7 +151,7 @@ class Window:
             self.check_game()
 
     def browse_app(self):
-        folder = filedialog.askdirectory(title="选择 Path of Building 的目录（空的也行，获取发行版会装到这里）", initialdir=str(env.ROOT))
+        folder = filedialog.askdirectory(title="选择 Path of Building 的目录（把官方便携版解压到这里）", initialdir=str(env.ROOT))
         if folder:
             self.app.entry.delete(0, "end")
             self.app.entry.insert(0, folder)
@@ -213,7 +176,7 @@ class Window:
         env.ROOT = path
         env.BUILD.mkdir(parents=True, exist_ok=True)
         (env.BUILD / "app.txt").write_text(folder, encoding="utf-8", newline="\n")
-        installed = "发行版已装" if fetch_pob.is_unpacked(path) else "还没有发行版：点“获取发行版”装到这里"
+        installed = "PoB 已就位" if env.is_unpacked(path) else "还没有 PoB：把官方便携版解压到这里"
         self.app.status(text=f"OK，已记到 build\\app.txt（{installed}）", ok=True)
         self.local.configure(text=self.local_version_text())
 
@@ -275,34 +238,20 @@ class Window:
         self.font.status(text="OK" if Path(font).is_file() else "文件不存在", ok=Path(font).is_file())
 
     def local_version_text(self):
-        if not fetch_pob.is_unpacked(env.ROOT):
+        if not env.is_unpacked(env.ROOT):
             return "未安装"
-        return pob_version(env.ROOT) or "已安装，版本未知"
+        return env.pob_version(env.ROOT) or "已安装，版本未知"
 
     # --- the tasks ----------------------------------------------------------
     def launch_game(self):
         """The program starts here and runs on its own: one Popen, nothing waited for, the
         window stays usable while the game is up."""
         exe = env.ROOT / env.LAUNCHER
-        if not (exe.is_file() and fetch_pob.is_unpacked(env.ROOT)):
-            self.log_line(f"{env.ROOT} 里还没有 Path of Building：先点“获取发行版”。")
+        if not (exe.is_file() and env.is_unpacked(env.ROOT)):
+            self.log_line(f"{env.ROOT} 里还没有 Path of Building：把官方便携版解压到那里。")
             return
         subprocess.Popen([str(exe), str(TOOLS.parent / "LaunchZh.lua")], cwd=str(env.ROOT))
         self.log_line("已启动，汉化版在独立窗口里运行。")
-
-    def check_versions(self):
-        """What upstream has published, next to the pinned and the installed versions."""
-
-        def task():
-            request = urllib.request.Request(LATEST_URL, headers={"User-Agent": "pob-zh-overlay"})
-            with urllib.request.urlopen(request, timeout=30) as response:
-                tag = json.load(response).get("tag_name", "")
-            self.tasks.put(("latest", tag))
-
-        self.run(task)
-
-    def fetch_release(self):
-        self.run_subprocess([sys.executable, "-I", str(TOOLS / "fetch_pob.py")])
 
     def extract_game_data(self):
         """Step 1 of the rebuild alone: the game's own data, out of its bundles into build/gamedata."""
@@ -403,14 +352,6 @@ class Window:
                 break
             if kind == "log":
                 self.log_line(value)
-            elif kind == "latest":
-                self.latest.configure(text=value)
-                if tag_newer(value, fetch_pob.RELEASE_TAG):
-                    self.log_line(f"上游有新版 {value}：改 tools/fetch_pob.py 顶部的三个常量，再点获取发行版。")
-                elif value == fetch_pob.RELEASE_TAG:
-                    self.log_line("上游最新就是钉住的版本。")
-                else:
-                    self.log_line(f"上游最新 {value}，比钉住的 {fetch_pob.RELEASE_TAG} 还旧？")
             elif kind == "refresh":
                 self.app.entry.configure(state="normal")
                 self.app.entry.delete(0, "end")
