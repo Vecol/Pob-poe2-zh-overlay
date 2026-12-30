@@ -25,11 +25,29 @@ LaunchZh.cmd    启动汉化版 PoB
 
 ## 环境变量
 
-| 变量 | 作用 |
-| --- | --- |
-| `POB_ZH_APP` | 把 PoB 发行版放到别处（默认在仓库的 `pob\`） |
-| `POB_ZH_GAME` | 指定游戏安装目录（多个 WeGame 库时需要） |
-| `POB_ZH_OODLE` | 指定 Oodle 解码 DLL（默认自动下载到 `build\ooz\`） |
+三个工具共用的查找路径，不想用默认位置时手动指定：
+
+| 变量 | 默认 | 填什么 |
+| --- | --- | --- |
+| `POB_ZH_APP` | 仓库下的 `pob\` | PoB 发行版的目录（`fetchpob.cmd` 解包的位置，`src\` 直接在里面） |
+| `POB_ZH_GAME` | 自动用唯一的 WeGame 库 | 游戏安装目录或它的 `Bundles2\` 目录，里面要能找到 `_.index.bin`；本机有多个 WeGame 库时必须指定 |
+| `POB_ZH_OODLE` | `build\ooz\libooz.dll`，缺了自动从 zao/ooz 的 release 下载 | 已有的 libooz.dll 的路径，离线机器用 |
+
+设置方法（以游戏目录为例，换变量名即可）：
+
+```bat
+rem 永久，对新开的窗口生效：
+setx POB_ZH_GAME "D:\WeGameApps\rail_apps\<游戏目录>"
+rem 只对当前 cmd 窗口（set 不带引号，引号会进到值里）：
+set POB_ZH_GAME=D:\WeGameApps\rail_apps\<游戏目录>
+```
+
+```powershell
+# PowerShell，当前窗口：
+$env:POB_ZH_GAME = "D:\WeGameApps\rail_apps\<游戏目录>"
+```
+
+只重建一次的话也可以不设变量：`rebuild.cmd --game "D:\WeGameApps\rail_apps\<游戏目录>"`。`checkenv.cmd` 认同样的 `--game`。
 
 ## 目录结构
 
