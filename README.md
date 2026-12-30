@@ -23,6 +23,8 @@ LaunchZh.cmd    启动汉化版 PoB
 
 头一次跑完这四步，以后每次启动只需 `LaunchZh.cmd`。游戏更新后重跑 `rebuild.cmd --no-extract` 可以省去重新导出游戏数据。
 
+不想敲命令的话，`gui.cmd` 打开一个小窗口：浏览选定游戏目录和字库文件（游戏目录照旧记到 `build\game.txt`）、对比钉住版本和上游最新版本、点按钮获取发行版或重建字库——和上面几步是同一套工具，只是不用记参数。
+
 ## 环境变量
 
 三个工具共用的查找路径，不想用默认位置时手动指定：
@@ -54,11 +56,12 @@ $env:POB_ZH_GAME = "D:\WeGameApps\rail_apps\<游戏目录>"
 ```
 LaunchZh.lua    覆盖层本体：引导原版程序并接管文本的绘制、换行、光标与输入
 LaunchZh.cmd    启动器；--selftest 启动、截图、自检并退出
+gui.cmd         图形界面：指定目录、检查版本、重建字库
 zh.lua          界面文字的手工词条（生成文件的词条在 build\zh\Data\）
 font.lua        宽字符的字形图集绘制
 build\          生成产物（不入库），rebuild.cmd 重建
 pob\            PoB 发行版（不入库），fetchpob.cmd 下载
-tools\          从游戏数据生成汉化数据的工具；checkenv.cmd / fetchpob.cmd 的本体
+tools\          从游戏数据生成汉化数据的工具；各 .cmd 的本体
 selftest\       自检的探针与运行产物；spike\ 是字体方案的早期验证
 ```
 
