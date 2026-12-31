@@ -4212,6 +4212,18 @@ return {
 	["Enabled charms exceed available charm slots (%d enabled, %d available)."] = "启用的咒符超过了可用的咒符栏位（启用了 %d 个，可用 %d 个）。",
 	["You do not have enough Unreserved life% to use: %s"] = "未保留生命不足，无法使用：%s",
 	["You do not have enough Unreserved Mana% to use: %s"] = "未保留魔力不足，无法使用：%s",
+	-- The point limits of a build's tree, and the limits of a build's jewels, augments and gems
+	-- (Build.lua joins the jewel's, augment's and socket group's name into the text at run time).
+	["You have too many passive points allocated"] = "已分配的天赋点数过多",
+	["You have too many ascendancy points allocated"] = "已分配的升华点数过多",
+	["You have too many secondary ascendancy points allocated"] = "已分配的第二升华点数过多",
+	["You cannot pay Life costs of skills while You have Energy Shield and have Eternal Life allocated"] = "已有能量护盾且已分配“永恒的生命”时，无法支付技能的生命消耗",
+	["You are exceeding jewel limit with the jewel %s"] = "珠宝 %1$s 超出了珠宝上限",
+	["You are exceeding augment limit with: %s"] = "增幅器超出了上限：%1$s",
+	["You have too many gems in your %s socket group"] = "技能组 %s 中的宝石过多",
+	["You have too many %s lineage support gems allocated. Max allowed is %d."] = "已分配的 %1$s 血脉辅助宝石过多，最多允许 %2$d 个。",
+	["You have too many %s lineage support gems allocated. Max allowed is %d. Locations: %s"] = "已分配的 %1$s 血脉辅助宝石过多，最多允许 %2$d 个。位置：%3$s",
+	["You have too many gem groups allocated. Max allowed is %d. You have %d non-item/non-granted gem groups allocated."] = "已分配的技能组过多，最多允许 %1$d 个，而你分配了 %2$d 个非物品、非授予的技能组。",
 	["Update check failed!"] = "检查更新失败！",
 	["Not supported in PoB yet"] = "PoB 尚不支持",
 	["Show stats for the minion instead of the player."] = "显示召唤生物而非玩家的属性。",
