@@ -12,9 +12,9 @@
 
 ## 快速开始（Windows）
 
-**用发行包的玩家**：解压 zip，双击 `安装.cmd`（联网下载最新的 PoB 便携版到 `pob\`，之后 PoB 自己保持更新），再双击 `LaunchZh.cmd` 开始游戏。不需要 Python，不需要安装 PoE2。
+**用发行包的玩家**：解压 zip，双击 `install.cmd`（联网下载最新的 PoB 便携版到 `pob\`，之后 PoB 自己保持更新），再双击 `LaunchZh.cmd` 开始游戏。不需要 Python，不需要安装 PoE2。
 
-**更新到新版**：下载新的发行 zip，双击其中的 `更新.cmd`（就地覆盖覆盖层和数据，`pob\` 与你的存档不受影响）——也可以直接解压覆盖到原目录，效果相同。
+**更新到新版**：下载新的发行 zip，双击其中的 `update.cmd`（就地覆盖覆盖层和数据，`pob\` 与你的存档不受影响）——也可以直接解压覆盖到原目录，效果相同。
 
 **从本仓库直接跑（维护/开发）**：先一次性把 [PoB Community 的便携版](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases)（Portable zip）解压到仓库的 `pob\`，然后：
 
@@ -44,7 +44,7 @@ selftest\       自检的探针与运行产物；spike\ 是跳过 font.lua、直
 CHANGELOG.md    更新清单：每个版本针对哪个 PoB 发行版，以及版本级的大事
 ```
 
-各个文件开头都有详细的英文注释，讲它具体怎么做、为什么这么做。发行包只含玩家所需的部分：启动器、`build\zh` 汉化数据和 `安装.cmd`；上面其余目录是维护用的。
+各个文件开头都有详细的英文注释，讲它具体怎么做、为什么这么做。发行包只含玩家所需的部分：启动器、`build\zh` 汉化数据和 `install.cmd`；上面其余目录是维护用的。
 
 ## 自检
 
@@ -62,4 +62,4 @@ PoB 自己会更新：启动时的后台检查、菜单里的手动检查都是�
 
 版本号写死在根目录 **`version.txt`**（一行，如 `v0.1.0`）：发布时递增，把 `CHANGELOG.md` 的"未发布"写成该版本与日期，打 tag。每条目记下验证时针对的 PoB 版本（`tools\env.py` 的 `VERIFIED_POB`）。日常开发不分叉，全部落在 main 上。
 
-给玩家的发行包：`pack.cmd`（或 `python -I tools\make_release.py`）在 `build\release\` 产出开箱即用的 zip——覆盖层 + `build\zh` 数据 + `安装.cmd`（玩家双击它即可下载 PoB，无需 Python 和游戏安装）。先跑 `rebuild.cmd` 再打包，包里带的是当时的汉化数据。
+给玩家的发行包：`pack.cmd`（或 `python -I tools\make_release.py`）在 `build\release\` 产出开箱即用的 zip——覆盖层 + `build\zh` 数据 + `install.cmd`（玩家双击它即可下载 PoB，无需 Python 和游戏安装）。先跑 `rebuild.cmd` 再打包，包里带的是当时的汉化数据。

@@ -5,7 +5,7 @@
 
 The zip lands in build/release/ as PathOfBuilding-PoE2-zh-<version>.zip, named after
 version.txt. It holds what a player needs and nothing else: the overlay files, the generated
-data of build/zh (the Data tables and the glyph atlases; not the review lists), and 安装.cmd,
+data of build/zh (the Data tables and the glyph atlases; not the review lists), and install.cmd,
 which downloads the latest PoB portable build into pob/ with the tools Windows ships. The
 player's machine needs no Python and no game installation; rebuilds and probes stay out —
 they build, they don't run. What remains afterwards is yours: tag, push, and attach the zip
@@ -23,14 +23,14 @@ BUILD = ROOT / "build"
 # selftest.lua rides along because it is the player-side diagnostic: only loaded with the
 # --selftest argument (nothing at normal startup), and the report it writes is what a player
 # can send over when their self-updated PoB drifts from what the overlay was verified on.
-# 更新.cmd updates an existing installation in place; the zip holds no pob\, so the program
+# update.cmd updates an existing installation in place; the zip holds no pob\, so the program
 # a player installed (and their saved builds) survive every update.
 OVERLAY_FILES = [
     "version.txt",
     "README.md",
     "CHANGELOG.md",
-    "安装.cmd",
-    "更新.cmd",
+    "install.cmd",
+    "update.cmd",
     "LaunchZh.cmd",
     "LaunchZh.lua",
     "selftest.lua",
