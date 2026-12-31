@@ -23,11 +23,14 @@ BUILD = ROOT / "build"
 # selftest.lua rides along because it is the player-side diagnostic: only loaded with the
 # --selftest argument (nothing at normal startup), and the report it writes is what a player
 # can send over when their self-updated PoB drifts from what the overlay was verified on.
+# 更新.cmd updates an existing installation in place; the zip holds no pob\, so the program
+# a player installed (and their saved builds) survive every update.
 OVERLAY_FILES = [
     "version.txt",
     "README.md",
     "CHANGELOG.md",
     "安装.cmd",
+    "更新.cmd",
     "LaunchZh.cmd",
     "LaunchZh.lua",
     "selftest.lua",

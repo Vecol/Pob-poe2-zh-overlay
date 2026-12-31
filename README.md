@@ -14,6 +14,8 @@
 
 **用发行包的玩家**：解压 zip，双击 `安装.cmd`（联网下载最新的 PoB 便携版到 `pob\`，之后 PoB 自己保持更新），再双击 `LaunchZh.cmd` 开始游戏。不需要 Python，不需要安装 PoE2。
 
+**更新到新版**：下载新的发行 zip，双击其中的 `更新.cmd`（就地覆盖覆盖层和数据，`pob\` 与你的存档不受影响）——也可以直接解压覆盖到原目录，效果相同。
+
 **从本仓库直接跑（维护/开发）**：先一次性把 [PoB Community 的便携版](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases)（Portable zip）解压到仓库的 `pob\`，然后：
 
 ```
