@@ -513,8 +513,22 @@ local function modLine(text)
 	return best
 end
 
+local namesUpper  -- the game's names again, keyed in capitals: an imported item can word a name in
+                  -- capitals ("Grants Skill: Level 20 HEART OF ICE") where the tables key it "Heart of Ice"
 local function lookup(text)
-	return zh[text] or names[text] or lines[text] or modLines[text]
+	local hit = zh[text] or names[text] or lines[text] or modLines[text]
+	if hit or not names or not text:find("%a") then
+		return hit
+	end
+	-- the exact spelling missed, and the text has letters: once, key every game name by its
+	-- capitals, and a name worded in any capitalization still finds its tables
+	if not namesUpper then
+		namesUpper = { }
+		for key, value in pairs(names) do
+			namesUpper[key:upper()] = value
+		end
+	end
+	return namesUpper[text]
 end
 -- zh.lua also holds the texts PoB puts a name or a number into, with a "%d" or a "%s" where it
 -- goes: "Are you sure you want to delete '%s'?". Such a text is matched as a whole against them,
@@ -829,6 +843,13 @@ local function single(core)
 	name = name and lookup(name)
 	if name then
 		return name .. " " .. level .. "/" .. quality
+	end
+	-- a granted skill PoB words with its level ("Grants Skill: Level 20 Heart of Ice" — the value
+	-- comes back through part()): the game words it 等级 first and the name after it
+	local skillLevel, skill = core:match("^Level (%d+) (.+)$")
+	local newSkill = skill and lookup(skill)
+	if newSkill then
+		return "等级 " .. skillLevel .. " " .. newSkill
 	end
 	local label, value = core:match("^(.-): (.+)$")
 	local newLabel = label and (lookup(label .. ":") or lookup(label))
