@@ -60,7 +60,7 @@ LAUNCH = "LaunchZh.cmd"  # passes the overlay's absolute path; the launcher cras
 # The PoB state the overlay's hooks were last verified against (selftest with 0 FAIL, a clean
 # rebuild). PoB keeps itself up to date afterwards, so this is what the hooks were written for,
 # not a promise; check_env warns when pob has moved on from it.
-VERIFIED_POB = "v0.28.0"
+VERIFIED_POB = "v0.28.1"
 
 
 class Missing(LookupError):

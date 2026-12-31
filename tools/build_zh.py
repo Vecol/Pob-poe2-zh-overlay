@@ -73,7 +73,8 @@ OVERLAY_LUA = ("LaunchZh.lua", "font.lua", "zh.lua", "selftest.lua", "selftest/f
 NAME_COLUMNS = (
     ("characterpanelstats", "Text"), ("itemclasses", "Name"), ("itemclasscategories", "Name"),
     ("characters", "Name"), ("ascendancy", "Name"), ("gemtags", "Name"), ("activeskills", "DisplayName"),
-    ("baseitemtypes", "Name"), ("passiveskills", "Name"), ("alternatepassiveskills", "Name"), ("mods", "Name"),
+    ("baseitemtypes", "Name"), ("passiveskills", "Name"), ("passiveskills", "FlavourText"),
+    ("alternatepassiveskills", "Name"), ("mods", "Name"),
     ("blightcraftingitems", "NameShort"), ("leaguenames", "Name1"), ("leaguenames", "Name2"),
     ("monstervarieties", "Name"), ("flavourtext", "Text"), ("affinities", "Name"),
     ("grantedeffectlabels", "Label"), ("alternatequalitytypes", "Description"),
